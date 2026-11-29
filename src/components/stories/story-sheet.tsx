@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { PORTRAITS } from '@/assets/portraits/registry';
-import { InkText, PillButton } from '@/components/ink';
+import { InkText, NotchedChapterBar, PillButton } from '@/components/ink';
 import { PressableScale, Sheet } from '@/components/ui';
 import { localTemplate, localTemplateStory } from '@/i18n/content';
 import { shortCount } from '@/lib/format';
@@ -190,25 +190,48 @@ export function StorySheet({ template: written, stats, progress, onClose, onStar
             </View>
           </View>
 
-          {/* 3-Chapter Story Arc preview */}
+          {/* 3-Chapter Story Arc preview with Onyx Chapters notched rail */}
           {beats.length > 0 ? (
             <View style={styles.card}>
-              <InkText variant="caption" color={ink.text3} style={styles.label}>
-                {t('stories.chapters')}
-              </InkText>
+              <View style={styles.chapterHeader}>
+                <View style={styles.chapterHeadTop}>
+                  <InkText variant="caption" color={ink.text3} style={styles.label}>
+                    {t('stories.chapters')}
+                  </InkText>
+                  <InkText variant="caption" color={progress?.active ? ink.accent : ink.text3}>
+                    {`${beats.filter((b) => Boolean(progress?.active && progress.level >= b.atLevel)).length}/${beats.length}`}
+                  </InkText>
+                </View>
+                <NotchedChapterBar
+                  total={beats.length}
+                  completed={beats.filter((b) => Boolean(progress?.active && progress.level >= b.atLevel)).length}
+                />
+              </View>
               <View style={styles.chapters}>
                 {beats.map((beat, idx) => {
+                  const unlockedCount = beats.filter((b) => Boolean(progress?.active && progress.level >= b.atLevel)).length;
                   const unlocked = Boolean(progress?.active && progress.level >= beat.atLevel);
+                  const isNext = !unlocked && idx === unlockedCount;
                   return (
-                    <View key={`${written.id}-b-${beat.atLevel}`} style={[styles.chapterRow, idx > 0 && styles.chapterBorder]}>
+                    <View
+                      key={`${written.id}-b-${beat.atLevel}`}
+                      style={[
+                        styles.chapterRow,
+                        isNext && styles.chapterRowNext,
+                        !isNext && idx > 0 && styles.chapterBorder,
+                      ]}>
                       <View style={[styles.chapterIcon, unlocked && styles.chapterIconOn]}>
                         <Ionicons
                           name={unlocked ? 'checkmark' : 'lock-closed'}
                           size={12}
-                          color={unlocked ? ink.accent : ink.text3}
+                          color={unlocked ? ink.accent : isNext ? ink.text2 : ink.text3}
                         />
                       </View>
-                      <InkText variant="subStrong" color={unlocked ? ink.text : ink.text2} style={styles.grow} wordSafe>
+                      <InkText
+                        variant="subStrong"
+                        color={unlocked ? ink.text : isNext ? ink.photoLine : ink.text2}
+                        style={styles.grow}
+                        wordSafe>
                         {beat.title}
                       </InkText>
                       <View style={[styles.levelPill, unlocked && styles.levelPillOn]}>
@@ -344,13 +367,29 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   chapters: {
-    gap: 0,
+    gap: 2,
+  },
+  chapterHeader: {
+    gap: 8,
+  },
+  chapterHeadTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   chapterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 10,
+  },
+  chapterRowNext: {
+    marginHorizontal: -6,
+    paddingHorizontal: 10,
+    borderRadius: inkRadius.chip,
+    borderCurve: 'continuous',
+    backgroundColor: ink.raised,
   },
   chapterBorder: {
     borderTopWidth: StyleSheet.hairlineWidth,

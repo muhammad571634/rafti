@@ -20,6 +20,7 @@ export {
   type InkNavBarProps,
 } from './ink-nav-bar';
 export { InkEm, InkText, type InkTextProps } from './ink-text';
+export { NotchedChapterBar, type NotchedChapterBarProps } from './notched-chapter-bar';
 export { PhotoGlassPill, type PhotoGlassPillProps } from './glass-pill';
 export { PillButton, type PillButtonProps, type PillKind } from './pill-button';
 export { Tile, tileTint, type TileProps } from './tile';

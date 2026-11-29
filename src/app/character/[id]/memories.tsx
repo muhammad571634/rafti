@@ -83,6 +83,11 @@ export default function MemoriesScreen() {
     if (tab !== 'story' || plans.length === 0 || list.some((g) => g.key === 'promises')) return list;
     return [{ key: 'promises' as const, items: [] as MemoryItem[] }, ...list];
   }, [open, tab, plans]);
+  // Fir Lantern-inspired single lamplit hero keepsake: newest quoted or pinned memory in the active tab.
+  const featured = useMemo(() => {
+    const inTab = open.filter((m) => tabOf(m) === tab);
+    return inTab.find((m) => m.quote != null) ?? inTab.find((m) => m.pinned) ?? null;
+  }, [open, tab]);
   const lockedHere = useMemo(() => locked.filter((m) => tabOf(m) === tab), [locked, tab]);
   const counts = useMemo(() => countByTab(open), [open]);
 
@@ -193,6 +198,14 @@ export default function MemoriesScreen() {
                   onChange={setTab}
                 />
               </View>
+              {featured ? (
+                <FeaturedKeepsake
+                  memory={featured}
+                  who={featured.quote ? (featured.quote.author === 'me' ? t('memories.you') : short) : undefined}
+                  accentColor={accentStrong}
+                  onPress={featured.quote ? undefined : () => startEdit(featured)}
+                />
+              ) : null}
             </>
           }
           renderItem={({ item: group }) => (
@@ -315,6 +328,65 @@ export default function MemoriesScreen() {
         <PlanDetailSheet planId={planId} onClose={closePlan} />
       </Screen>
     </FriendAccent>
+  );
+}
+
+/**
+ * Fir Lantern-inspired single lamplit hero keepsake card at the top of Memories:
+ * warm ambient glow + uppercase peach kicker + generous serif italic quote + quiet timestamp footer.
+ */
+function FeaturedKeepsake({
+  memory,
+  who,
+  accentColor,
+  onPress,
+}: {
+  memory: MemoryItem;
+  who?: string;
+  accentColor: string;
+  onPress?: () => void;
+}) {
+  const { t } = useTranslation();
+  const quoted = memory.quote != null;
+  const sourceLabel = memory.source === 'board' ? t('us.publishKind.board') : t(`memories.sources.${memory.source}`);
+  const kicker = quoted
+    ? who
+      ? `${t('memories.groups.pinnedChat')} · ${who}`
+      : t('memories.groups.pinnedChat')
+    : sourceLabel;
+  const body = quoted ? `“${memory.text}”` : memory.text;
+  const content = (
+    <View style={styles.keepsake}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${accentColor}26`, `${accentColor}00`]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.keepsakeTop}>
+        <View style={styles.keepsakeKickerRow}>
+          <Ionicons name={quoted ? 'chatbubble-ellipses' : 'pin'} size={11} color={ink.accent} />
+          <InkText variant="caption" color={ink.accent} style={styles.keepsakeKicker} lines={1} maxFontSizeMultiplier={1.25}>
+            {kicker}
+          </InkText>
+        </View>
+        <InkText variant="caption" color={ink.text3} style={styles.figure} lines={1} maxFontSizeMultiplier={1.2}>
+          {relativeStamp(memory.createdAt)}
+        </InkText>
+      </View>
+      <View style={[styles.keepsakeRule, { borderLeftColor: accentColor }]}>
+        <InkText variant={quoted ? 'cardSmall' : 'bodyStrong'} color={ink.text} style={quoted ? styles.keepsakeQuote : undefined} wordSafe>
+          {body}
+        </InkText>
+      </View>
+    </View>
+  );
+  if (!onPress) return content;
+  return (
+    <PressableScale scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${body}, ${t('memories.edit')}`} onPress={onPress}>
+      {content}
+    </PressableScale>
   );
 }
 
@@ -540,7 +612,12 @@ function MemoryRow({
           <View style={styles.flex}>
             {quoted ? (
               <View style={[styles.quoteRule, { borderLeftColor: accentColor }]}>
-                <InkText variant="quote" color="rgba(255,255,255,0.92)">
+                {who ? (
+                  <InkText variant="caption" color={ink.accent} style={styles.quoteKicker} lines={1} maxFontSizeMultiplier={1.25}>
+                    {who}
+                  </InkText>
+                ) : null}
+                <InkText variant="quote" color={ink.text}>
                   {text}
                 </InkText>
               </View>
@@ -548,7 +625,7 @@ function MemoryRow({
               <Txt style={styles.memoryText}>{text}</Txt>
             )}
             <Txt style={[styles.memoryMeta, styles.figure]}>
-              {quoted ? (who ? `${who} · ` : '') : `${sourceLabel} · `}
+              {quoted ? '' : `${sourceLabel} · `}
               {memory.type === 'promise' && memory.until ? dayLabel(memory.until, t, i18n.language) : relativeStamp(memory.createdAt)}
             </Txt>
           </View>
@@ -624,7 +701,45 @@ const styles = StyleSheet.create({
   memoryPressed: { backgroundColor: ink.raised },
   memoryBody: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: 13, paddingRight: 16 },
   memoryLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.edge },
-  quoteRule: { borderLeftWidth: 2, paddingLeft: 10 },
+  quoteRule: { borderLeftWidth: 2.5, paddingLeft: 11, gap: 3 },
+  quoteKicker: { textTransform: 'uppercase', letterSpacing: 0.7 },
+  keepsake: {
+    marginHorizontal: inkGutter,
+    marginTop: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
+    backgroundColor: ink.elevatedCard,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.tintRim,
+    overflow: 'hidden',
+    gap: 10,
+  },
+  keepsakeTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  keepsakeKickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  keepsakeKicker: {
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  keepsakeRule: {
+    borderLeftWidth: 2.5,
+    paddingLeft: 12,
+  },
+  keepsakeQuote: {
+    fontStyle: 'italic',
+  },
   memoryText: { ...inkFace('body'), fontSize: 15.5, lineHeight: 21.5, color: ink.text },
   memoryMeta: { marginTop: 5, ...inkFace('caption'), fontWeight: '400', color: ink.text2 },
   pin: { marginTop: 3 },

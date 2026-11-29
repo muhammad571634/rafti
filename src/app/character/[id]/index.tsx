@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FriendAccent } from '@/components/character/kit';
 import { FriendMoments } from '@/components/character/moments';
 import { ProfileHero } from '@/components/character/profile-hero';
-import { InkText } from '@/components/ink';
+import { InkText, NotchedChapterBar } from '@/components/ink';
 import { planDate } from '@/components/plans/copy';
 import { useEarlyAccess } from '@/components/plans/early-access';
 import { Header, PressableScale, Screen, SFIcon, useScrolledPast } from '@/components/ui';
@@ -285,7 +285,7 @@ function BondStrip({
   );
 }
 
-/** Story Beats ("What they hold back"): unlocked chapters glow in the friend's accent. */
+/** Story Beats ("What they hold back"): Onyx Chapters notched rail + lifted next-chapter row. */
 function StoryCard({
   character,
   level,
@@ -304,33 +304,57 @@ function StoryCard({
 
   return (
     <View style={styles.inkCard}>
-      <View style={styles.cardHead}>
-        <InkText variant="cardSmall" accessibilityRole="header" style={styles.grow}>
-          {t('world.story')}
-        </InkText>
-        <InkText variant="footnote" color={ink.text3} style={styles.tabular}>
-          {`${openCount}/${beats.length}`}
-        </InkText>
+      <View style={styles.storyHeader}>
+        <View style={styles.storyHeadTop}>
+          <InkText variant="cardSmall" accessibilityRole="header" style={styles.grow}>
+            {t('world.story')}
+          </InkText>
+          <InkText variant="footnoteStrong" color={openCount > 0 ? accentStrong : ink.text3} style={styles.tabular}>
+            {`${openCount}/${beats.length}`}
+          </InkText>
+        </View>
+        <NotchedChapterBar total={beats.length} completed={openCount} activeColor={accentStrong} />
       </View>
 
-      {beats.map((beat, i) => {
-        const open = level >= beat.atLevel;
-        return (
-          <View key={beat.atLevel} style={[styles.storyRow, i < beats.length - 1 && styles.rowLine]}>
-            <View style={[styles.storyIcon, open && { backgroundColor: accentSoft }]}>
-              <SFIcon
-                ios={open ? 'key.fill' : 'lock.fill'}
-                icon={open ? 'key' : 'lock-closed'}
-                size={15}
+      <View style={styles.storyList}>
+        {beats.map((beat, i) => {
+          const open = level >= beat.atLevel;
+          const isNext = !open && i === openCount;
+          return (
+            <View
+              key={beat.atLevel}
+              style={[
+                styles.storyRow,
+                isNext && styles.storyRowNext,
+                !isNext && i < beats.length - 1 && styles.rowLine,
+              ]}>
+              <View style={[styles.storyIcon, open && { backgroundColor: accentSoft }]}>
+                <SFIcon
+                  ios={open ? 'checkmark' : 'lock.fill'}
+                  icon={open ? 'checkmark' : 'lock-closed'}
+                  size={15}
+                  color={open ? accentStrong : isNext ? ink.text2 : ink.text3}
+                />
+              </View>
+              <InkText
+                variant={open || isNext ? 'subStrong' : 'sub'}
+                color={open ? ink.text : isNext ? ink.text2 : ink.text3}
+                style={styles.grow}
+                wordSafe>
+                {open ? beat.title : t('world.level', { level: beat.atLevel })}
+              </InkText>
+              <InkText
+                variant="caption"
                 color={open ? accentStrong : ink.text3}
-              />
+                style={styles.tabular}
+                lines={1}
+                maxFontSizeMultiplier={1.2}>
+                {t('closeness.level', { level: beat.atLevel })}
+              </InkText>
             </View>
-            <InkText variant={open ? 'subStrong' : 'sub'} color={open ? ink.text : ink.text3} style={styles.grow}>
-              {open ? beat.title : t('world.level', { level: beat.atLevel })}
-            </InkText>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -454,19 +478,33 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: ink.edge,
   },
-  cardHead: {
+  storyHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 15,
+    paddingBottom: 12,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: ink.edge,
+  },
+  storyHeadTop: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: ink.edge,
+  },
+  storyList: {
+    paddingVertical: 4,
   },
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.edge },
   storyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  storyRowNext: {
+    marginHorizontal: 8,
+    marginVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: inkRadius.chip,
+    borderCurve: 'continuous',
+    backgroundColor: ink.raised,
+  },
   storyIcon: {
     width: 34,
     height: 34,
