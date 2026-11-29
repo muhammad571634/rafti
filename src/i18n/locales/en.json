@@ -102,8 +102,7 @@
       "pinNote": "Pin a note",
       "done": "Done",
       "addHere": "Add a widget here",
-      "remove": "Remove {{name}}",
-      "gallery": "Widgets"
+      "remove": "Remove {{name}}"
     },
     "bondLevel": "bond level {{level}}",
     "hero": {

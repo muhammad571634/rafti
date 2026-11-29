@@ -43,10 +43,35 @@ export function ComposerBox({ lift, children }: { lift: number; children: ReactN
   return <StickyComposer lift={lift}>{children}</StickyComposer>;
 }
 
+/**
+ * Something drawn just above the composer in the chat's own area (the hold-send tone menu) rides up
+ * with it, so the keyboard never covers it. Without keyboard-controller the padding box already lifts
+ * the whole area. Fills its parent and lets touches through around its children.
+ */
+export function RideWithComposer({ lift, children }: { lift: number; children: ReactNode }) {
+  if (!KC) return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>{children}</View>;
+  return <KeyboardRide lift={lift}>{children}</KeyboardRide>;
+}
+
+function KeyboardRide({ lift, children }: { lift: number; children: ReactNode }) {
+  const ride = useComposerRide(lift);
+  return (
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, ride]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** The composer's own climb: it starts once the keyboard covers its resting room (`lift`). Needs KC. */
+function useComposerRide(lift: number) {
+  // KC is set wherever this runs (its callers check it), and it never changes while the app runs.
+  const { height } = KC!.useReanimatedKeyboardAnimation();
+  return useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, height.value + lift) }] }), [lift]);
+}
+
 function StickyComposer({ lift, children }: { lift: number; children: ReactNode }) {
-  // KC is set whenever this renders (ComposerBox checks it), and it never changes while the app runs.
-  const { height, progress } = KC!.useReanimatedKeyboardAnimation();
-  const ride = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, height.value + lift) }] }), [lift]);
+  const { progress } = KC!.useReanimatedKeyboardAnimation();
+  const ride = useComposerRide(lift);
   // A drag down scrolls the chat with the finger, so lines pass behind the bar; iOS hides them under its
   // glass. Android cannot afford a live blur, so a dark veil rises with the keyboard (none at rest).
   const veil = useAnimatedStyle(() => ({ opacity: progress.value }));
@@ -61,6 +86,7 @@ function StickyComposer({ lift, children }: { lift: number; children: ReactNode 
 }
 
 const styles = StyleSheet.create({
-  // Behind the composer while the keyboard is up or moving: from a little above the bar to its foot.
-  composerVeil: { position: 'absolute', left: 0, right: 0, top: -28, bottom: 0 },
+  // Behind the composer while the keyboard is up or moving, from the bar's own top to its foot. It once
+  // reached 28 px above the bar, over the newest line: "Thinking…" read as smudged glass (owner, 2026-11-29).
+  composerVeil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
 });

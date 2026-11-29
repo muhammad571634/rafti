@@ -102,8 +102,7 @@
       "pinNote": "Not iliştir",
       "done": "Bitti",
       "addHere": "Buraya araç takımı ekle",
-      "remove": "{{name}} kaldır",
-      "gallery": "Araç Takımları"
+      "remove": "{{name}} kaldır"
     },
     "bondLevel": "bağ seviyesi {{level}}",
     "hero": {

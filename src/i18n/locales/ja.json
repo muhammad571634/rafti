@@ -99,8 +99,7 @@
       "pinNote": "メモを固定",
       "done": "完了",
       "addHere": "ここにウィジェットを追加",
-      "remove": "{{name}}を削除",
-      "gallery": "ウィジェット"
+      "remove": "{{name}}を削除"
     },
     "bondLevel": "絆レベル {{level}}",
     "hero": {

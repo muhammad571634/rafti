@@ -102,8 +102,7 @@
       "pinNote": "Fixar um recado",
       "done": "Concluído",
       "addHere": "Adicionar widget aqui",
-      "remove": "Remover {{name}}",
-      "gallery": "Widgets"
+      "remove": "Remover {{name}}"
     },
     "bondLevel": "nível de vínculo {{level}}",
     "hero": {

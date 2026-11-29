@@ -99,8 +99,7 @@
       "pinNote": "ปักหมุดโน้ต",
       "done": "เสร็จสิ้น",
       "addHere": "เพิ่มวิดเจ็ตตรงนี้",
-      "remove": "ลบ {{name}}",
-      "gallery": "วิดเจ็ต"
+      "remove": "ลบ {{name}}"
     },
     "bondLevel": "สายสัมพันธ์ระดับ {{level}}",
     "hero": {

@@ -99,8 +99,7 @@
       "pinNote": "쪽지 고정",
       "done": "완료",
       "addHere": "여기에 위젯 추가",
-      "remove": "{{name}} 삭제",
-      "gallery": "위젯"
+      "remove": "{{name}} 삭제"
     },
     "bondLevel": "유대감 레벨 {{level}}",
     "hero": {

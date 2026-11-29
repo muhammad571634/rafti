@@ -684,6 +684,7 @@ export default function ChatRoomScreen() {
               />
             ) : null}
             <ToneMenu
+              lift={keyboardLift}
               visible={toneOpen}
               onClose={() => setToneOpen(false)}
               onPick={(tone) => {

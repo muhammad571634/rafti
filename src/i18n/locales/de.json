@@ -102,8 +102,7 @@
       "pinNote": "Notiz anpinnen",
       "done": "Fertig",
       "addHere": "Widget hier einfügen",
-      "remove": "{{name}} entfernen",
-      "gallery": "Widgets"
+      "remove": "{{name}} entfernen"
     },
     "bondLevel": "Band-Stufe {{level}}",
     "hero": {

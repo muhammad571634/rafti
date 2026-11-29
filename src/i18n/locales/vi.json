@@ -99,8 +99,7 @@
       "pinNote": "Ghim ghi chú",
       "done": "Xong",
       "addHere": "Thêm tiện ích tại đây",
-      "remove": "Xóa {{name}}",
-      "gallery": "Tiện ích"
+      "remove": "Xóa {{name}}"
     },
     "bondLevel": "cấp độ gắn kết {{level}}",
     "hero": {

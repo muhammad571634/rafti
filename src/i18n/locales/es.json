@@ -102,8 +102,7 @@
       "pinNote": "Fijar una nota",
       "done": "Listo",
       "addHere": "Agregar un widget aquí",
-      "remove": "Quitar a {{name}}",
-      "gallery": "Widgets"
+      "remove": "Quitar a {{name}}"
     },
     "bondLevel": "nivel de vínculo {{level}}",
     "hero": {

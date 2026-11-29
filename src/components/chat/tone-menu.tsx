@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MESSAGE_TONES } from '@/ai/tone';
 import { useBackToClose } from '@/components/chat/message-menu';
+import { RideWithComposer } from '@/components/chat/room/keyboard';
 import { PressableScale, Txt } from '@/components/ui';
 import { colors, isDark, radius, shadows, space, systemColors } from '@/theme';
 import type { MessageTone } from '@/types';
@@ -18,10 +19,22 @@ export const TONE_LOOK: Record<MessageTone, { icon: keyof typeof Ionicons.glyphM
 
 /**
  * What holding send opens, as iOS's context menus do: rows over the dimmed chat, right above the
- * send button, with the composer and the keyboard left as they are. It lives in the chat's own area,
- * so it rides on the keyboard with the composer. Appears at once.
+ * send button, with the composer and the keyboard left as they are. It lives in the chat's own area
+ * and rides up with the composer (`RideWithComposer`): with the keyboard up it sat behind the
+ * keyboard, so holding send seemed to do nothing (owner, 2026-11-29). Appears at once.
  */
-export function ToneMenu({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (tone: MessageTone) => void }) {
+export function ToneMenu({
+  visible,
+  lift,
+  onClose,
+  onPick,
+}: {
+  visible: boolean;
+  /** The composer's keyboard offset (`composerKeyboardOffset`), so the menu climbs exactly as it does. */
+  lift: number;
+  onClose: () => void;
+  onPick: (tone: MessageTone) => void;
+}) {
   const { t } = useTranslation();
   useBackToClose(visible, onClose);
   if (!visible) return null;
@@ -29,23 +42,25 @@ export function ToneMenu({ visible, onClose, onPick }: { visible: boolean; onClo
   return (
     <View style={styles.overlay}>
       <Pressable style={[StyleSheet.absoluteFill, styles.dim]} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
-      <View style={styles.card} accessibilityRole="menu">
-        {MESSAGE_TONES.map((tone, i) => (
-          <PressableScale
-            key={tone}
-            scaleTo={0.97}
-            haptic
-            accessibilityRole="menuitem"
-            accessibilityLabel={t(`chat.tones.${tone}`)}
-            onPress={() => onPick(tone)}
-            style={[styles.row, i > 0 && styles.divided]}>
-            <Txt style={styles.label}>{t(`chat.tones.${tone}`)}</Txt>
-            <View style={[styles.icon, { backgroundColor: TONE_LOOK[tone].fill }]}>
-              <Ionicons name={TONE_LOOK[tone].icon} size={17} color={colors.white} />
-            </View>
-          </PressableScale>
-        ))}
-      </View>
+      <RideWithComposer lift={lift}>
+        <View style={styles.card} accessibilityRole="menu">
+          {MESSAGE_TONES.map((tone, i) => (
+            <PressableScale
+              key={tone}
+              scaleTo={0.97}
+              haptic
+              accessibilityRole="menuitem"
+              accessibilityLabel={t(`chat.tones.${tone}`)}
+              onPress={() => onPick(tone)}
+              style={[styles.row, i > 0 && styles.divided]}>
+              <Txt style={styles.label}>{t(`chat.tones.${tone}`)}</Txt>
+              <View style={[styles.icon, { backgroundColor: TONE_LOOK[tone].fill }]}>
+                <Ionicons name={TONE_LOOK[tone].icon} size={17} color={colors.white} />
+              </View>
+            </PressableScale>
+          ))}
+        </View>
+      </RideWithComposer>
     </View>
   );
 }

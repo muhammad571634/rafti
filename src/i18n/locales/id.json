@@ -99,8 +99,7 @@
       "pinNote": "Sematkan catatan",
       "done": "Selesai",
       "addHere": "Tambah widget di sini",
-      "remove": "Hapus {{name}}",
-      "gallery": "Widget"
+      "remove": "Hapus {{name}}"
     },
     "bondLevel": "level ikatan {{level}}",
     "hero": {

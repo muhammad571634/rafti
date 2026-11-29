@@ -99,8 +99,7 @@
       "pinNote": "釘選便簽",
       "done": "完成",
       "addHere": "在此處新增小工具",
-      "remove": "移除{{name}}",
-      "gallery": "小工具"
+      "remove": "移除{{name}}"
     },
     "bondLevel": "羈絆等級 {{level}}",
     "hero": {

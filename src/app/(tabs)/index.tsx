@@ -463,32 +463,17 @@ export default function HomeScreen() {
 
         {anyWidget || editing ? (
           <View style={styles.widgetBlock} onLayout={(e) => (widgetsY.current = e.nativeEvent.layout.y)}>
-            <View style={styles.widgetHead}>
-              <InkText variant="footnoteStrong" color={ink.text2}>
-                {t('home.widget.gallery')}
-              </InkText>
-              {editing ? (
+            {/* No heading over the widgets (owner, 2026-11-29): editing starts from a long press on a
+                widget or More → Choose widgets; only its Done shows while it runs. */}
+            {editing ? (
+              <View style={styles.widgetHead}>
                 <PressableScale scaleTo={0.94} hitSlop={hitSlop} accessibilityRole="button" onPress={finishEditing} style={styles.editPillDone}>
                   <InkText variant="caption" color={inkPeachGlass.ctaText} maxFontSizeMultiplier={1.25}>
                     {t('home.widget.done')}
                   </InkText>
                 </PressableScale>
-              ) : (
-                <PressableScale
-                  scaleTo={0.94}
-                  hitSlop={hitSlop}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    haptic.tap();
-                    startEditing();
-                  }}
-                  style={styles.editPill}>
-                  <InkText variant="caption" color={ink.text2} maxFontSizeMultiplier={1.25}>
-                    {t('common.edit')}
-                  </InkText>
-                </PressableScale>
-              )}
-            </View>
+              </View>
+            ) : null}
             <View style={styles.widgets}>
               {slots.map((kind, i) => {
                 const slide = previewSlideForSlot(i, activeDrag, hoverSlot, half, tile, space.md);
@@ -572,7 +557,7 @@ export default function HomeScreen() {
         onChooseWidgets={chooseWidgets}
       />
 
-      <Sheet visible={gallerySlot !== null} onClose={() => setGallerySlot(null)} title={t('home.widget.gallery')} scroll>
+      <Sheet visible={gallerySlot !== null} onClose={() => setGallerySlot(null)} title={t('home.chooseWidgets')} scroll>
         <View style={styles.galleryGrid} onLayout={(e) => setGalleryWidth(e.nativeEvent.layout.width)}>
           {gallerySlot !== null &&
             WIDGET_KINDS.map((kind) => {
@@ -972,19 +957,9 @@ const styles = StyleSheet.create({
   widgetHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: space.lg,
     marginBottom: space.sm,
-  },
-  editPill: {
-    minHeight: 28,
-    paddingHorizontal: 12,
-    borderRadius: inkRadius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ink.raised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
   },
   editPillDone: {
     minHeight: 28,

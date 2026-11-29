@@ -102,8 +102,7 @@
       "pinNote": "Épingler un mot",
       "done": "Terminé",
       "addHere": "Ajouter un widget ici",
-      "remove": "Retirer {{name}}",
-      "gallery": "Widgets"
+      "remove": "Retirer {{name}}"
     },
     "bondLevel": "niveau de lien {{level}}",
     "hero": {

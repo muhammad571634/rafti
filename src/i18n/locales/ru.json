@@ -103,7 +103,6 @@
       "done": "Готово",
       "addHere": "Добавить виджет сюда",
       "remove": "Удалить {{name}}",
-      "gallery": "Виджеты",
       "minutesLeft_few": "осталось {{count}} мин",
       "minutesLeft_many": "осталось {{count}} мин",
       "newPages_few": "новые страницы",
