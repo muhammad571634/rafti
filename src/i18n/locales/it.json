@@ -1588,7 +1588,10 @@
     "resume": "Riprendi",
     "stop": "Ferma",
     "wakeUp": "Sveglia",
-    "endsAt": "Fino alle {{time}}"
+    "endsAt": "Fino alle {{time}}",
+    "fadesOut": "Si spegne",
+    "untilRing": "Alla sveglia",
+    "paused": "In pausa"
   },
   "alarms": {
     "offFree": "⏰ Sveglia spenta · questa risposta era gratis",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Melodia",
     "earlier": "{{count}} min prima",
     "later": "{{count}} min dopo",
-    "slideToWake": "Scorri per svegliarti"
+    "slideToWake": "Scorri per svegliarti",
+    "schedule": "Programma",
+    "activeCount": "{{count}} attive",
+    "mode": "Modalità"
   },
   "board": {
     "title": "Bacheca dei messaggi",

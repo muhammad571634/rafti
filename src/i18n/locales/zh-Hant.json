@@ -1559,7 +1559,10 @@
     "resume": "繼續",
     "stop": "結束",
     "wakeUp": "叫醒",
-    "endsAt": "至 {{time}}"
+    "endsAt": "至 {{time}}",
+    "fadesOut": "漸弱結束",
+    "untilRing": "距離響鈴",
+    "paused": "已暫停"
   },
   "alarms": {
     "offFree": "⏰ 鬧鐘已關閉 · 這則回覆免費",
@@ -1625,7 +1628,10 @@
     "melodyOnly": "旋律",
     "earlier": "提早 {{count}} 分鐘",
     "later": "延後 {{count}} 分鐘",
-    "slideToWake": "滑動起床"
+    "slideToWake": "滑動起床",
+    "schedule": "排程",
+    "activeCount": "{{count}} 個開啟",
+    "mode": "模式"
   },
   "board": {
     "title": "留言板",

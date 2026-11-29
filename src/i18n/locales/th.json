@@ -1559,7 +1559,10 @@
     "resume": "เล่นต่อ",
     "stop": "หยุด",
     "wakeUp": "ปลุกตอนเช้า",
-    "endsAt": "ถึง {{time}}"
+    "endsAt": "ถึง {{time}}",
+    "fadesOut": "ค่อยๆ เงียบ",
+    "untilRing": "ก่อนปลุก",
+    "paused": "พักไว้"
   },
   "alarms": {
     "offFree": "⏰ ปิดนาฬิกาปลุกแล้ว · ข้อความนี้ฟรี",
@@ -1625,7 +1628,10 @@
     "melodyOnly": "ทำนอง",
     "earlier": "เร็วขึ้น {{count}} นาที",
     "later": "ช้าลง {{count}} นาที",
-    "slideToWake": "เลื่อนเพื่อตื่น"
+    "slideToWake": "เลื่อนเพื่อตื่น",
+    "schedule": "ตารางเวลา",
+    "activeCount": "เปิดอยู่ {{count}}",
+    "mode": "โหมด"
   },
   "board": {
     "title": "กระดานข้อความ",

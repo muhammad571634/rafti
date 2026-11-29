@@ -1588,7 +1588,10 @@
     "resume": "Resume",
     "stop": "Stop",
     "wakeUp": "Wake-up",
-    "endsAt": "Ends {{time}}"
+    "endsAt": "Ends {{time}}",
+    "fadesOut": "Fades out",
+    "untilRing": "Until ring",
+    "paused": "Paused"
   },
   "alarms": {
     "offFree": "⏰ Alarm off · this reply was free",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Melody",
     "earlier": "{{count}} min earlier",
     "later": "{{count}} min later",
-    "slideToWake": "Slide to wake"
+    "slideToWake": "Slide to wake",
+    "schedule": "Schedule",
+    "activeCount": "{{count}} active",
+    "mode": "Mode"
   },
   "board": {
     "title": "Message board",

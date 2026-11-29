@@ -1588,7 +1588,10 @@
     "resume": "Reprendre",
     "stop": "Arrêter",
     "wakeUp": "Réveil",
-    "endsAt": "Jusqu'à {{time}}"
+    "endsAt": "Jusqu'à {{time}}",
+    "fadesOut": "Fin",
+    "untilRing": "Avant sonnerie",
+    "paused": "En pause"
   },
   "alarms": {
     "offFree": "⏰ Alarme coupée · cette réponse était gratuite",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Mélodie",
     "earlier": "{{count}} min plus tôt",
     "later": "{{count}} min plus tard",
-    "slideToWake": "Glisser pour arrêter"
+    "slideToWake": "Glisser pour arrêter",
+    "schedule": "Horaires",
+    "activeCount": "{{count}} actives",
+    "mode": "Mode"
   },
   "board": {
     "title": "Panneau d'affichage",

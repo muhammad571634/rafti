@@ -1588,7 +1588,10 @@
     "resume": "Reanudar",
     "stop": "Detener",
     "wakeUp": "Despertador",
-    "endsAt": "Hasta {{time}}"
+    "endsAt": "Hasta {{time}}",
+    "fadesOut": "Se apaga",
+    "untilRing": "Hasta sonar",
+    "paused": "En pausa"
   },
   "alarms": {
     "offFree": "⏰ Alarma apagada · esta respuesta fue gratis",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Melodía",
     "earlier": "{{count}} min antes",
     "later": "{{count}} min después",
-    "slideToWake": "Desliza para despertar"
+    "slideToWake": "Desliza para despertar",
+    "schedule": "Horario",
+    "activeCount": "{{count}} activas",
+    "mode": "Modo"
   },
   "board": {
     "title": "Mural de notas",

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NIGHT_SWITCH } from '@/components/alarms/night';
 import { untilText } from '@/components/alarms/night-kit';
+import { LedgerRow, NocturnalCard, NocturnalDivider, NocturnalKicker } from '@/components/alarms/nocturnal-ledger';
 import { InkIconButton, InkNavBar, InkText, PillButton } from '@/components/ink';
 import { CharacterAvatar, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
@@ -61,6 +62,15 @@ export default function AlarmsScreen() {
 
   const nextFriend = next ? friendOf(next.a.characterId) : undefined;
   const nextAccent = nextFriend ? friendAccent(nextFriend.id).strong : ink.accent;
+  const nextAccentSoft = nextFriend ? friendAccent(nextFriend.id).soft : undefined;
+  const enabledCount = sorted.filter((a) => a.enabled).length;
+  const nextModeLabel = next
+    ? next.a.voice && next.a.replyToWake
+      ? `${t('alarms.voice')} · ${t('alarms.replyToWake')}`
+      : next.a.voice
+        ? t('alarms.voice')
+        : t('alarms.melodyOnly')
+    : '';
 
   const add = () => router.push('/alarms/edit');
   const open = (alarm: Alarm) => router.push({ pathname: '/alarms/edit', params: { id: alarm.id } });
@@ -126,39 +136,43 @@ export default function AlarmsScreen() {
               onPress={() => open(next.a)}
               scaleTo={0.98}
               accessibilityRole="button"
-              accessibilityLabel={[t('alarms.next'), clock(next.a).time, untilText(t, next.at.getTime() - Date.now())].join(', ')}
-              style={styles.hero}>
-              <LinearGradient
-                pointerEvents="none"
-                colors={[`${nextAccent}24`, `${nextAccent}00`]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0.72, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Face friend={nextFriend} size={HERO_FACE} ringColor={nextAccent} />
-              <View style={styles.heroText}>
-                <Txt style={[styles.heroLabel, { color: nextAccent }]}>{t('alarms.next').toUpperCase()}</Txt>
-                <Txt style={styles.heroTime} maxFontSizeMultiplier={1.2}>
-                  {clock(next.a).time}
-                  {clock(next.a).period ? <Txt style={styles.heroPeriod}>{` ${clock(next.a).period}`}</Txt> : null}
-                </Txt>
-                <View style={styles.until}>
-                  <Ionicons name="moon" size={13} color={ink.accent} />
-                  <Txt style={styles.untilText} lines={1}>
-                    {nextFriend ? `${nameOf(nextFriend)} · ` : ''}
-                    {untilText(t, next.at.getTime() - Date.now())}
-                  </Txt>
+              accessibilityLabel={[t('alarms.next'), clock(next.a).time, untilText(t, next.at.getTime() - Date.now())].join(', ')}>
+              <NocturnalCard elevated accentGlow={nextAccentSoft} style={styles.hero}>
+                <View style={styles.heroTop}>
+                  <Face friend={nextFriend} size={HERO_FACE} ringColor={nextAccent} />
+                  <View style={styles.heroText}>
+                    <NocturnalKicker color={nextAccent}>
+                      {`${t('alarms.next')} · ${untilText(t, next.at.getTime() - Date.now())}`}
+                    </NocturnalKicker>
+                    <Txt style={styles.heroTime} maxFontSizeMultiplier={1.2}>
+                      {clock(next.a).time}
+                      {clock(next.a).period ? <Txt style={styles.heroPeriod}>{` ${clock(next.a).period}`}</Txt> : null}
+                    </Txt>
+                  </View>
                 </View>
-              </View>
+                <NocturnalDivider />
+                <View style={styles.heroLedger}>
+                  <LedgerRow
+                    label={t('alarms.who')}
+                    value={nextFriend ? (nameOf(nextFriend) ?? t('alarms.melodyOnly')) : t('alarms.melodyOnly')}
+                  />
+                  <LedgerRow label={t('alarms.mode')} value={nextModeLabel} />
+                </View>
+              </NocturnalCard>
             </PressableScale>
           ) : (
-            <View style={[styles.hero, styles.heroOff]}>
+            <NocturnalCard style={styles.heroOff}>
               <Ionicons name="moon" size={18} color={ink.text2} />
               <InkText variant="sub" color={ink.text2}>
                 {t('alarms.noneOn')}
               </InkText>
-            </View>
+            </NocturnalCard>
           )}
+
+          <View style={styles.sectionRow}>
+            <NocturnalKicker>{t('alarms.schedule')}</NocturnalKicker>
+            <NocturnalKicker>{t('alarms.activeCount', { count: enabledCount })}</NocturnalKicker>
+          </View>
 
           {sorted.map((alarm) => {
             const friend = friendOf(alarm.characterId);
@@ -183,6 +197,13 @@ export default function AlarmsScreen() {
                   </Pressable>
                 )}>
                 <View style={styles.card}>
+                  <LinearGradient
+                    pointerEvents="none"
+                    colors={[ink.tintFill, 'transparent']}
+                    start={{ x: 0.5, y: 0 }}
+                    end={{ x: 0.5, y: 0.7 }}
+                    style={[StyleSheet.absoluteFill, styles.cardSheen]}
+                  />
                   <Pressable
                     style={[styles.cardBody, !alarm.enabled && styles.off]}
                     onPress={() => open(alarm)}
@@ -270,30 +291,42 @@ const styles = StyleSheet.create({
   titleInline: { marginTop: 2, marginBottom: 4 },
   scroll: { paddingHorizontal: inkGutter, gap: 10 },
   hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
     padding: 18,
-    borderRadius: inkRadius.card,
-    borderCurve: 'continuous',
-    backgroundColor: ink.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
-    overflow: 'hidden',
+    gap: 13,
     marginBottom: 4,
   },
-  heroOff: { gap: 10, paddingVertical: 18 },
-  heroText: { flex: 1, minWidth: 0, gap: 2 },
-  heroLabel: { ...inkFace('caption'), letterSpacing: 0.5 },
-  heroTime: { ...inkFace('numeralMid'), fontSize: 42, lineHeight: 46, color: ink.text },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+  heroLedger: {
+    gap: 9,
+  },
+  heroOff: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    marginBottom: 4,
+  },
+  heroText: { flex: 1, minWidth: 0, gap: 3 },
+  heroTime: { ...inkFace('numeralMid'), fontSize: 44, lineHeight: 48, color: ink.text },
   heroPeriod: { ...inkFace('subStrong'), color: ink.text2 },
-  until: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  untilText: { ...inkFace('footnote'), color: ink.text2, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    marginTop: 6,
+    marginBottom: 2,
+  },
   faceWrap: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   bell: {
     backgroundColor: ink.tintFill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(235,173,132,0.34)',
+    borderColor: ink.tintRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -311,6 +344,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 15,
     backgroundColor: ink.card,
+    overflow: 'hidden',
+  },
+  cardSheen: {
+    opacity: 0.18,
   },
   cardBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
   off: { opacity: 0.42 },

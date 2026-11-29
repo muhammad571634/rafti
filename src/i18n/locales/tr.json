@@ -1588,7 +1588,10 @@
     "resume": "Devam et",
     "stop": "Durdur",
     "wakeUp": "Uyanma",
-    "endsAt": "Bitiş {{time}}"
+    "endsAt": "Bitiş {{time}}",
+    "fadesOut": "Kapanır",
+    "untilRing": "Çalmaya",
+    "paused": "Duraklatıldı"
   },
   "alarms": {
     "offFree": "⏰ Alarm kapandı · bu yanıt ücretsizdi",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Melodi",
     "earlier": "{{count}} dk erken",
     "later": "{{count}} dk geç",
-    "slideToWake": "Uyanmak için kaydır"
+    "slideToWake": "Uyanmak için kaydır",
+    "schedule": "Program",
+    "activeCount": "{{count}} aktif",
+    "mode": "Mod"
   },
   "board": {
     "title": "Duyuru panosu",

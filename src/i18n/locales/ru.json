@@ -1660,7 +1660,10 @@
     "resume": "Продолжить",
     "stop": "Стоп",
     "wakeUp": "Будильник",
-    "endsAt": "До {{time}}"
+    "endsAt": "До {{time}}",
+    "fadesOut": "Затихнет",
+    "untilRing": "До звонка",
+    "paused": "Пауза"
   },
   "alarms": {
     "offFree": "⏰ Будильник выключен · этот ответ бесплатный",
@@ -1726,7 +1729,10 @@
     "melodyOnly": "Мелодия",
     "earlier": "На {{count}} мин раньше",
     "later": "На {{count}} мин позже",
-    "slideToWake": "Сдвинь, чтобы встать"
+    "slideToWake": "Сдвинь, чтобы встать",
+    "schedule": "Расписание",
+    "activeCount": "{{count}} вкл.",
+    "mode": "Режим"
   },
   "board": {
     "title": "Доска объявлений",

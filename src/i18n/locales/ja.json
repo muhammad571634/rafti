@@ -1559,7 +1559,10 @@
     "resume": "再開",
     "stop": "停止",
     "wakeUp": "目覚まし",
-    "endsAt": "{{time}}まで"
+    "endsAt": "{{time}}まで",
+    "fadesOut": "終了時刻",
+    "untilRing": "アラームまで",
+    "paused": "一時停止"
   },
   "alarms": {
     "offFree": "⏰ アラーム停止 · この返信は無料でした",
@@ -1625,7 +1628,10 @@
     "melodyOnly": "メロディ",
     "earlier": "{{count}}分早く",
     "later": "{{count}}分遅く",
-    "slideToWake": "スライドして起きる"
+    "slideToWake": "スライドして起きる",
+    "schedule": "スケジュール",
+    "activeCount": "{{count}}件オン",
+    "mode": "モード"
   },
   "board": {
     "title": "掲示板",

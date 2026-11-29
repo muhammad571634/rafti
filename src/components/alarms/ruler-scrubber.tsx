@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type AccessibilityActionEvent,
   type LayoutChangeEvent,
@@ -179,6 +180,8 @@ export interface RulerScrubberProps {
   onChange: (nextIndex: number) => void;
   /** Notifies parent when active scrubbing starts/ends (used to breathe the DotMatrix halo). */
   onScrubChange?: (scrubbing: boolean) => void;
+  /** Optional nocturnal ledger rows anchored cleanly below the scale inside the same card. */
+  footer?: ReactNode;
 }
 
 /**
@@ -194,6 +197,7 @@ export function RulerScrubber({
   accessibilityLabel,
   onChange,
   onScrubChange,
+  footer,
 }: RulerScrubberProps) {
   const reduced = useReducedMotion();
   const count = steps.length;
@@ -338,7 +342,7 @@ export function RulerScrubber({
   }, [draggingSv, lifted, widthSv, pos, lastStepSv, maxIdx, reduced, handleDragState, handleStepCross, handleSettle]);
 
   const cardStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(lifted.value, [0, 1], [ink.edge, inkPeachGlass.rim]),
+    borderColor: interpolateColor(lifted.value, [0, 1], [ink.elevatedRim, inkPeachGlass.rim]),
   }));
 
   const readoutStyle = useAnimatedStyle(() => ({
@@ -420,6 +424,13 @@ export function RulerScrubber({
       accessibilityValue={{ min: steps[0], max: steps[count - 1], now: steps[stepIndex], text: valueLabel }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={onAccessibilityAction}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[ink.tintFill, 'transparent']}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 0.65 }}
+        style={[StyleSheet.absoluteFill, styles.sheen]}
+      />
       <View style={styles.header}>
         <Animated.View style={[styles.readout, readoutStyle]}>
           <Ionicons name="timer-outline" size={19} color={active ? ink.accent : ink.text2} />
@@ -472,6 +483,8 @@ export function RulerScrubber({
             })
           : null}
       </View>
+
+      {footer}
     </Animated.View>
   );
 }
@@ -481,13 +494,17 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 12,
+    paddingBottom: 14,
     borderRadius: inkRadius.card,
     borderCurve: 'continuous',
     backgroundColor: ink.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
+    borderColor: ink.elevatedRim,
+    overflow: 'hidden',
     gap: 4,
+  },
+  sheen: {
+    opacity: 0.42,
   },
   header: {
     flexDirection: 'row',

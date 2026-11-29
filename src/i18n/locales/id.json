@@ -1559,7 +1559,10 @@
     "resume": "Lanjutkan",
     "stop": "Berhenti",
     "wakeUp": "Bangunkan",
-    "endsAt": "Selesai {{time}}"
+    "endsAt": "Selesai {{time}}",
+    "fadesOut": "Selesai",
+    "untilRing": "Hingga bunyi",
+    "paused": "Dijeda"
   },
   "alarms": {
     "offFree": "⏰ Alarm mati · balasan ini gratis",
@@ -1625,7 +1628,10 @@
     "melodyOnly": "Melodi",
     "earlier": "{{count}} mnt lebih awal",
     "later": "{{count}} mnt lebih lambat",
-    "slideToWake": "Geser untuk bangun"
+    "slideToWake": "Geser untuk bangun",
+    "schedule": "Jadwal",
+    "activeCount": "{{count}} aktif",
+    "mode": "Mode"
   },
   "board": {
     "title": "Papan pesan",

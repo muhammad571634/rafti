@@ -1588,7 +1588,10 @@
     "resume": "Fortsetzen",
     "stop": "Stopp",
     "wakeUp": "Wecker",
-    "endsAt": "Bis {{time}}"
+    "endsAt": "Bis {{time}}",
+    "fadesOut": "Blendet aus",
+    "untilRing": "Bis Weckruf",
+    "paused": "Pausiert"
   },
   "alarms": {
     "offFree": "⏰ Wecker aus · diese Antwort war gratis",
@@ -1654,7 +1657,10 @@
     "melodyOnly": "Melodie",
     "earlier": "{{count}} Min. früher",
     "later": "{{count}} Min. später",
-    "slideToWake": "Zum Aufwachen schieben"
+    "slideToWake": "Zum Aufwachen schieben",
+    "schedule": "Zeitplan",
+    "activeCount": "{{count}} aktiv",
+    "mode": "Modus"
   },
   "board": {
     "title": "Pinnwand",

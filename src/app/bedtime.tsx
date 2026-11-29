@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { NightFace, untilText } from '@/components/alarms/night-kit';
+import { LedgerRow, NocturnalCard, NocturnalDivider, NocturnalKicker } from '@/components/alarms/nocturnal-ledger';
 import { RulerScrubber } from '@/components/alarms/ruler-scrubber';
 import { InkNavBar, InkText, PillButton } from '@/components/ink';
 import { CallPaywallSheet } from '@/components/plans/call-paywall-sheet';
@@ -111,24 +112,30 @@ export default function BedtimeScreen() {
     setPaused(false);
   };
 
-  const endsLabel = useMemo(() => {
+  const endsClock = useMemo(() => {
     const { hour, minute } = endsAtParts(new Date(nowMs), minutes);
     const { time, period } = alarmTime(hour, minute, uses12Hour());
-    const formatted = period ? `${time} ${t(`alarms.${period}`)}` : time;
-    return t('bedtime.endsAt', { time: formatted });
+    return period ? `${time} ${t(`alarms.${period}`)}` : time;
   }, [nowMs, minutes, t]);
+  const endsLabel = t('bedtime.endsAt', { time: endsClock });
 
   const haloEnergy = bedtimeHaloEnergy(step, BEDTIME_TIMERS.length, scrubbing);
 
+  const wakeUntil = wake ? untilText(t, wake.at.getTime() - nowMs) : '';
   const wakeLine = wake
-    ? `${wake.who ? friendName(wake.who, true) : wake.alarm.label || t('home.widget.wakeUp')} · ${untilText(t, wake.at.getTime() - nowMs)}`
+    ? `${wake.who ? friendName(wake.who, true) : wake.alarm.label || t('home.widget.wakeUp')} · ${wakeUntil}`
     : '';
+  const wakeSummary = wake
+    ? wake.who
+      ? `${wake.time} · ${friendName(wake.who, true)}`
+      : wake.time
+    : t('alarms.voiceOff');
 
   return (
     <Screen background={BED_BG} statusBarStyle="light">
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(167,139,250,0.20)', 'rgba(7,7,11,0)']}
+        colors={[`${readerAccent}2A`, 'transparent']}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.ambient}
@@ -159,21 +166,24 @@ export default function BedtimeScreen() {
               </View>
             ) : null}
             <InkText variant="footnoteStrong" color={ink.text} lines={1} style={styles.whisperName}>
-              {t('bedtime.whispering', { name })}
+              {paused ? `${name} · ${t('bedtime.paused')}` : t('bedtime.whispering', { name })}
             </InkText>
             {paused ? null : <Anim name="voiceWave" size={20} tint={ink.accent} />}
           </View>
 
-          <TimerRing size={ringSize} share={minutes > 0 ? (left ?? 0) / (minutes * 60) : 0}>
+          <TimerRing size={ringSize} share={minutes > 0 ? (left ?? 0) / (minutes * 60) : 0} strokeColor={readerAccent}>
             <View style={{ width: Math.round(ringSize * 0.8), height: Math.round(ringSize * 0.8) }}>
-              <DotMatrix size={Math.round(ringSize * 0.8)} color={NIGHT_DOTS} color2={NIGHT_DOTS_EDGE} cells={17} energy={paused ? 0.2 : 0.9} active={!paused} />
+              <DotMatrix size={Math.round(ringSize * 0.8)} color={readerAccent} color2={NIGHT_DOTS_EDGE} cells={17} energy={paused ? 0.2 : 0.9} active={!paused} />
               {reader ? <DreamFace character={reader} size={Math.round(ringSize * 0.8 * FACE_SHARE)} /> : null}
             </View>
           </TimerRing>
 
-          <Txt style={styles.countdown} accessibilityLabel={t('bedtime.remaining', { time: callClock(left ?? 0) })}>
-            {callClock(left ?? 0)}
-          </Txt>
+          <View style={styles.countdownBlock}>
+            <Txt style={styles.countdown} accessibilityLabel={t('bedtime.remaining', { time: callClock(left ?? 0) })}>
+              {callClock(left ?? 0)}
+            </Txt>
+            <NocturnalKicker style={styles.countdownSub}>{endsLabel}</NocturnalKicker>
+          </View>
 
           <View style={styles.controls}>
             <PressableScale
@@ -200,21 +210,12 @@ export default function BedtimeScreen() {
 
           <View style={styles.flex} />
           {wake ? (
-            <View style={styles.wakePill} accessibilityLabel={`${t('bedtime.wakeUp')}, ${wake.time}, ${wakeLine}`}>
-              {wake.who ? (
-                <View style={[styles.whisperRing, { borderColor: friendAccent(wake.who.id).strong }]}>
-                  <CharacterAvatar character={wake.who} size={24} />
-                </View>
-              ) : (
-                <Ionicons name="alarm" size={16} color={systemColors.green} />
-              )}
-              <Txt style={styles.wakePillTime}>{wake.time}</Txt>
-              {wake.who ? (
-                <InkText variant="footnoteStrong" color={ink.text2} lines={1}>
-                  {friendName(wake.who, true)}
-                </InkText>
-              ) : null}
-            </View>
+            <NocturnalCard style={styles.whisperFoot}>
+              <View style={styles.ledgerGroup}>
+                <LedgerRow label={t('bedtime.wakeUp')} value={wakeSummary} accent />
+                <LedgerRow label={t('bedtime.untilRing')} value={wakeUntil} />
+              </View>
+            </NocturnalCard>
           ) : null}
         </View>
       ) : (
@@ -231,7 +232,7 @@ export default function BedtimeScreen() {
 
             <View style={styles.hero}>
               <View style={{ width: artSize, height: artSize }}>
-                <DotMatrix size={artSize} color={NIGHT_DOTS} color2={NIGHT_DOTS_EDGE} cells={17} energy={haloEnergy} />
+                <DotMatrix size={artSize} color={readerAccent} color2={NIGHT_DOTS_EDGE} cells={17} energy={haloEnergy} />
                 {reader ? <DreamFace character={reader} size={Math.round(artSize * FACE_SHARE)} /> : null}
               </View>
               <InkText variant="card" style={styles.heroTitle} lines={2}>
@@ -268,6 +269,14 @@ export default function BedtimeScreen() {
                 accessibilityLabel={t('bedtime.setTimer')}
                 onChange={setStep}
                 onScrubChange={setScrubbing}
+                footer={
+                  <View style={styles.scrubberLedger}>
+                    <NocturnalDivider style={styles.scrubberDivider} />
+                    <LedgerRow label={t('bedtime.fadesOut')} value={endsClock} />
+                    <LedgerRow label={t('alarms.voice')} value={name} />
+                    <LedgerRow label={t('bedtime.wakeUp')} value={wakeSummary} accent={!!wake} />
+                  </View>
+                }
               />
             ) : null}
 
@@ -275,30 +284,33 @@ export default function BedtimeScreen() {
               <PressableScale
                 onPress={() => router.push('/alarms')}
                 scaleTo={0.98}
-                style={styles.wakeCard}
+                style={styles.wakeWrap}
                 accessibilityRole="button"
                 accessibilityLabel={`${t('bedtime.wakeUp')}, ${wake.time}, ${wakeLine}`}>
-                <View style={styles.wakeTile}>
-                  <Ionicons name="alarm" size={21} color="#FFFFFF" />
-                </View>
-                <View style={styles.flex}>
-                  <Txt style={styles.wakeTime}>{wake.time}</Txt>
-                  <Txt style={styles.wakeLine} lines={1}>
-                    {wakeLine}
-                  </Txt>
-                </View>
-                {wake.who ? (
-                  <View style={[styles.wakeAvatarRing, { borderColor: friendAccent(wake.who.id).strong }]}>
-                    <CharacterAvatar character={wake.who} size={32} />
+                <NocturnalCard style={styles.wakeCard}>
+                  <View style={styles.wakeTile}>
+                    <Ionicons name="alarm" size={20} color={ink.text} />
                   </View>
-                ) : null}
-                <Ionicons name="chevron-forward" size={16} color={ink.text3} />
+                  <View style={styles.flex}>
+                    <NocturnalKicker style={styles.wakeKicker}>{t('alarms.next')}</NocturnalKicker>
+                    <Txt style={styles.wakeTime}>{wake.time}</Txt>
+                    <Txt style={styles.wakeLine} lines={1}>
+                      {wakeLine}
+                    </Txt>
+                  </View>
+                  {wake.who ? (
+                    <View style={[styles.wakeAvatarRing, { borderColor: friendAccent(wake.who.id).strong }]}>
+                      <CharacterAvatar character={wake.who} size={32} />
+                    </View>
+                  ) : null}
+                  <Ionicons name="chevron-forward" size={16} color={ink.text3} />
+                </NocturnalCard>
               </PressableScale>
             ) : (
               <PressableScale
                 onPress={() => router.push(reader ? { pathname: '/alarms/edit', params: { characterId: reader.id } } : '/alarms/edit')}
                 scaleTo={0.98}
-                style={[styles.wakeCard, styles.wakeEmpty]}
+                style={[styles.wakeEmptyCard, styles.wakeEmpty]}
                 accessibilityRole="button"
                 accessibilityLabel={t('home.widget.setWake')}>
                 <View style={[styles.wakeTile, styles.wakeTileSoft]}>
@@ -361,7 +373,6 @@ function useNextWake(alarms: Alarm[], characters: Character[], nowMs: number) {
   }, [alarms, characters, nowMs, t]);
 }
 
-const NIGHT_DOTS = '#A78BFA';
 const NIGHT_DOTS_EDGE = '#EBAD84';
 const FACE_SHARE = 0.5;
 
@@ -386,19 +397,29 @@ function DreamFace({ character, size }: { character: Character; size: number }) 
   );
 }
 
-function TimerRing({ size, share, children }: { size: number; share: number; children: React.ReactNode }) {
+function TimerRing({
+  size,
+  share,
+  strokeColor = ink.accent,
+  children,
+}: {
+  size: number;
+  share: number;
+  strokeColor?: string;
+  children: React.ReactNode;
+}) {
   const r = (size - STROKE) / 2;
   const length = 2 * Math.PI * r;
   const kept = Math.max(0, Math.min(1, share));
   return (
     <View style={[styles.ring, { width: size, height: size }]}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={STROKE} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={ink.edge} strokeWidth={STROKE} fill="none" />
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={ink.accent}
+          stroke={strokeColor}
           strokeWidth={STROKE}
           fill="none"
           strokeLinecap="round"
@@ -430,31 +451,40 @@ const styles = StyleSheet.create({
   dream: { alignItems: 'center', justifyContent: 'center' },
   heroTitle: { marginHorizontal: inkGutter, textAlign: 'center' },
   faces: { flexGrow: 1, justifyContent: 'center', gap: 14, paddingHorizontal: inkGutter },
+  scrubberLedger: { gap: 8, marginTop: 6 },
+  scrubberDivider: { marginBottom: 2 },
+  wakeWrap: { marginHorizontal: inkGutter },
   wakeCard: {
-    marginHorizontal: inkGutter,
-    minHeight: 72,
+    minHeight: 74,
     paddingHorizontal: 15,
     paddingVertical: 13,
-    borderRadius: inkRadius.card,
-    borderCurve: 'continuous',
-    backgroundColor: ink.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  wakeEmpty: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)' },
+  wakeEmptyCard: {
+    marginHorizontal: inkGutter,
+    minHeight: 70,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  wakeEmpty: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: ink.elevatedRim },
   wakeTile: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderCurve: 'continuous',
     backgroundColor: systemColors.green,
     alignItems: 'center',
     justifyContent: 'center',
   },
   wakeTileSoft: { backgroundColor: 'rgba(48,209,88,0.16)' },
+  wakeKicker: { marginBottom: 1 },
   wakeTime: { ...inkFace('card'), fontVariant: ['tabular-nums'], color: ink.text },
   wakeLine: { ...inkFace('footnote'), color: ink.text2, marginTop: 1, fontVariant: ['tabular-nums'] },
   wakeSet: { ...inkFace('bodyStrong'), color: ink.text },
@@ -489,16 +519,17 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: ink.edge,
   },
-  whisperPage: { flex: 1, alignItems: 'center', gap: 24, paddingTop: space.xs },
+  whisperPage: { flex: 1, alignItems: 'center', gap: 20, paddingTop: space.xs, paddingHorizontal: inkGutter },
   whisperPill: {
-    maxWidth: '86%',
-    height: 36,
+    maxWidth: '88%',
+    minHeight: 36,
+    paddingVertical: 4,
     paddingLeft: 5,
     paddingRight: 13,
     borderRadius: inkRadius.pill,
-    backgroundColor: 'rgba(22,22,30,0.84)',
+    backgroundColor: ink.elevated,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: ink.elevatedRim,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -514,27 +545,18 @@ const styles = StyleSheet.create({
   },
   whisperName: { flexShrink: 1 },
   ring: { alignItems: 'center', justifyContent: 'center' },
+  countdownBlock: { alignItems: 'center', gap: 4 },
   countdown: { ...inkFace('numeralMid'), color: ink.text },
+  countdownSub: { textAlign: 'center' },
   controls: { flexDirection: 'row', gap: 36 },
   control: { width: 68, height: 68, borderRadius: 34, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   controlGlass: {
     backgroundColor: ink.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: ink.elevatedRim,
   },
   controlWarm: { borderWidth: 1, borderColor: inkPeachGlass.ctaRim },
   stopGlyph: { width: 18, height: 18, borderRadius: 4, backgroundColor: ink.text },
-  wakePill: {
-    height: 38,
-    paddingLeft: 6,
-    paddingRight: 14,
-    borderRadius: inkRadius.pill,
-    backgroundColor: 'rgba(22,22,30,0.84)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  wakePillTime: { ...inkFace('subStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
+  whisperFoot: { width: '100%', paddingHorizontal: 16, paddingVertical: 14 },
+  ledgerGroup: { gap: 9 },
 });
