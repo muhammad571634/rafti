@@ -34,8 +34,10 @@ import {
   StorySheet,
   TROPE_SHELVES,
   type TropeShelf,
+  useSavedTemplateSet,
   useStartStory,
   useStoryPicture,
+  useStoryProgressMap,
 } from '@/components/stories/stories-shelf';
 import { StoryHookCard } from '@/components/stories/story-hook-card';
 import { useTemplateStats } from '@/components/stories/use-template-stats';
@@ -61,6 +63,7 @@ import { GROUP_STORIES, type GroupStory } from '@/lib/group-stories';
 import { familyOf, type FamilyLabel } from '@/lib/kin';
 import { partOfDay } from '@/lib/night-hour';
 import { allNew, type StoryTemplate, TEMPLATES, trendingIds } from '@/lib/templates';
+import { filterStoryTemplates, type StoryStatusFilter } from '@/lib/story-progress';
 import { WORLDS } from '@/mock/worlds';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { friendAccent, space, TAB_BAR_HEIGHT } from '@/theme';
@@ -112,6 +115,8 @@ export default function FindScreen() {
   const startGroupStory = useStartGroupStory();
   const startStory = useStartStory();
   const storyPicture = useStoryPicture();
+  const storyProgressMap = useStoryProgressMap();
+  const savedTemplateSet = useSavedTemplateSet();
   const templateStats = useTemplateStats();
 
   const characters = useMemo(
@@ -126,6 +131,7 @@ export default function FindScreen() {
   const [lens, setLens] = useState<FindLens>('forYou');
   const [circleFilter, setCircleFilter] = useState<CircleFilter>('all');
   const [storyTrope, setStoryTrope] = useState<TropeShelf>('forYou');
+  const [storyStatus, setStoryStatus] = useState<StoryStatusFilter>('all');
   const [storyLimit, setStoryLimit] = useState(STORY_PAGE_SIZE);
 
   const [openGroupStory, setOpenGroupStory] = useState<GroupStory | null>(null);
@@ -146,7 +152,7 @@ export default function FindScreen() {
   // Reset pagination whenever story filter or gender changes.
   useEffect(() => {
     setStoryLimit(STORY_PAGE_SIZE);
-  }, [storyTrope, who]);
+  }, [storyTrope, storyStatus, who]);
 
   // Ranked official Cast 2.0 matching the Everyone / Him / Her switch (zero spawned group members).
   const officialPool = useMemo(
@@ -181,7 +187,30 @@ export default function FindScreen() {
   const pickTrending = useMemo(() => trendingIds(pickStoriesTop, templateStats), [pickStoriesTop, templateStats]);
   const pickQuiet = useMemo(() => allNew(pickStoriesTop, templateStats, pickTrending), [pickStoriesTop, templateStats, pickTrending]);
 
-  const shelfStories = useMemo(() => storiesFor(storyTrope, gender, templateStats, weights), [storyTrope, gender, templateStats, weights]);
+  const shelfBaseStories = useMemo(() => storiesFor(storyTrope, gender, templateStats, weights), [storyTrope, gender, templateStats, weights]);
+  const shelfActiveCount = useMemo(() => {
+    let n = 0;
+    for (const item of shelfBaseStories) {
+      if (storyProgressMap.get(item.id)?.active) n += 1;
+    }
+    return n;
+  }, [shelfBaseStories, storyProgressMap]);
+  const shelfSavedCount = useMemo(() => {
+    let n = 0;
+    for (const item of shelfBaseStories) {
+      if (savedTemplateSet.has(item.id)) n += 1;
+    }
+    return n;
+  }, [shelfBaseStories, savedTemplateSet]);
+  const shelfStories = useMemo(
+    () =>
+      filterStoryTemplates(shelfBaseStories, {
+        status: storyStatus,
+        savedIds: savedTemplateSet,
+        progressMap: storyProgressMap,
+      }),
+    [shelfBaseStories, storyStatus, savedTemplateSet, storyProgressMap],
+  );
   const shelfTrending = useMemo(() => trendingIds(shelfStories, templateStats), [shelfStories, templateStats]);
   const visibleStories = useMemo(() => shelfStories.slice(0, storyLimit), [shelfStories, storyLimit]);
 
@@ -449,17 +478,45 @@ export default function FindScreen() {
           ) : lens === 'stories' ? (
             <>
               <StoryChips value={storyTrope} onChange={(next) => next !== 'groups' && setStoryTrope(next)} shelves={TROPE_SHELVES} />
-              <StoryGrid items={visibleStories} stats={templateStats} trending={shelfTrending} onOpen={setOpenStory} />
-              {storyLimit < shelfStories.length ? (
-                <View style={styles.moreWrap}>
-                  <PillButton
-                    label={`${t('stories.seeAll')} (${visibleStories.length}/${shelfStories.length})`}
-                    kind="secondary"
-                    full={false}
-                    onPress={() => setStoryLimit((n) => n + STORY_PAGE_SIZE)}
-                  />
-                </View>
+              {shelfActiveCount > 0 || shelfSavedCount > 0 || storyStatus !== 'all' ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circleChips}>
+                  <InkChip label={t('find.categories.all')} on={storyStatus === 'all'} onPress={() => setStoryStatus('all')} />
+                  {shelfActiveCount > 0 || storyStatus === 'active' ? (
+                    <InkChip
+                      label={shelfActiveCount > 0 ? `${t('stories.inChat')} (${shelfActiveCount})` : t('stories.inChat')}
+                      on={storyStatus === 'active'}
+                      onPress={() => setStoryStatus((cur) => (cur === 'active' ? 'all' : 'active'))}
+                    />
+                  ) : null}
+                  {shelfSavedCount > 0 || storyStatus === 'saved' ? (
+                    <InkChip
+                      label={shelfSavedCount > 0 ? `${t('stories.saved')} (${shelfSavedCount})` : t('stories.saved')}
+                      on={storyStatus === 'saved'}
+                      onPress={() => setStoryStatus((cur) => (cur === 'saved' ? 'all' : 'saved'))}
+                    />
+                  ) : null}
+                </ScrollView>
               ) : null}
+              {visibleStories.length > 0 ? (
+                <>
+                  <StoryGrid items={visibleStories} stats={templateStats} trending={shelfTrending} onOpen={setOpenStory} />
+                  {storyLimit < shelfStories.length ? (
+                    <View style={styles.moreWrap}>
+                      <PillButton
+                        label={`${t('stories.seeAll')} (${visibleStories.length}/${shelfStories.length})`}
+                        kind="secondary"
+                        full={false}
+                        onPress={() => setStoryLimit((n) => n + STORY_PAGE_SIZE)}
+                      />
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <EmptyState
+                  symbol={NO_RESULTS}
+                  title={storyStatus === 'saved' ? t('stories.emptySaved') : t('stories.emptyActive')}
+                />
+              )}
             </>
           ) : lens === 'family' ? (
             <>
@@ -612,20 +669,25 @@ export default function FindScreen() {
                     onAction={() => switchLens('stories')}
                   />
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalRow}>
-                    {pickStoriesTop.map((item) => (
-                      <StoryPhotoCard
-                        key={item.id}
-                        item={item}
-                        name={ownTemplateMap.get(item.id)?.name}
-                        picture={storyPicture(item.id)}
-                        stats={templateStats[item.id]}
-                        trending={pickTrending.has(item.id)}
-                        quiet={pickQuiet}
-                        width={pickStoryWidth}
-                        onPress={() => startStory(item)}
-                        onStory={() => setOpenStory(item)}
-                      />
-                    ))}
+                    {pickStoriesTop.map((item) => {
+                      const progress = storyProgressMap.get(item.id);
+                      return (
+                        <StoryPhotoCard
+                          key={item.id}
+                          item={item}
+                          name={progress?.ownName}
+                          picture={storyPicture(item.id)}
+                          progress={progress}
+                          saved={savedTemplateSet.has(item.id)}
+                          stats={templateStats[item.id]}
+                          trending={pickTrending.has(item.id)}
+                          quiet={pickQuiet}
+                          width={pickStoryWidth}
+                          onPress={() => startStory(item)}
+                          onStory={() => setOpenStory(item)}
+                        />
+                      );
+                    })}
                   </ScrollView>
                 </>
               ) : null}

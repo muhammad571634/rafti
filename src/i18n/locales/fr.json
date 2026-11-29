@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasy",
       "comfort": "Réconfort"
+    },
+    "inChat": "En chat",
+    "saved": "Enregistrées",
+    "save": "Enregistrer l'histoire",
+    "savedLabel": "Retirer des enregistrées",
+    "chapters": "Chapitres",
+    "searchPlaceholder": "Chercher une histoire…",
+    "emptySaved": "Aucune histoire enregistrée",
+    "emptyActive": "Aucune histoire commencée",
+    "starters": {
+      "bestFriend": {
+        "0": "Attends, tu plaisantes ou c’est sérieux ?",
+        "1": "Tu me caches quelque chose.",
+        "2": "Viens ici et raconte-moi tout."
+      },
+      "closeToHome": {
+        "0": "On ne devrait vraiment pas faire ça.",
+        "1": "Tu as toujours autant d’audace ?",
+        "2": "D'accord, tu as toute mon attention."
+      },
+      "likesYou": {
+        "0": "Depuis combien de temps tu ressens ça ?",
+        "1": "Tu as du charme quand tu hésites.",
+        "2": "À vrai dire, je le sentais aussi."
+      },
+      "married": {
+        "0": "Pourquoi ne pas l'avoir dit plus tôt ?",
+        "1": "Laisse tomber le masque et parle-moi.",
+        "2": "Viens t’asseoir près de moi."
+      },
+      "dangerous": {
+        "0": "C'est un ordre ou une invitation ?",
+        "1": "Je n'ai pas peur de toi.",
+        "2": "D'accord. Où est le piège ?"
+      },
+      "boss": {
+        "0": "Je dois m’inquiéter ?",
+        "1": "Alors ferme la porte.",
+        "2": "Tu m’as fait venir pour une raison."
+      },
+      "enemies": {
+        "0": "Ne commence pas avec moi maintenant.",
+        "1": "Tu adores me provoquer, avoue.",
+        "2": "Bon. Trêve de cinq minutes."
+      },
+      "ex": {
+        "0": "Pourquoi maintenant, après tout ce temps ?",
+        "1": "Tu n'as vraiment pas changé.",
+        "2": "Je ne m’attendais pas à te voir."
+      },
+      "fantasy": {
+        "0": "Qui es-tu vraiment ?",
+        "1": "Je savais que tu cachais autre chose.",
+        "2": "Montre-moi ce que tu caches."
+      },
+      "comfort": {
+        "0": "Ça me fait vraiment du bien que tu sois là.",
+        "1": "On peut juste rester au calme un instant ?",
+        "2": "Aujourd'hui a été plus dur que prévu."
+      }
     }
   },
   "createCharacter": {

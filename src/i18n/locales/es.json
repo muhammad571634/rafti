@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasía",
       "comfort": "Consuelo"
+    },
+    "inChat": "En chat",
+    "saved": "Guardadas",
+    "save": "Guardar historia",
+    "savedLabel": "Quitar de guardadas",
+    "chapters": "Capítulos",
+    "searchPlaceholder": "Buscar historias…",
+    "emptySaved": "Aún no hay historias guardadas",
+    "emptyActive": "Aún no has empezado historias",
+    "starters": {
+      "bestFriend": {
+        "0": "Espera, ¿hablas en serio ahora mismo?",
+        "1": "Me estás ocultando algo.",
+        "2": "Ven aquí y cuéntamelo todo."
+      },
+      "closeToHome": {
+        "0": "De verdad no deberíamos hacer esto.",
+        "1": "¿Siempre tienes tanto atrevimiento?",
+        "2": "Vale, tienes toda mi atención."
+      },
+      "likesYou": {
+        "0": "¿Desde cuándo sientes esto?",
+        "1": "Me da ternura cuando te pones así.",
+        "2": "La verdad, yo también lo noté."
+      },
+      "married": {
+        "0": "¿Por qué no lo dijiste antes?",
+        "1": "Deja la actuación y háblame de verdad.",
+        "2": "Ven, siéntate a mi lado."
+      },
+      "dangerous": {
+        "0": "¿Es una orden o una invitación?",
+        "1": "No te tengo miedo.",
+        "2": "Vale. ¿Cuál es el truco?"
+      },
+      "boss": {
+        "0": "¿Debería preocuparme?",
+        "1": "Entonces cierra la puerta.",
+        "2": "Me llamaste aquí por una razón."
+      },
+      "enemies": {
+        "0": "No empieces conmigo ahora.",
+        "1": "Te encanta provocarme, ¿verdad?",
+        "2": "Vale. Tregua de cinco minutos."
+      },
+      "ex": {
+        "0": "¿Por qué ahora, después de tanto tiempo?",
+        "1": "De verdad no has cambiado nada.",
+        "2": "No esperaba verte aquí."
+      },
+      "fantasy": {
+        "0": "¿Quién eres en realidad?",
+        "1": "Sabía que ocultabas algo más.",
+        "2": "Muéstrame lo que escondes."
+      },
+      "comfort": {
+        "0": "Me alegra muchísimo que estés aquí.",
+        "1": "¿Podemos quedarnos en silencio un rato?",
+        "2": "Hoy fue más pesado de lo que esperaba."
+      }
     }
   },
   "createCharacter": {

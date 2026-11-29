@@ -61,6 +61,8 @@ import { callsIncluded, displayName, minutesOf, shareReward, useAppStore } from 
 // Always dark (appearance B, owner 2026-11-11): the chat reads the night tokens in both themes.
 import { nightColors as colors, friendAccent, space } from '@/theme';
 import { canReplyTo, replySnapshot } from '@/lib/reply-quote';
+import { shouldShowStoryStarters, storyStarterKeys } from '@/lib/story-starters';
+import { StoryStartersBar } from '@/components/chat/room/story-starters';
 import { freeMessagesLeftNow } from '@/lib/use-free-messages';
 import type { Message, MessageTone, NextKind, ReplyTo, TimeSkip } from '@/types';
 import { track } from '@/lib/analytics';
@@ -287,6 +289,21 @@ export default function ChatRoomScreen() {
   const shown = useMemo(() => shownLines(data), [data]);
   // Newest first for the inverted list: the chat opens on its latest line with nothing to scroll (iOS Messages).
   const rows = useMemo(() => [...shown].reverse(), [shown]);
+
+  // Story reply starters: shown only on a solo story template's first opening turn before the user replies.
+  const storyStarters = useMemo(
+    () =>
+      shouldShowStoryStarters({
+        fromTemplate: character?.fromTemplate,
+        messages: data,
+        typing,
+        editing: Boolean(editing),
+        replying: Boolean(replyTo),
+      })
+        ? storyStarterKeys(character?.fromTemplate)
+        : [],
+    [character?.fromTemplate, data, typing, editing, replyTo],
+  );
 
   // Their newest reply: ↻ under it, then ‹ › and a swipe once there are versions (canvas
   // `ChatRegen.dc.html`). A crisis reply, with the helpline card, is never redone.
@@ -677,6 +694,7 @@ export default function ChatRoomScreen() {
           </ChatGestureArea>
 
           <ComposerBox lift={keyboardLift}>
+            <StoryStartersBar keys={storyStarters} onPicture={onPicture} onPick={send} />
             <ChatInput
             key={conversationId}
             draftId={conversationId}

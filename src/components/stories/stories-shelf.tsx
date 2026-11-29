@@ -2,19 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, useRouter } from 'expo-router';
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AVATARS } from '@/assets/avatars/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
 import { InkChip, InkText, PillButton } from '@/components/ink';
-import { Avatar, PressableScale, Sheet } from '@/components/ui';
+import { PressableScale } from '@/components/ui';
 import { useDiscoveryWeights } from '@/hooks/use-discovery-rank';
 import { localTemplate } from '@/i18n/content';
 import { type DiscoveryWeights, rankTemplatesForUser } from '@/lib/discovery-rank';
 import { shortCount } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { buildStoryProgressMap, type StoryProgress } from '@/lib/story-progress';
 import { allNew, NEW_BELOW, shelf, type StoryTemplate, type TemplateStats, trendingIds, TROPES, type Trope } from '@/lib/templates';
 import { useAppStore } from '@/store/use-app-store';
 import { avatarGradients } from '@/theme';
@@ -22,6 +22,7 @@ import { ink, inkGutter, inkRadius } from '@/theme/ink';
 import type { CharacterGender } from '@/types';
 
 import { GroupStoryGrid } from './group-stories';
+import { StorySheet as StoryDetailSheet } from './story-sheet';
 import { useTemplateStats } from './use-template-stats';
 
 export type StoryShelf = Trope | 'forYou' | 'groups';
@@ -42,9 +43,7 @@ export function storiesFor(
   // Group stories have their own grid (`GroupStoryGrid`).
   if (trope === 'groups') return [];
   const filtered = shelf(trope, stats).filter((t) => !gender || !t.card.gender || t.card.gender === gender);
-  const ranked = weights ? rankTemplatesForUser(filtered, stats, weights) : filtered;
-  // While the paintings come in batches, painted stories lead (each side keeps its ranking).
-  return [...ranked.filter((t) => PORTRAITS[t.id] != null), ...ranked.filter((t) => PORTRAITS[t.id] == null)];
+  return weights ? rankTemplatesForUser(filtered, stats, weights) : filtered;
 }
 
 /** The trope chips: For you first, then every trope shelf. Pass `shelves={TROPE_SHELVES}` to omit Groups. */
@@ -65,6 +64,46 @@ export function StoryChips({
       ))}
     </ScrollView>
   );
+}
+
+/** Single-pass O(N) progress map for all 100 story templates (active chat, level, custom name/photo). */
+export function useStoryProgressMap(): Map<string, StoryProgress> {
+  const characters = useAppStore((s) => s.characters);
+  const conversations = useAppStore((s) => s.conversations);
+  const relationships = useAppStore((s) => s.relationships);
+  return useMemo(() => buildStoryProgressMap(characters, conversations, relationships), [characters, conversations, relationships]);
+}
+
+/** Set of template ids bookmarked by the user for O(1) lookup on cards and filters. */
+export function useSavedTemplateSet(): Set<string> {
+  const saved = useAppStore((s) => s.savedTemplates);
+  return useMemo(() => new Set(saved), [saved]);
+}
+
+/** Say hi to a story: the private copy (made once per template) and its chat, opened at once. */
+export function useStartStory() {
+  const router = useRouter();
+  const addTemplateCharacter = useAppStore((s) => s.addTemplateCharacter);
+  return (template: StoryTemplate) => {
+    haptic.success();
+    const { conversationId } = addTemplateCharacter(localTemplate(template));
+    router.push(`/chat/${conversationId}`);
+  };
+}
+
+/**
+ * A story's picture: the one the user gave its friend (made their own in Create, else the hi copy's
+ * settings) wins; else the story's own painting; undefined until it has one.
+ */
+export function useStoryPicture() {
+  const progressMap = useStoryProgressMap();
+  return (id: string): string | number | undefined => progressMap.get(id)?.avatarUri ?? PORTRAITS[id];
+}
+
+/** The friend the user made their own from a story in Create (their name on the card). */
+export function useOwnStoryFriend() {
+  const characters = useAppStore((s) => s.characters);
+  return (id: string) => characters.filter((c) => c.fromTemplate === id && c.handle !== '@stories' && !c.isOfficial).at(-1);
 }
 
 /**
@@ -95,37 +134,6 @@ export function StoriesShelf({ gender, title }: { gender?: CharacterGender; titl
   );
 }
 
-/** Say hi to a story: the private copy (made once per template) and its chat, opened at once. */
-export function useStartStory() {
-  const router = useRouter();
-  const addTemplateCharacter = useAppStore((s) => s.addTemplateCharacter);
-  return (template: StoryTemplate) => {
-    haptic.success();
-    const { conversationId } = addTemplateCharacter(localTemplate(template));
-    router.push(`/chat/${conversationId}`);
-  };
-}
-
-/**
- * A story's picture: the one the user gave its friend (made their own in Create, else the hi copy's
- * settings) wins; else the story's own painting; undefined until it has one.
- */
-export function useStoryPicture() {
-  const characters = useAppStore((s) => s.characters);
-  return (id: string): string | number | undefined => {
-    const copies = characters.filter((c) => c.fromTemplate === id && !c.isOfficial);
-    const own = copies.filter((c) => c.handle !== '@stories').at(-1);
-    const hi = copies.find((c) => c.handle === '@stories');
-    return (own ?? hi)?.avatarUri ?? PORTRAITS[id];
-  };
-}
-
-/** The friend the user made their own from a story in Create (their name on the card). */
-export function useOwnStoryFriend() {
-  const characters = useAppStore((s) => s.characters);
-  return (id: string) => characters.filter((c) => c.fromTemplate === id && c.handle !== '@stories' && !c.isOfficial).at(-1);
-}
-
 /** Every story as a 2-column grid of picture cards (Find's Stories, See all). */
 export function StoryGrid({
   items,
@@ -141,25 +149,30 @@ export function StoryGrid({
   const { width } = useWindowDimensions();
   const cardWidth = Math.floor((width - inkGutter * 2 - GAP) / 2);
   const start = useStartStory();
-  const pictureOf = useStoryPicture();
-  const ownOf = useOwnStoryFriend();
+  const progressMap = useStoryProgressMap();
+  const savedSet = useSavedTemplateSet();
   const quiet = allNew(items, stats, trending);
   return (
     <View style={styles.grid}>
-      {items.map((item) => (
-        <StoryPhotoCard
-          key={item.id}
-          item={item}
-          name={ownOf(item.id)?.name}
-          picture={pictureOf(item.id)}
-          width={cardWidth}
-          stats={stats[item.id]}
-          trending={trending.has(item.id)}
-          quiet={quiet}
-          onPress={() => start(item)}
-          onStory={() => onOpen(item)}
-        />
-      ))}
+      {items.map((item) => {
+        const progress = progressMap.get(item.id);
+        return (
+          <StoryPhotoCard
+            key={item.id}
+            item={item}
+            name={progress?.ownName}
+            picture={progress?.avatarUri ?? PORTRAITS[item.id]}
+            progress={progress}
+            saved={savedSet.has(item.id)}
+            width={cardWidth}
+            stats={stats[item.id]}
+            trending={trending.has(item.id)}
+            quiet={quiet}
+            onPress={() => start(item)}
+            onStory={() => onOpen(item)}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -171,7 +184,7 @@ function CountBadge({ stats, trending, inline = false }: { stats?: TemplateStats
   return (
     <View style={[styles.badge, inline && styles.badgeInline]}>
       {trending ? <Ionicons name="flame" size={12} color={ink.accent} /> : chats >= NEW_BELOW ? <Ionicons name="chatbubble" size={11} color={ink.text} /> : null}
-      <InkText variant="caption" color={trending ? ink.accent : ink.text}>
+      <InkText variant="caption" color={trending ? ink.accent : ink.text} lines={1} maxFontSizeMultiplier={1.2}>
         {trending ? t('stories.trending') : chats >= NEW_BELOW ? shortCount(chats) : t('stories.new')}
       </InkText>
     </View>
@@ -179,14 +192,16 @@ function CountBadge({ stats, trending, inline = false }: { stats?: TemplateStats
 }
 
 /**
- * One story as a picture card (owner, 2026-11-27): the scene at 3:4 with its count and a book for the
- * details on the glass, the name on the picture, who they are to you under it in full (never cut).
- * Tap says hi; the book opens the story. A story still without a painting shows its colours and initial.
+ * One story as a picture card (owner, 2026-11-27): the scene at 3:4 with its live bond or count
+ * badge and a glass book (details) on top, the name on the picture, who they are to you under it
+ * in full (never cut). Tap says hi (or resumes chat); the book opens the cinema detail sheet.
  */
 export const StoryPhotoCard = memo(function StoryPhotoCard({
   item: written,
   name: ownName,
   picture,
+  progress,
+  saved = false,
   width,
   stats,
   trending,
@@ -198,6 +213,10 @@ export const StoryPhotoCard = memo(function StoryPhotoCard({
   /** The name the user gave them when they made the story their own. */
   name?: string;
   picture?: string | number;
+  /** Active chat & bond progress for this story, if the user has started it. */
+  progress?: StoryProgress;
+  /** True when the user bookmarked this story. */
+  saved?: boolean;
   width: number;
   stats?: TemplateStats;
   trending: boolean;
@@ -209,7 +228,8 @@ export const StoryPhotoCard = memo(function StoryPhotoCard({
   const item = localTemplate(written);
   const { card } = item;
   const gradient = avatarGradients[(card.accentIndex ?? 0) % avatarGradients.length] as unknown as [string, string];
-  const name = ownName || card.name;
+  const name = ownName || progress?.ownName || card.name;
+  const isActive = Boolean(progress?.active);
   return (
     <PressableScale
       scaleTo={0.97}
@@ -229,14 +249,25 @@ export const StoryPhotoCard = memo(function StoryPhotoCard({
         )}
         <LinearGradient colors={['transparent', ink.scrim]} style={styles.scrim} pointerEvents="none" />
         <View style={styles.photoTop}>
-          {quiet ? <View /> : <CountBadge stats={stats} trending={trending} />}
+          {isActive ? (
+            <View style={[styles.badge, styles.activeBadge]}>
+              <Ionicons name="chatbubble" size={10} color={ink.accent} />
+              <InkText variant="caption" color={ink.accent} lines={1} maxFontSizeMultiplier={1.2}>
+                {progress && progress.level > 1 ? t('closeness.level', { level: progress.level }) : t('stories.inChat')}
+              </InkText>
+            </View>
+          ) : quiet ? (
+            <View />
+          ) : (
+            <CountBadge stats={stats} trending={trending} />
+          )}
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('stories.details')}
             hitSlop={10}
             onPress={onStory}
-            style={styles.bookButton}>
-            <Ionicons name="book-outline" size={15} color={ink.text} />
+            style={[styles.bookButton, saved && styles.bookButtonSaved]}>
+            <Ionicons name={saved ? 'bookmark' : 'book-outline'} size={15} color={saved ? ink.accent : ink.text} />
           </PressableScale>
         </View>
         <InkText variant="bodyStrong" color={ink.text} style={styles.photoName}>
@@ -252,77 +283,18 @@ export const StoryPhotoCard = memo(function StoryPhotoCard({
   );
 });
 
-/** One story (the card's book): who they are, how it starts, Reply now and Make it yours in Create. */
-export function StorySheet({ template: written, stats, onClose }: { template: StoryTemplate | null; stats?: TemplateStats; onClose: () => void }) {
-  const { t } = useTranslation();
-  const router = useRouter();
+/** Connected wrapper for the cinema StorySheet so callers pass only template, stats, and onClose. */
+export function StorySheet({ template, stats, onClose }: { template: StoryTemplate | null; stats?: TemplateStats; onClose: () => void }) {
   const start = useStartStory();
-  const template = written ? localTemplate(written) : null;
-  const card = template?.card;
-  const fill = (text: string) => text.replace(/\{\{user\}\}/g, t('community.you')).replace(/\{\{char\}\}/g, card?.name ?? '');
-
-  const makeOwn = () => {
-    if (!template) return;
-    onClose();
-    router.push({ pathname: '/create-character', params: { template: template.id } });
-  };
-  const replyNow = () => {
-    if (!written) return;
-    onClose();
-    start(written);
-  };
-
+  const progressMap = useStoryProgressMap();
   return (
-    <Sheet visible={!!template} onClose={onClose} title={card?.name ?? ''} scroll>
-      {card ? (
-        <View style={styles.sheet}>
-          <View style={styles.head}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t('createCharacter.flow.changePhoto')}
-              onPress={makeOwn}>
-              <Avatar source={AVATARS[written?.id ?? '']} name={card.name} accentIndex={card.accentIndex ?? 0} size={64} />
-              <View style={styles.photoBadge}>
-                <Ionicons name="camera" size={13} color={ink.text} />
-              </View>
-            </PressableScale>
-            <View style={styles.grow}>
-              <InkText variant="bodyStrong">{template?.hook}</InkText>
-              <InkText variant="footnote" color={ink.text3}>
-                {(stats?.chats ?? 0) >= NEW_BELOW ? t('community.chats', { count: stats?.chats ?? 0 }) : t('stories.new')}
-                {(stats?.owns ?? 0) >= NEW_BELOW ? ` · ${t('stories.owns', { count: stats?.owns ?? 0 })}` : ''}
-              </InkText>
-            </View>
-          </View>
-          {card.tagline ? <InkText variant="sub">{card.tagline}</InkText> : null}
-          {card.bio ? (
-            <InkText variant="sub" color={ink.text2}>
-              {card.bio}
-            </InkText>
-          ) : null}
-          {card.scenario ? (
-            <View style={styles.block}>
-              <InkText variant="footnote" color={ink.text3} style={styles.label}>
-                {t('community.scene')}
-              </InkText>
-              <InkText variant="sub" style={styles.italic}>
-                {fill(card.scenario)}
-              </InkText>
-            </View>
-          ) : null}
-          <View style={styles.block}>
-            <InkText variant="footnote" color={ink.text3} style={styles.label}>
-              {t('community.firstMessage')}
-            </InkText>
-            <InkText variant="sub">{fill(card.greeting)}</InkText>
-          </View>
-          <View style={styles.sheetActions}>
-            <PillButton label={`${t('find.reply')} →`} onPress={replyNow} />
-            <PillButton label={t('stories.makeOwn')} kind="secondary" onPress={makeOwn} />
-          </View>
-        </View>
-      ) : null}
-    </Sheet>
+    <StoryDetailSheet
+      template={template}
+      stats={stats}
+      progress={template ? progressMap.get(template.id) : undefined}
+      onClose={onClose}
+      onStart={start}
+    />
   );
 }
 
@@ -333,7 +305,7 @@ const styles = StyleSheet.create({
   photo: { aspectRatio: 3 / 4, justifyContent: 'space-between', padding: 10, backgroundColor: ink.raised },
   initialWrap: { alignItems: 'center', justifyContent: 'center' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
-  photoTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  photoTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 },
   photoName: { textShadowColor: ink.scrim, textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
   bookButton: {
     width: 30,
@@ -345,28 +317,23 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: ink.photoGlassRim,
   },
-  photoBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ink.raised,
-    borderWidth: 2,
-    borderColor: ink.ground,
+  bookButtonSaved: {
+    borderColor: ink.tintRim,
   },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: inkRadius.chip, backgroundColor: ink.photoBadge },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: inkRadius.chip,
+    backgroundColor: ink.photoBadge,
+  },
+  activeBadge: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.tintRim,
+  },
   badgeInline: { backgroundColor: ink.raised },
   body: { paddingHorizontal: 10, paddingTop: 8, paddingBottom: 11 },
   more: { alignItems: 'center', paddingTop: 12 },
-  sheet: { gap: 14, paddingBottom: 8 },
-  sheetActions: { gap: 10, paddingTop: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  grow: { flex: 1, minWidth: 0 },
-  block: { gap: 4 },
-  label: { textTransform: 'uppercase' },
-  italic: { fontStyle: 'italic' },
 });

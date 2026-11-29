@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasy",
       "comfort": "Conforto"
+    },
+    "inChat": "In chat",
+    "saved": "Salvate",
+    "save": "Salva storia",
+    "savedLabel": "Rimuovi dalle salvate",
+    "chapters": "Capitoli",
+    "searchPlaceholder": "Cerca storie…",
+    "emptySaved": "Nessuna storia salvata",
+    "emptyActive": "Nessuna storia iniziata",
+    "starters": {
+      "bestFriend": {
+        "0": "Aspetta, dici sul serio adesso?",
+        "1": "Mi stai nascondendo qualcosa.",
+        "2": "Vieni qui e dimmi tutto."
+      },
+      "closeToHome": {
+        "0": "Non dovremmo proprio farlo.",
+        "1": "Sei sempre così audace?",
+        "2": "Okay, hai la mia attenzione."
+      },
+      "likesYou": {
+        "0": "Da quanto tempo ti senti così?",
+        "1": "Fai tenerezza quando ti agiti.",
+        "2": "A dire il vero, l’avevo notato anch’io."
+      },
+      "married": {
+        "0": "Perché non l’hai detto prima?",
+        "1": "Smetti di fingere e parlami.",
+        "2": "Vieni a sederti vicino a me."
+      },
+      "dangerous": {
+        "0": "È un ordine o un invito?",
+        "1": "Non ho paura di te.",
+        "2": "Va bene. Qual è la fregatura?"
+      },
+      "boss": {
+        "0": "Dovrei preoccuparmi?",
+        "1": "Allora chiudi la porta.",
+        "2": "Mi hai fatto venire per un motivo."
+      },
+      "enemies": {
+        "0": "Non iniziare proprio adesso.",
+        "1": "Ti diverti a provocarmi, vero?",
+        "2": "Va bene. Tregua per cinque minuti."
+      },
+      "ex": {
+        "0": "Perché adesso, dopo tutto questo tempo?",
+        "1": "Non cambi proprio mai.",
+        "2": "Non mi aspettavo di vederti."
+      },
+      "fantasy": {
+        "0": "Chi sei davvero?",
+        "1": "Sapevo che c’era molto di più in te.",
+        "2": "Mostrami cosa nascondi."
+      },
+      "comfort": {
+        "0": "Sono davvero felice che tu sia qui.",
+        "1": "Possiamo restare un po’ in silenzio?",
+        "2": "Oggi è stato più pesante del previsto."
+      }
     }
   },
   "createCharacter": {

@@ -1146,6 +1146,66 @@
       "ex": "Eski sevgili",
       "fantasy": "Fantastik",
       "comfort": "Teselli"
+    },
+    "inChat": "Sohbette",
+    "saved": "Kaydedilen",
+    "save": "Hikayeyi kaydet",
+    "savedLabel": "Kaydedilenlerden çıkar",
+    "chapters": "Hikaye bölümleri",
+    "searchPlaceholder": "Hikaye ara…",
+    "emptySaved": "Henüz kaydedilmiş hikaye yok",
+    "emptyActive": "Henüz başlanmış hikaye yok",
+    "starters": {
+      "bestFriend": {
+        "0": "Bir dakika, şu an ciddi misin?",
+        "1": "Benden bir şey saklıyorsun.",
+        "2": "Gel buraya, her şeyi anlat."
+      },
+      "closeToHome": {
+        "0": "Bunu gerçekten yapmamalıyız.",
+        "1": "Hep bu kadar cesur musun?",
+        "2": "Tamam, tüm dikkatim sende."
+      },
+      "likesYou": {
+        "0": "Ne zamandır böyle hissediyorsun?",
+        "1": "Gerilince tatlı oluyorsun.",
+        "2": "Aslında ben de fark ettim."
+      },
+      "married": {
+        "0": "Bunu neden daha önce söylemedin?",
+        "1": "Rol yapmayı bırak, benimle konuş.",
+        "2": "Gel, yanıma otur."
+      },
+      "dangerous": {
+        "0": "Bu bir emir mi yoksa davet mi?",
+        "1": "Senden korkmuyorum.",
+        "2": "Tamam. İşin bit yeniği ne?"
+      },
+      "boss": {
+        "0": "Endişelenmeli miyim?",
+        "1": "O zaman kapıyı kapat.",
+        "2": "Beni boşuna çağırmadın."
+      },
+      "enemies": {
+        "0": "Şimdi benimle uğraşmaya başlama.",
+        "1": "Beni sinirlendirmek hoşuna gidiyor, değil mi?",
+        "2": "Tamam. Beş dakikalık ateşkes."
+      },
+      "ex": {
+        "0": "Bunca zamandan sonra neden şimdi?",
+        "1": "Gerçekten hiç değişmemişsin.",
+        "2": "Seni görmeyi beklemiyordum."
+      },
+      "fantasy": {
+        "0": "Sen gerçekte kimsin?",
+        "1": "Sende gizli bir şey olduğunu biliyordum.",
+        "2": "Sakladığın şeyi göster bana."
+      },
+      "comfort": {
+        "0": "Burada olmana gerçekten sevindim.",
+        "1": "Biraz sadece sessiz kalabilir miyiz?",
+        "2": "Bugün beklediğimden daha ağırdı."
+      }
     }
   },
   "createCharacter": {

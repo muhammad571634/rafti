@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasy",
       "comfort": "Comfort"
+    },
+    "inChat": "In chat",
+    "saved": "Saved",
+    "save": "Save story",
+    "savedLabel": "Remove from saved",
+    "chapters": "Story chapters",
+    "searchPlaceholder": "Search stories…",
+    "emptySaved": "No saved stories yet",
+    "emptyActive": "No started stories yet",
+    "starters": {
+      "bestFriend": {
+        "0": "Wait, are you serious right now?",
+        "1": "You're hiding something from me.",
+        "2": "Come here and tell me everything."
+      },
+      "closeToHome": {
+        "0": "We really shouldn't be doing this.",
+        "1": "Are you always this bold?",
+        "2": "Okay, you have my attention."
+      },
+      "likesYou": {
+        "0": "Wait, how long have you felt like this?",
+        "1": "You're cute when you're nervous.",
+        "2": "I noticed too, actually."
+      },
+      "married": {
+        "0": "Why didn't you say that sooner?",
+        "1": "Drop the act and talk to me.",
+        "2": "Come sit next to me."
+      },
+      "dangerous": {
+        "0": "Is that an order or an invitation?",
+        "1": "I'm not scared of you.",
+        "2": "Fine. What's the catch?"
+      },
+      "boss": {
+        "0": "Should I be worried?",
+        "1": "Close the door then.",
+        "2": "You called me in for a reason."
+      },
+      "enemies": {
+        "0": "Don't start with me right now.",
+        "1": "You enjoy annoying me, don't you?",
+        "2": "Fine. Truce for five minutes."
+      },
+      "ex": {
+        "0": "Why now, after all this time?",
+        "1": "You really haven't changed.",
+        "2": "I wasn't expecting to see you."
+      },
+      "fantasy": {
+        "0": "Who really are you?",
+        "1": "I knew there was more to you.",
+        "2": "Show me what you're hiding."
+      },
+      "comfort": {
+        "0": "I'm really glad you're here.",
+        "1": "Can we just stay quiet for a bit?",
+        "2": "Today was heavier than I expected."
+      }
     }
   },
   "createCharacter": {

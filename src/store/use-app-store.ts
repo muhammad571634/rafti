@@ -790,9 +790,12 @@ export interface AppState {
   /* Find's search page: what was looked up and opened lately, newest first */
   recentSearches: string[];
   recentlyViewed: string[];
+  /** Solo story template ids bookmarked by the user to read later (newest first). */
+  savedTemplates: string[];
   rememberSearch: (term: string) => void;
   rememberViewed: (characterId: string) => void;
   clearRecentSearches: () => void;
+  toggleSavedTemplate: (templateId: string) => void;
 
   /* Today's widgets: four slots the user arranges (null = an empty slot in edit mode) */
   todayWidgets: (WidgetKind | null)[];
@@ -999,6 +1002,7 @@ type PersistedKeys =
   | 'blockedIds'
   | 'recentSearches'
   | 'recentlyViewed'
+  | 'savedTemplates'
   | 'quickCreates'
   | 'personas'
   | 'defaultPersonaId'
@@ -1278,6 +1282,7 @@ export const useAppStore = create<AppState>()(
       blockedIds: [],
       recentSearches: [],
       recentlyViewed: [],
+      savedTemplates: [],
       personas: [],
       chatPersonas: {},
       scenes: [],
@@ -1873,6 +1878,12 @@ export const useAppStore = create<AppState>()(
       rememberViewed: (characterId) =>
         set((s) => ({ recentlyViewed: [characterId, ...s.recentlyViewed.filter((id) => id !== characterId)].slice(0, RECENT_LIMIT) })),
       clearRecentSearches: () => set({ recentSearches: [] }),
+      toggleSavedTemplate: (templateId) =>
+        set((s) => ({
+          savedTemplates: s.savedTemplates.includes(templateId)
+            ? s.savedTemplates.filter((id) => id !== templateId)
+            : [templateId, ...s.savedTemplates],
+        })),
       setTodayWidgets: (slots) => set({ todayWidgets: slots }),
 
       /* ── profile ──────────────────────────────────────────────────────── */
@@ -2713,6 +2724,7 @@ export const useAppStore = create<AppState>()(
         blockedIds: s.blockedIds,
         recentSearches: s.recentSearches,
         recentlyViewed: s.recentlyViewed,
+        savedTemplates: s.savedTemplates,
         quickCreates: s.quickCreates,
         personas: s.personas,
         defaultPersonaId: s.defaultPersonaId,

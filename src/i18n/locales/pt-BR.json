@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasia",
       "comfort": "Conforto"
+    },
+    "inChat": "No chat",
+    "saved": "Salvas",
+    "save": "Salvar história",
+    "savedLabel": "Remover das salvas",
+    "chapters": "Capítulos",
+    "searchPlaceholder": "Buscar histórias…",
+    "emptySaved": "Nenhuma história salva ainda",
+    "emptyActive": "Nenhuma história iniciada ainda",
+    "starters": {
+      "bestFriend": {
+        "0": "Espera, você tá falando sério agora?",
+        "1": "Você tá escondendo alguma coisa de mim.",
+        "2": "Vem cá e me conta tudo."
+      },
+      "closeToHome": {
+        "0": "A gente realmente não devia fazer isso.",
+        "1": "Você sempre tem essa coragem toda?",
+        "2": "Tá bom, ganhou minha atenção."
+      },
+      "likesYou": {
+        "0": "Há quanto tempo você sente isso?",
+        "1": "É fofo quando você fica assim.",
+        "2": "Na verdade, eu também percebi."
+      },
+      "married": {
+        "0": "Por que você não disse isso antes?",
+        "1": "Para de fingir e conversa comigo.",
+        "2": "Vem sentar aqui do meu lado."
+      },
+      "dangerous": {
+        "0": "Isso é uma ordem ou um convite?",
+        "1": "Eu não tenho medo de você.",
+        "2": "Tudo bem. Qual é a pegadinha?"
+      },
+      "boss": {
+        "0": "Devo me preocupar?",
+        "1": "Então fecha a porta.",
+        "2": "Você me chamou aqui por um motivo."
+      },
+      "enemies": {
+        "0": "Não começa comigo agora.",
+        "1": "Você adora me provocar, né?",
+        "2": "Tá bom. Trégua por cinco minutos."
+      },
+      "ex": {
+        "0": "Por que agora, depois de tanto tempo?",
+        "1": "Você realmente não mudou nada.",
+        "2": "Eu não esperava te ver."
+      },
+      "fantasy": {
+        "0": "Quem é você de verdade?",
+        "1": "Eu sabia que tinha algo a mais em você.",
+        "2": "Me mostra o que você esconde."
+      },
+      "comfort": {
+        "0": "Que bom que você tá aqui.",
+        "1": "A gente pode só ficar em silêncio um pouco?",
+        "2": "Hoje foi mais pesado do que eu esperava."
+      }
     }
   },
   "createCharacter": {

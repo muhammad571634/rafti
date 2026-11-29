@@ -1146,6 +1146,66 @@
       "ex": "Ex",
       "fantasy": "Fantasy",
       "comfort": "Geborgenheit"
+    },
+    "inChat": "Im Chat",
+    "saved": "Gespeichert",
+    "save": "Story speichern",
+    "savedLabel": "Aus Gespeichert entfernen",
+    "chapters": "Kapitel",
+    "searchPlaceholder": "Stories suchen…",
+    "emptySaved": "Noch keine gespeicherten Stories",
+    "emptyActive": "Noch keine gestarteten Stories",
+    "starters": {
+      "bestFriend": {
+        "0": "Warte, meinst du das gerade ernst?",
+        "1": "Du verheimlichst mir doch etwas.",
+        "2": "Komm her und erzähl mir alles."
+      },
+      "closeToHome": {
+        "0": "Wir sollten das wirklich nicht tun.",
+        "1": "Bist du immer so direkt?",
+        "2": "Okay, du hast meine Aufmerksamkeit."
+      },
+      "likesYou": {
+        "0": "Wie lange geht es dir schon so?",
+        "1": "Du bist süß, wenn du nervös bist.",
+        "2": "Mir ist das auch aufgefallen."
+      },
+      "married": {
+        "0": "Warum hast du das nicht früher gesagt?",
+        "1": "Lass die Fassade fallen und red mit mir.",
+        "2": "Komm, setz dich zu mir."
+      },
+      "dangerous": {
+        "0": "Ist das ein Befehl oder eine Einladung?",
+        "1": "Ich habe keine Angst vor dir.",
+        "2": "Na gut. Wo ist der Haken?"
+      },
+      "boss": {
+        "0": "Sollte ich mir Sorgen machen?",
+        "1": "Dann mach die Tür zu.",
+        "2": "Du hast mich nicht ohne Grund gerufen."
+      },
+      "enemies": {
+        "0": "Fang jetzt nicht wieder damit an.",
+        "1": "Es macht dir Spaß, mich zu reizen, oder?",
+        "2": "Na gut. Fünf Minuten Waffenstillstand."
+      },
+      "ex": {
+        "0": "Warum gerade jetzt, nach all der Zeit?",
+        "1": "Du hast dich wirklich nicht verändert.",
+        "2": "Ich habe nicht damit gerechnet, dich zu sehen."
+      },
+      "fantasy": {
+        "0": "Wer bist du wirklich?",
+        "1": "Ich wusste, dass mehr hinter dir steckt.",
+        "2": "Zeig mir, was du verbirgst."
+      },
+      "comfort": {
+        "0": "Ich bin wirklich froh, dass du da bist.",
+        "1": "Können wir kurz einfach schweigen?",
+        "2": "Heute war schwerer als gedacht."
+      }
     }
   },
   "createCharacter": {

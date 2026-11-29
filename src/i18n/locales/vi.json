@@ -1119,6 +1119,66 @@
       "ex": "Người yêu cũ",
       "fantasy": "Kỳ ảo",
       "comfort": "An ủi"
+    },
+    "inChat": "Đang chat",
+    "saved": "Đã lưu",
+    "save": "Lưu câu chuyện",
+    "savedLabel": "Bỏ lưu",
+    "chapters": "Các chương truyện",
+    "searchPlaceholder": "Tìm câu chuyện…",
+    "emptySaved": "Chưa có câu chuyện nào được lưu",
+    "emptyActive": "Chưa có câu chuyện nào đang mở",
+    "starters": {
+      "bestFriend": {
+        "0": "Khoan đã, bạn đang nói thật đấy à?",
+        "1": "Bạn đang giấu mình chuyện gì đúng không?",
+        "2": "Lại đây kể hết cho mình nghe đi."
+      },
+      "closeToHome": {
+        "0": "Chúng ta thật sự không nên làm vậy.",
+        "1": "Lúc nào bạn cũng táo bạo thế à?",
+        "2": "Được rồi, mình đang nghe đây."
+      },
+      "likesYou": {
+        "0": "Bạn thấy như vậy từ bao giờ rồi?",
+        "1": "Lúc bạn bối rối trông đáng yêu thật.",
+        "2": "Thật ra mình cũng nhận ra rồi."
+      },
+      "married": {
+        "0": "Sao bạn không nói sớm hơn?",
+        "1": "Đừng diễn nữa, nói chuyện thật lòng đi.",
+        "2": "Lại đây ngồi cạnh mình đi."
+      },
+      "dangerous": {
+        "0": "Đó là mệnh lệnh hay lời mời?",
+        "1": "Mình không sợ bạn đâu.",
+        "2": "Được thôi. Điều kiện là gì?"
+      },
+      "boss": {
+        "0": "Mình có cần lo lắng không?",
+        "1": "Vậy thì đóng cửa lại đi.",
+        "2": "Bạn gọi mình vào chắc chắn có lý do."
+      },
+      "enemies": {
+        "0": "Đừng có gây sự với mình lúc này.",
+        "1": "Bạn thích chọc tức mình lắm đúng không?",
+        "2": "Được rồi. Đình chiến năm phút nhé."
+      },
+      "ex": {
+        "0": "Sao lại là bây giờ, sau chừng ấy thời gian?",
+        "1": "Bạn vẫn chẳng thay đổi gì cả.",
+        "2": "Mình không ngờ lại gặp bạn ở đây."
+      },
+      "fantasy": {
+        "0": "Bạn thật sự là ai?",
+        "1": "Mình biết bạn không hề bình thường mà.",
+        "2": "Cho mình xem điều bạn đang giấu đi."
+      },
+      "comfort": {
+        "0": "Thật may vì có bạn ở đây.",
+        "1": "Mình ngồi yên lặng một lát được không?",
+        "2": "Hôm nay nặng nề hơn mình nghĩ."
+      }
     }
   },
   "createCharacter": {

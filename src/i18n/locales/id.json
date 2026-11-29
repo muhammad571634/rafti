@@ -1119,6 +1119,66 @@
       "ex": "Mantan",
       "fantasy": "Fantasi",
       "comfort": "Penghiburan"
+    },
+    "inChat": "Di chat",
+    "saved": "Tersimpan",
+    "save": "Simpan cerita",
+    "savedLabel": "Hapus dari tersimpan",
+    "chapters": "Bab cerita",
+    "searchPlaceholder": "Cari cerita…",
+    "emptySaved": "Belum ada cerita tersimpan",
+    "emptyActive": "Belum ada cerita dimulai",
+    "starters": {
+      "bestFriend": {
+        "0": "Tunggu, kamu serius sekarang?",
+        "1": "Kamu pasti menyembunyikan sesuatu.",
+        "2": "Sini, ceritakan semuanya."
+      },
+      "closeToHome": {
+        "0": "Kita seharusnya tidak melakukan ini.",
+        "1": "Kamu selalu seberani ini?",
+        "2": "Oke, kamu dapat perhatianku."
+      },
+      "likesYou": {
+        "0": "Sudah berapa lama kamu merasa begini?",
+        "1": "Kamu lucu saat gugup.",
+        "2": "Sebenarnya aku juga sadar."
+      },
+      "married": {
+        "0": "Kenapa tidak bilang dari dulu?",
+        "1": "Lepas topengmu dan bicara jujur.",
+        "2": "Sini, duduk di sebelahku."
+      },
+      "dangerous": {
+        "0": "Itu perintah atau ajakan?",
+        "1": "Aku tidak takut padamu.",
+        "2": "Baik. Apa syaratnya?"
+      },
+      "boss": {
+        "0": "Apa aku harus khawatir?",
+        "1": "Kalau begitu tutup pintunya.",
+        "2": "Kamu memanggilku pasti ada alasannya."
+      },
+      "enemies": {
+        "0": "Jangan mulai denganku sekarang.",
+        "1": "Kamu memang suka menggangguku, ya?",
+        "2": "Baik. Gencatan senjata lima menit."
+      },
+      "ex": {
+        "0": "Kenapa baru sekarang, setelah sekian lama?",
+        "1": "Kamu benar-benar tidak berubah.",
+        "2": "Aku tidak menyangka bertemu kamu."
+      },
+      "fantasy": {
+        "0": "Siapa kamu sebenarnya?",
+        "1": "Aku tahu ada rahasia di balikmu.",
+        "2": "Tunjukkan apa yang kamu sembunyikan."
+      },
+      "comfort": {
+        "0": "Aku lega banget kamu di sini.",
+        "1": "Boleh kita diam sebentar saja?",
+        "2": "Hari ini lebih berat dari dugaanku."
+      }
     }
   },
   "createCharacter": {
