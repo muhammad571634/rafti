@@ -22,6 +22,8 @@ import { widgetLabel } from './widgets';
 
 const DOT = 5;
 const DOT_ON = 12;
+/** How long after a stack opens its first turn still lands without a slide. */
+const SETTLE_MS = 800;
 
 /**
  * One place of Today's 2x2: a stack of widgets the user swipes through, endlessly both ways, as
@@ -64,11 +66,14 @@ export const WidgetStackView = memo(function WidgetStackView({
   const pages = useMemo(() => loopPages(count), [count]);
   // The face on screen right now (the user's swipe or the last turn), so a turn from outside animates once.
   const onScreen = useRef(face.index);
+  // The widgets report in the first frames after Today opens; a turn then is where the stack already
+  // is (no slide in front of the user, as Apple turns a stack while the screen is away), later ones slide.
+  const openedAt = useRef(Date.now());
   useEffect(() => {
     if (onScreen.current === face.index) return;
     onScreen.current = face.index;
     setIndex(face.index);
-    scroll.current?.scrollTo({ x: pageOfFace(face.index, count) * width, animated: true });
+    scroll.current?.scrollTo({ x: pageOfFace(face.index, count) * width, animated: Date.now() - openedAt.current > SETTLE_MS });
   }, [face.index, count, width]);
 
   // Step 4: a settled swipe; a copy at either end jumps, unseen, to its real page.

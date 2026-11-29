@@ -255,3 +255,19 @@ export function resolveGiftsAction(input: {
   if (input.stepReady) return 'firstStep';
   return 'none';
 }
+
+/**
+ * The next moment the local clock reaches one of `hours` (whole hours, 0-23), strictly after `now`:
+ * a widget whose meaning changes with the time of day (the diary's morning) wakes itself then.
+ */
+export function nextHourAt(now: number, hours: readonly number[]): number | undefined {
+  let best: number | undefined;
+  for (const hour of hours) {
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) continue;
+    const d = new Date(now);
+    d.setHours(hour, 0, 0, 0);
+    if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+    if (best === undefined || d.getTime() < best) best = d.getTime();
+  }
+  return best;
+}

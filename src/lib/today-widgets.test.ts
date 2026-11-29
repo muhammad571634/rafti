@@ -8,6 +8,7 @@ import {
   freeShellsLeft,
   missedCall,
   MISSED_CALL_MS,
+  nextHourAt,
   nextRelativeWakeAt,
   resolveDateWidget,
   resolveGiftsAction,
@@ -287,5 +288,20 @@ describe('contextual widget chains: Date, Sleep, Gifts', () => {
     assert.equal(morning.hours, 16);
     assert.equal(morning.minutes, 15);
     assert.equal(morning.ringAt, at(7, 15, 8));
+  });
+});
+
+describe('nextHourAt', () => {
+  it('picks the nearest boundary later today', () => {
+    assert.equal(nextHourAt(at(9, 30), [5, 11]), at(11));
+  });
+  it('rolls over to tomorrow once every boundary has passed', () => {
+    assert.equal(nextHourAt(at(15), [5, 11]), at(5, 0, 8));
+  });
+  it('treats the exact boundary as passed', () => {
+    assert.equal(nextHourAt(at(11), [5, 11]), at(5, 0, 8));
+  });
+  it('ignores bad hours', () => {
+    assert.equal(nextHourAt(at(15), [24, -1, 1.5]), undefined);
   });
 });

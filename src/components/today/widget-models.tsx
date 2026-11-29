@@ -18,6 +18,7 @@ import {
   earliest,
   freeShellsLeft,
   missedCall,
+  nextHourAt,
   nextRelativeWakeAt,
   resolveDateWidget,
   resolveGiftsAction,
@@ -59,6 +60,7 @@ const isMorning = (ms: number) => {
   const hour = new Date(ms).getHours();
   return hour >= 5 && hour < 11;
 };
+const MORNING_EDGES = [5, 11] as const;
 
 /** Evening and night (20:00-05:00): when tomorrow's alarm is what Today should show first. */
 const isNight = (ms: number) => {
@@ -243,6 +245,11 @@ function useDiaryModel(): WidgetModel {
     [fresh.length, pages, k],
   );
   const quiet = useHelplineActive(lastPage?.characterId);
+  // Morning starts and ends on the clock, so the widget wakes at 05:00 and 11:00 even while Today stays open.
+  const [tick, wake] = useClock();
+  const nowMs = Date.now() + tick * 0;
+  useWakeAt(nextHourAt(nowMs, MORNING_EDGES), wake);
+  const morning = isMorning(nowMs);
 
   return useMemo(() => {
     const { t, router, byId, nameOf, label, today } = k;
@@ -264,7 +271,7 @@ function useDiaryModel(): WidgetModel {
       label: label('diary'),
       kicker: label('diary'),
       // New pages: in the morning they are what Today opens on (written overnight), later a mark.
-      attention: fresh.length ? (isMorning(Date.now()) ? 'now' : 'dot') : undefined,
+      attention: fresh.length ? (morning ? 'now' : 'dot') : undefined,
       faces: [],
       ...(fresh.length
         ? {
@@ -299,7 +306,7 @@ function useDiaryModel(): WidgetModel {
         },
       ],
     };
-  }, [k, fresh, lastPage, quiet, heroId]);
+  }, [k, fresh, lastPage, quiet, heroId, morning]);
 }
 
 /**
