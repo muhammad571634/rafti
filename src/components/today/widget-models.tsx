@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { createContext, memo, useContext, useEffect, useMemo, useReducer, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState } from 'react-native';
+import { AppState, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { HEROES } from '@/assets/heroes/registry';
@@ -28,6 +28,7 @@ import { DAILY_CHECK_IN, dateFromKey, dayKey, FREE_SPINS_PER_DAY, levelForIntima
 import { DATE_PLACES } from '@/mock/dates';
 import { checkInStatus, minutesOf, useAppStore } from '@/store/use-app-store';
 import { night } from '@/theme';
+import { ink } from '@/theme/ink';
 import type { WidgetAttention } from '@/lib/widget-stacks';
 import type { Character, Conversation, WidgetKind } from '@/types';
 
@@ -203,6 +204,7 @@ function useCallsModel(): WidgetModel {
       faces: [],
       title: caller ? nameOf(caller) : label('calls'),
       attention: missedAt ? 'now' : undefined,
+      moment: missedAt,
       line: missedAt
         ? t('chat.callMissed')
         : callMinutes > 0
@@ -272,6 +274,7 @@ function useDiaryModel(): WidgetModel {
       kicker: label('diary'),
       // New pages: in the morning they are what Today opens on (written overnight), later a mark.
       attention: fresh.length ? (morning ? 'now' : 'dot') : undefined,
+      moment: today,
       faces: [],
       ...(fresh.length
         ? {
@@ -351,6 +354,7 @@ function useDateModel(): WidgetModel {
         kicker: label('date'),
         liveDot: true,
         attention: 'now',
+        moment: `active:${state.placeId}:${state.characterId}`,
         faces: [],
         badge: '1',
         title: placeTitle,
@@ -380,6 +384,7 @@ function useDateModel(): WidgetModel {
         label: label('date'),
         kicker: dayText,
         attention: soon ? 'now' : plan.date === today ? 'dot' : undefined,
+        moment: `plan:${plan.date}:${plan.time ?? ''}:${plan.characterId}:${plan.title}`,
         icon: { ios: 'calendar', icon: 'calendar-outline' },
         faces: [],
         figure: plan.time || undefined,
@@ -481,6 +486,7 @@ function useSleepModel(): WidgetModel {
         label: label('sleep'),
         kicker: countdownText,
         attention: countdown && countdown.hours < 12 && night ? 'now' : undefined,
+        moment: countdown ? String(countdown.ringAt) : undefined,
         icon: { ios: 'alarm', icon: 'alarm-outline' },
         faces: [],
         figure: mainClock.time,
@@ -747,16 +753,18 @@ function useBondModel(): WidgetModel {
 }
 
 type ViewProps = Omit<ComponentProps<typeof WidgetView>, 'model'> & {
+  /** false: the face is far from the screen, so it only reports (its stack still hears it) and draws a plain card. */
+  drawn?: boolean;
   /** Its stack hears how much this widget wants to be seen (smart rotate, page-dot marks). */
-  onAttention?: (kind: WidgetKind, attention: WidgetAttention | undefined) => void;
+  onAttention?: (kind: WidgetKind, attention: WidgetAttention | undefined, moment: string | undefined) => void;
 };
 
 /** Draws a model and tells its stack, when it changes, how much it wants to be seen. */
-function Face({ model, onAttention, ...view }: ViewProps & { model: WidgetModel }) {
+function Face({ model, onAttention, drawn = true, ...view }: ViewProps & { model: WidgetModel }) {
   useEffect(() => {
-    onAttention?.(model.kind, model.attention);
-  }, [onAttention, model.kind, model.attention]);
-  return <WidgetView model={model} {...view} />;
+    onAttention?.(model.kind, model.attention, model.moment);
+  }, [onAttention, model.kind, model.attention, model.moment]);
+  return drawn ? <WidgetView model={model} {...view} /> : <View style={{ height: view.height, backgroundColor: ink.card }} />;
 }
 
 // One small component per kind, each calling its own model hook (no hook picked at run time).

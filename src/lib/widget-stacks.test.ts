@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 import {
   addToStack,
   defaultStacks,
+  dismiss,
+  dismissedOf,
   dotsOf,
   faceOf,
   loopPages,
@@ -140,9 +142,25 @@ describe('widget stacks', () => {
     }
   });
 
-  it('forgets a dismissal once its moment is over', () => {
-    const d = new Set(['sleep', 'calls'] as const);
-    assert.deepEqual([...pruneDismissed(d, { sleep: 'now', calls: 'dot' })], ['sleep']);
-    assert.equal(pruneDismissed(d, { sleep: 'now', calls: 'now' }), d, 'unchanged keeps the same set');
+  it('keeps a swipe away for its moment only, through a restart', () => {
+    const start = defaultStacks();
+    const swiped = dismiss(start, 0, 'calls', { calls: 'call-1' });
+    assert.deepEqual(swiped[0].dismissed, { calls: 'call-1' });
+    // Saved and loaded again: still dismissed for that call, not for a new one.
+    const loaded = normalizeStacks(JSON.parse(JSON.stringify(swiped)));
+    assert.deepEqual([...dismissedOf(loaded[0], { calls: 'call-1' })], ['calls']);
+    assert.deepEqual([...dismissedOf(loaded[0], { calls: 'call-2' })], []);
+    // A widget not heard from yet keeps it; one that reported the same moment keeps it.
+    assert.equal(pruneDismissed(loaded, 0, {}, {}), loaded);
+    assert.equal(pruneDismissed(loaded, 0, { calls: 'now' }, { calls: 'call-1' }), loaded);
+    // Over: no longer now, or another moment.
+    assert.equal(pruneDismissed(loaded, 0, { calls: undefined }, {})[0].dismissed, undefined);
+    assert.equal(pruneDismissed(loaded, 0, { calls: 'now' }, { calls: 'call-2' })[0].dismissed, undefined);
+  });
+
+  it('drops saved dismissals of widgets the stack no longer holds', () => {
+    const saved = [{ kinds: ['calls'], shown: 0, smart: true, dismissed: { calls: 'a', sleep: 'b', nope: 'c', radio: 3 } }];
+    assert.deepEqual(normalizeStacks(saved)[0].dismissed, { calls: 'a' });
+    assert.equal(normalizeStacks([{ kinds: ['calls'], shown: 0, smart: true, dismissed: { sleep: 'b' } }])[0].dismissed, undefined);
   });
 });

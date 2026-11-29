@@ -95,6 +95,8 @@ export interface WidgetModel {
   pill?: { label: string; onPress: () => void };
   /** How much it wants to be seen in its stack: `now` turns a smart stack to it, `dot` marks its page dot. */
   attention?: WidgetAttention;
+  /** Which moment a `now` is about (this missed call, this plan, tonight's ring): a swipe away holds for it alone. */
+  moment?: string;
 }
 
 /** One round widget button: a glyph, what it says to VoiceOver, what it does. */

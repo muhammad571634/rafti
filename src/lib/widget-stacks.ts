@@ -9,13 +9,14 @@ import type { WidgetKind } from '@/types';
  * The algorithm, per stack, on every change of what its widgets report:
  * 1. Each live widget reports its attention: `now` (it matters at this moment: a missed call, a
  *    date under way, tonight's alarm), `dot` (something waits: a gift, a plan today) or nothing.
- * 2. Forget dismissals whose reason is over (`pruneDismissed`): a kind no longer `now` may turn
- *    the stack again the next time it matters.
+ * 2. Forget dismissals whose moment is over (`pruneDismissed`): each `now` names its moment (this
+ *    missed call, this plan, tonight's ring), a swipe away is saved with the stack against that
+ *    moment, so it holds through an app restart and a new moment may turn the stack again.
  * 3. Pick the face (`faceOf`): with Smart rotate on, the most urgent widget that is `now` and not
  *    dismissed (`URGENCY`, ties in the user's own order); otherwise the face the user left. Only this moves the stack by
  *    itself, and only with an animation the user can follow.
  * 4. The user's swipe settles on a page (`settlePage`): a stop on another widget than the rotated
- *    one dismisses the rotated kind and becomes their choice (`showFace`); a stop on the rotated one
+ *    one dismisses that moment (`dismiss`) and becomes their choice (`showFace`); a stop on the rotated one
  *    changes nothing, so their own choice comes back once the moment passes.
  * 5. Page dots mark hidden faces that want attention (`dotsOf`), so nothing waits unseen.
  */
@@ -26,11 +27,15 @@ export interface WidgetStack {
   shown: number;
   /** Smart rotate: a widget that matters now turns to the front until the user swipes it away. */
   smart: boolean;
+  /** Moments the user swiped away, per widget (the moment `now` named), saved so a restart keeps them. */
+  dismissed?: Partial<Record<WidgetKind, string>>;
 }
 
 /** How much a widget wants to be seen: `now` turns a smart stack to it, `dot` only marks it. */
 export type WidgetAttention = 'now' | 'dot';
 export type AttentionMap = Partial<Record<WidgetKind, WidgetAttention>>;
+/** Which moment each widget's attention is about (a missed call's start, a plan, tonight's ring). */
+export type MomentMap = Partial<Record<WidgetKind, string>>;
 
 export const STACK_COUNT = 4;
 
@@ -66,7 +71,14 @@ export function normalizeStacks(saved: unknown): WidgetStack[] {
   const stacks: WidgetStack[] = Array.from({ length: STACK_COUNT }, (_, i) => {
     const raw = saved[i] as Partial<WidgetStack> | undefined;
     const kinds = (Array.isArray(raw?.kinds) ? raw.kinds : []).filter((k): k is WidgetKind => isKind(k) && !seen.has(k) && (seen.add(k), true));
-    return { kinds, shown: raw?.shown as number, smart: typeof raw?.smart === 'boolean' ? raw.smart : true };
+    const marks = raw?.dismissed && typeof raw.dismissed === 'object' ? Object.entries(raw.dismissed) : [];
+    const dismissed = Object.fromEntries(marks.filter(([k, m]) => kinds.includes(k as WidgetKind) && typeof m === 'string'));
+    return {
+      kinds,
+      shown: raw?.shown as number,
+      smart: typeof raw?.smart === 'boolean' ? raw.smart : true,
+      ...(Object.keys(dismissed).length ? { dismissed } : {}),
+    };
   });
   stacks.forEach((stack, i) => {
     if (stack.kinds.length) return;
@@ -168,10 +180,39 @@ export function swapStacks(stacks: readonly WidgetStack[], a: number, b: number)
   return next;
 }
 
-/** Kinds the user swiped past while they mattered, kept only while they still matter now. */
-export function pruneDismissed(dismissed: ReadonlySet<WidgetKind>, attention: AttentionMap): ReadonlySet<WidgetKind> {
-  const kept = [...dismissed].filter((k) => attention[k] === 'now');
-  return kept.length === dismissed.size ? dismissed : new Set(kept);
+const momentOf = (moments: MomentMap, kind: WidgetKind) => moments[kind] ?? '';
+
+/** The widgets of a stack whose present moment the user swiped away (the set `faceOf` skips). */
+export function dismissedOf(stack: WidgetStack, moments: MomentMap): ReadonlySet<WidgetKind> {
+  const out = new Set<WidgetKind>();
+  for (const [kind, moment] of Object.entries(stack.dismissed ?? {}) as [WidgetKind, string][]) {
+    if (moment === momentOf(moments, kind)) out.add(kind);
+  }
+  return out;
+}
+
+/** The user swiped away a widget that stack `at` turned to, for this moment of it. */
+export function dismiss(stacks: readonly WidgetStack[], at: number, kind: WidgetKind, moments: MomentMap): WidgetStack[] {
+  const stack = stacks[at];
+  if (!stack || !stack.kinds.includes(kind)) return [...stacks];
+  const moment = momentOf(moments, kind);
+  if (stack.dismissed?.[kind] === moment) return [...stacks];
+  return replace(stacks, at, { ...stack, dismissed: { ...stack.dismissed, [kind]: moment } });
+}
+
+/**
+ * Forgets the dismissals of stack `at` whose moment is over: the widget has reported (`kind in
+ * attention`, so a widget not yet heard from keeps its dismissal through a restart) and is no longer
+ * `now` or now names another moment. Returns the same array when nothing changes.
+ */
+export function pruneDismissed(stacks: readonly WidgetStack[], at: number, attention: AttentionMap, moments: MomentMap): readonly WidgetStack[] {
+  const stack = stacks[at];
+  if (!stack?.dismissed) return stacks;
+  const entries = Object.entries(stack.dismissed) as [WidgetKind, string][];
+  const kept = entries.filter(([kind, moment]) => !(kind in attention) || (attention[kind] === 'now' && moment === momentOf(moments, kind)));
+  if (kept.length === entries.length) return stacks;
+  const { dismissed: _gone, ...rest } = stack;
+  return replace(stacks, at, kept.length ? { ...rest, dismissed: Object.fromEntries(kept) } : rest);
 }
 
 /**

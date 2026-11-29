@@ -5,9 +5,12 @@ import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, type Scr
 import { haptic } from '@/lib/haptics';
 import {
   type AttentionMap,
+  dismiss,
+  dismissedOf,
   dotsOf,
   faceOf,
   loopPages,
+  type MomentMap,
   pageOfFace,
   pruneDismissed,
   settlePage,
@@ -38,6 +41,7 @@ export const WidgetStackView = memo(function WidgetStackView({
   height,
   onShow,
   onEdit,
+  onStacks,
 }: {
   stack: WidgetStack;
   /** Its place in the 2x2 (0-3), for the callbacks. */
@@ -46,18 +50,22 @@ export const WidgetStackView = memo(function WidgetStackView({
   height: number;
   onShow: (place: number, index: number) => void;
   onEdit: (place: number) => void;
+  /** Saves a change to the stacks (a swipe away, a dismissal whose moment is over). */
+  onStacks: (change: (all: readonly WidgetStack[]) => readonly WidgetStack[]) => void;
 }) {
   const { t } = useTranslation();
   const count = stack.kinds.length;
   const [attention, setAttention] = useState<AttentionMap>({});
-  const [dismissed, setDismissed] = useState<ReadonlySet<WidgetKind>>(() => new Set());
+  const [moments, setMoments] = useState<MomentMap>({});
 
-  // Step 1: each live face reports; a report that changes nothing keeps the same map (no render).
-  const report = useCallback((kind: WidgetKind, value: WidgetAttention | undefined) => {
-    setAttention((prev) => (prev[kind] === value ? prev : { ...prev, [kind]: value }));
+  // Step 1: each live face reports; a report that changes nothing keeps the same maps (no render).
+  const report = useCallback((kind: WidgetKind, value: WidgetAttention | undefined, moment: string | undefined) => {
+    setAttention((prev) => (kind in prev && prev[kind] === value ? prev : { ...prev, [kind]: value }));
+    setMoments((prev) => (prev[kind] === moment ? prev : { ...prev, [kind]: moment }));
   }, []);
-  // Step 2: a dismissal lasts only while its widget still matters now.
-  useEffect(() => setDismissed((d) => pruneDismissed(d, attention)), [attention]);
+  // Step 2: a swipe away is saved with the stack for its moment and forgotten once that moment is over.
+  useEffect(() => onStacks((all) => pruneDismissed(all, place, attention, moments)), [onStacks, place, attention, moments]);
+  const dismissed = useMemo(() => dismissedOf(stack, moments), [stack, moments]);
   // Step 3: the face to show.
   const face = useMemo(() => faceOf(stack, attention, dismissed), [stack, attention, dismissed]);
   const [index, setIndex] = useState(face.index);
@@ -88,11 +96,11 @@ export const WidgetStackView = memo(function WidgetStackView({
       haptic.selection();
       if (face.rotated && next !== face.index) {
         const turned = stack.kinds[face.index];
-        setDismissed((d) => new Set([...d, turned]));
+        onStacks((all) => dismiss(all, place, turned, moments));
       }
       if (!(face.rotated && next === face.index)) onShow(place, next);
     },
-    [width, count, face, stack.kinds, onShow, place],
+    [width, count, face, stack.kinds, onShow, onStacks, moments, place],
   );
 
   const openEdit = useCallback(() => {
@@ -134,11 +142,14 @@ export const WidgetStackView = memo(function WidgetStackView({
         onMomentumScrollEnd={settle}>
         {pages.map((faceIndex, page) => {
           const kind = stack.kinds[faceIndex];
-          // Only real pages report attention; the copies at the ends only show.
+          // Only real pages report attention; the copies at the ends only show. A swipe moves one page,
+          // so only the face on screen and its two neighbours draw; the rest report and stay plain.
           const real = count <= 1 || (page > 0 && page <= count);
+          const near = Math.abs(page - pageOfFace(index, count)) <= 1;
+          if (!real && !near) return <View key={`${kind}-${page}`} style={{ width, height }} />;
           return (
             <View key={`${kind}-${page}`} style={{ width, height }}>
-              <LiveWidget kind={kind} height={height} onLongPress={openEdit} onAttention={real ? report : undefined} />
+              <LiveWidget kind={kind} height={height} drawn={near} onLongPress={openEdit} onAttention={real ? report : undefined} />
             </View>
           );
         })}
