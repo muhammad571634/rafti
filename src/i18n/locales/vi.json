@@ -71,7 +71,6 @@
       "awake": "Đang thức",
       "asleep": "Đang ngủ"
     },
-    "chooseWidgets": "Chọn tiện ích",
     "widget": {
       "call": "Gọi cho {{name}}",
       "minutesLeft_other": "còn {{count}} phút",
@@ -98,7 +97,13 @@
       "noteTo": "Ghi chú gửi {{name}}",
       "pinNote": "Ghim ghi chú",
       "done": "Xong",
-      "addHere": "Thêm tiện ích tại đây",
+      "editStack": "Sửa ngăn xếp",
+      "smartRotate": "Xoay thông minh",
+      "moveWidgets": "Di chuyển tiện ích",
+      "moveUp": "Đưa {{name}} lên",
+      "moveDown": "Đưa {{name}} xuống",
+      "add": "Thêm {{name}}",
+      "page": "{{name}}, {{index}} trên {{count}}",
       "remove": "Xóa {{name}}"
     },
     "bondLevel": "cấp độ gắn kết {{level}}",

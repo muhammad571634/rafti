@@ -71,7 +71,6 @@
       "awake": "Disponibile",
       "asleep": "Dorme"
     },
-    "chooseWidgets": "Scegli i widget",
     "widget": {
       "call": "Chiama {{name}}",
       "minutesLeft_one": "{{count}} min rimasto",
@@ -101,7 +100,13 @@
       "noteTo": "Nota per {{name}}",
       "pinNote": "Fissa una nota",
       "done": "Fatto",
-      "addHere": "Aggiungi un widget qui",
+      "editStack": "Modifica pila",
+      "smartRotate": "Rotazione smart",
+      "moveWidgets": "Sposta widget",
+      "moveUp": "Sposta {{name}} su",
+      "moveDown": "Sposta {{name}} giù",
+      "add": "Aggiungi {{name}}",
+      "page": "{{name}}, {{index}} di {{count}}",
       "remove": "Rimuovi {{name}}"
     },
     "bondLevel": "livello di legame {{level}}",

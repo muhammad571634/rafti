@@ -71,7 +71,6 @@
       "awake": "Terjaga",
       "asleep": "Tidur"
     },
-    "chooseWidgets": "Pilih widget",
     "widget": {
       "call": "Telepon {{name}}",
       "minutesLeft_other": "sisa {{count}} mnt",
@@ -98,7 +97,13 @@
       "noteTo": "Catatan untuk {{name}}",
       "pinNote": "Sematkan catatan",
       "done": "Selesai",
-      "addHere": "Tambah widget di sini",
+      "editStack": "Edit tumpukan",
+      "smartRotate": "Putar pintar",
+      "moveWidgets": "Pindahkan widget",
+      "moveUp": "Naikkan {{name}}",
+      "moveDown": "Turunkan {{name}}",
+      "add": "Tambahkan {{name}}",
+      "page": "{{name}}, {{index}} dari {{count}}",
       "remove": "Hapus {{name}}"
     },
     "bondLevel": "level ikatan {{level}}",

@@ -27,6 +27,7 @@ import { DAILY_CHECK_IN, dateFromKey, dayKey, FREE_SPINS_PER_DAY, levelForIntima
 import { DATE_PLACES } from '@/mock/dates';
 import { checkInStatus, minutesOf, useAppStore } from '@/store/use-app-store';
 import { night } from '@/theme';
+import type { WidgetAttention } from '@/lib/widget-stacks';
 import type { Character, Conversation, WidgetKind } from '@/types';
 
 import { widgetLabel, WidgetView, type WidgetModel } from './widgets';
@@ -41,6 +42,29 @@ import { widgetLabel, WidgetView, type WidgetModel } from './widgets';
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** How long before a plan its stack turns to it, and how long a board answer stays new. */
+const SOON_MS = 2 * 60 * 60 * 1000;
+const FRESH_REPLY_MS = 6 * 60 * 60 * 1000;
+
+/** A plan's start on this phone's clock ("HH:MM" on its day); a plan for "any time that day" has none. */
+const planStart = (date: string, time: string | undefined) => {
+  if (!time || !/^\d{1,2}:\d{2}$/.test(time)) return undefined;
+  const at = Date.parse(`${date}T${time.padStart(5, '0')}:00`);
+  return Number.isNaN(at) ? undefined : at;
+};
+
+/** Morning (05:00-11:00): when the night's new diary pages are what Today should show first. */
+const isMorning = (ms: number) => {
+  const hour = new Date(ms).getHours();
+  return hour >= 5 && hour < 11;
+};
+
+/** Evening and night (20:00-05:00): when tomorrow's alarm is what Today should show first. */
+const isNight = (ms: number) => {
+  const hour = new Date(ms).getHours();
+  return hour >= 20 || hour < 5;
+};
 
 /** Re-runs `wake` at `at` (a timer, re-armed within a day) and whenever the app comes back to the foreground. */
 function useWakeAt(at: number | undefined, wake: () => void) {
@@ -176,6 +200,7 @@ function useCallsModel(): WidgetModel {
       label: label('calls'),
       faces: [],
       title: caller ? nameOf(caller) : label('calls'),
+      attention: missedAt ? 'now' : undefined,
       line: missedAt
         ? t('chat.callMissed')
         : callMinutes > 0
@@ -238,6 +263,8 @@ function useDiaryModel(): WidgetModel {
       kind: 'diary',
       label: label('diary'),
       kicker: label('diary'),
+      // New pages: in the morning they are what Today opens on (written overnight), later a mark.
+      attention: fresh.length ? (isMorning(Date.now()) ? 'now' : 'dot') : undefined,
       faces: [],
       ...(fresh.length
         ? {
@@ -297,7 +324,11 @@ function useDateModel(): WidgetModel {
       }),
     [activeDate, schedules, k.today, k.has, heroId, tick],
   );
-  useWakeAt(state.changesAt, wake);
+  // A plan turns its stack to it two hours before it starts: wake exactly then.
+  const planAt = state.mode === 'plan' ? planStart(state.plan.date, state.plan.time) : undefined;
+  const nowMs = Date.now() + tick * 0;
+  const soon = planAt !== undefined && planAt - nowMs <= SOON_MS && planAt > nowMs - SOON_MS / 4;
+  useWakeAt(earliest(state.changesAt, planAt !== undefined && !soon ? planAt - SOON_MS : undefined), wake);
   const focusCharId = state.mode === 'activeDate' ? state.characterId : state.mode === 'plan' ? state.plan.characterId : undefined;
   const chatId = useChatIdOf(focusCharId);
 
@@ -312,6 +343,7 @@ function useDateModel(): WidgetModel {
         label: label('date'),
         kicker: label('date'),
         liveDot: true,
+        attention: 'now',
         faces: [],
         badge: '1',
         title: placeTitle,
@@ -340,6 +372,7 @@ function useDateModel(): WidgetModel {
         kind: 'date',
         label: label('date'),
         kicker: dayText,
+        attention: soon ? 'now' : plan.date === today ? 'dot' : undefined,
         icon: { ios: 'calendar', icon: 'calendar-outline' },
         faces: [],
         figure: plan.time || undefined,
@@ -383,7 +416,7 @@ function useDateModel(): WidgetModel {
         },
       ],
     };
-  }, [k, state, chatId]);
+  }, [k, state, chatId, soon]);
 }
 
 /**
@@ -406,6 +439,7 @@ function useSleepModel(): WidgetModel {
     [state, nowMs],
   );
   useWakeAt(earliest(state.changesAt, countdown?.nextWakeAt), wake);
+  const night = isNight(nowMs);
 
   return useMemo(() => {
     const { t, router, byId, nameOf, label, lang } = k;
@@ -439,6 +473,7 @@ function useSleepModel(): WidgetModel {
         kind: 'sleep',
         label: label('sleep'),
         kicker: countdownText,
+        attention: countdown && countdown.hours < 12 && night ? 'now' : undefined,
         icon: { ios: 'alarm', icon: 'alarm-outline' },
         faces: [],
         figure: mainClock.time,
@@ -470,7 +505,7 @@ function useSleepModel(): WidgetModel {
         { glyph: { ios: 'plus', icon: 'add' }, label: t('home.widget.setWake'), onPress: openNewAlarm },
       ],
     };
-  }, [k, state, h12, countdown]);
+  }, [k, state, h12, countdown, night]);
 }
 
 /** Gifts: unifies check-in week, free daily spin, and First Steps rewards so More badge and widget always match. */
@@ -494,6 +529,7 @@ function useGiftsModel(): WidgetModel {
       kind: 'gifts',
       label: label('gifts'),
       kicker: label('gifts'),
+      attention: action === 'none' ? undefined : 'dot',
       faces: [],
       badge:
         action === 'spin'
@@ -592,6 +628,7 @@ function useRadioModel(): WidgetModel {
       label: label('radio'),
       kicker: clip ? t('home.widget.onAir') : label('radio'),
       liveDot: !!clip,
+      attention: clip?.isNew && !clip.locked ? 'dot' : undefined,
       faces: friend ? [friend] : [],
       title: clip && friend ? clip.title : label('radio'),
       titleLines: 2,
@@ -624,6 +661,8 @@ function useBoardModel(): WidgetModel {
       kind: 'board',
       label: label('board'),
       kicker: label('board'),
+      // Their answer came in the last few hours: a mark until it gets old.
+      attention: post?.replied && post.replyAt && Date.now() - Date.parse(post.replyAt) < FRESH_REPLY_MS && !quiet ? 'dot' : undefined,
       faces: friend ? [friend] : [],
       title: label('board'),
       quote: post && friend && !quiet ? (post.replied && post.reply ? post.reply : post.text) : undefined,
@@ -700,20 +739,31 @@ function useBondModel(): WidgetModel {
   }, [k, heroId, bond]);
 }
 
-type ViewProps = Omit<ComponentProps<typeof WidgetView>, 'model'>;
+type ViewProps = Omit<ComponentProps<typeof WidgetView>, 'model'> & {
+  /** Its stack hears how much this widget wants to be seen (smart rotate, page-dot marks). */
+  onAttention?: (kind: WidgetKind, attention: WidgetAttention | undefined) => void;
+};
+
+/** Draws a model and tells its stack, when it changes, how much it wants to be seen. */
+function Face({ model, onAttention, ...view }: ViewProps & { model: WidgetModel }) {
+  useEffect(() => {
+    onAttention?.(model.kind, model.attention);
+  }, [onAttention, model.kind, model.attention]);
+  return <WidgetView model={model} {...view} />;
+}
 
 // One small component per kind, each calling its own model hook (no hook picked at run time).
-const CallsWidget = (p: ViewProps) => <WidgetView model={useCallsModel()} {...p} />;
-const DiaryWidget = (p: ViewProps) => <WidgetView model={useDiaryModel()} {...p} />;
-const DateWidget = (p: ViewProps) => <WidgetView model={useDateModel()} {...p} />;
-const SleepWidget = (p: ViewProps) => <WidgetView model={useSleepModel()} {...p} />;
-const GiftsWidget = (p: ViewProps) => <WidgetView model={useGiftsModel()} {...p} />;
-const StoreWidget = (p: ViewProps) => <WidgetView model={useStoreModel()} {...p} />;
-const PhotosWidget = (p: ViewProps) => <WidgetView model={usePhotosModel()} {...p} />;
-const RadioWidget = (p: ViewProps) => <WidgetView model={useRadioModel()} {...p} />;
-const BoardWidget = (p: ViewProps) => <WidgetView model={useBoardModel()} {...p} />;
-const ContactsWidget = (p: ViewProps) => <WidgetView model={useContactsModel()} {...p} />;
-const BondWidget = (p: ViewProps) => <WidgetView model={useBondModel()} {...p} />;
+const CallsWidget = (p: ViewProps) => <Face model={useCallsModel()} {...p} />;
+const DiaryWidget = (p: ViewProps) => <Face model={useDiaryModel()} {...p} />;
+const DateWidget = (p: ViewProps) => <Face model={useDateModel()} {...p} />;
+const SleepWidget = (p: ViewProps) => <Face model={useSleepModel()} {...p} />;
+const GiftsWidget = (p: ViewProps) => <Face model={useGiftsModel()} {...p} />;
+const StoreWidget = (p: ViewProps) => <Face model={useStoreModel()} {...p} />;
+const PhotosWidget = (p: ViewProps) => <Face model={usePhotosModel()} {...p} />;
+const RadioWidget = (p: ViewProps) => <Face model={useRadioModel()} {...p} />;
+const BoardWidget = (p: ViewProps) => <Face model={useBoardModel()} {...p} />;
+const ContactsWidget = (p: ViewProps) => <Face model={useContactsModel()} {...p} />;
+const BondWidget = (p: ViewProps) => <Face model={useBondModel()} {...p} />;
 
 const WIDGETS: Record<WidgetKind, (p: ViewProps) => ReactElement> = {
   calls: CallsWidget,

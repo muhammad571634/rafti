@@ -71,7 +71,6 @@
       "awake": "Wach",
       "asleep": "Schläft"
     },
-    "chooseWidgets": "Widgets auswählen",
     "widget": {
       "call": "{{name}} anrufen",
       "minutesLeft_one": "Noch {{count}} Min.",
@@ -101,7 +100,13 @@
       "noteTo": "Notiz an {{name}}",
       "pinNote": "Notiz anpinnen",
       "done": "Fertig",
-      "addHere": "Widget hier einfügen",
+      "editStack": "Stapel bearbeiten",
+      "smartRotate": "Intelligente Rotation",
+      "moveWidgets": "Widgets verschieben",
+      "moveUp": "{{name}} nach oben",
+      "moveDown": "{{name}} nach unten",
+      "add": "{{name}} hinzufügen",
+      "page": "{{name}}, {{index}} von {{count}}",
       "remove": "{{name}} entfernen"
     },
     "bondLevel": "Band-Stufe {{level}}",

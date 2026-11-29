@@ -4,16 +4,13 @@ import { describe, it } from 'node:test';
 import {
   awakeAt,
   findReadyNoteId,
-  fourWidgets,
   freshDayNote,
   hoverSlotAt,
   nextHeroWakeAt,
   nextMidnightAt,
-  placeWidgetInSlot,
   previewSlideForSlot,
   readyNoteIdOf,
   slotOrigin,
-  swapWidgetSlots,
 } from './today';
 
 describe('calm Today', () => {
@@ -60,19 +57,6 @@ describe('calm Today', () => {
     assert.equal(nextHeroWakeAt(morning, ownDay, '2026-11-25'), noteAt + 3 * 60 * 60 * 1000 + 1);
   });
 
-  it('fills the saved widgets up to four with the defaults', () => {
-    const defaults = ['calls', 'diary', 'date', 'sleep'] as const;
-    assert.deepEqual(fourWidgets(['calls', 'diary'], defaults), ['calls', 'diary', 'date', 'sleep']);
-    assert.deepEqual(fourWidgets(['radio', 'board'], defaults), ['radio', 'board', 'calls', 'diary']);
-    assert.deepEqual(fourWidgets(['gifts', null], defaults), ['gifts', 'calls', 'diary', 'date']);
-    assert.deepEqual(fourWidgets([null, 'diary'], defaults), ['diary', 'calls', 'date', 'sleep']);
-    assert.deepEqual(fourWidgets(['photos', 'radio', 'board', 'bond'], defaults), ['photos', 'radio', 'board', 'bond']);
-    assert.deepEqual(fourWidgets(['date', 'date', 'bond'], defaults), ['date', 'bond', 'calls', 'diary']);
-    assert.deepEqual(fourWidgets(['a', 'b', 'c', 'd', 'e'], defaults).length, 4);
-    assert.deepEqual(fourWidgets(undefined, defaults), ['calls', 'diary', 'date', 'sleep']);
-    assert.deepEqual(fourWidgets([null, null], defaults), ['calls', 'diary', 'date', 'sleep']);
-  });
-
   it('computes 2x2 widget grid hover and live slide offsets cleanly', () => {
     const W = 170;
     const H = 170;
@@ -94,20 +78,6 @@ describe('calm Today', () => {
     // While slot 0 hovers over slot 2, slot 2 slides up by -182 into slot 0's spot; others stay at 0
     assert.deepEqual(previewSlideForSlot(2, 0, 2, W, H, GAP), { x: 0, y: -182 });
     assert.deepEqual(previewSlideForSlot(1, 0, 2, W, H, GAP), { x: 0, y: 0 });
-
-    assert.deepEqual(swapWidgetSlots(['calls', 'diary', 'date', 'sleep'], 0, 2), ['date', 'diary', 'calls', 'sleep']);
-    assert.deepEqual(swapWidgetSlots(['calls', null, 'date', 'sleep'], 2, 1), ['calls', 'date', null, 'sleep']);
-  });
-
-  it('places or swaps widgets in slots without dead taps', () => {
-    const initial = ['calls', 'diary', 'date', 'sleep'] as const;
-    assert.deepEqual(placeWidgetInSlot(initial, 1, 'diary'), ['calls', 'diary', 'date', 'sleep']);
-    assert.deepEqual(placeWidgetInSlot(initial, 0, 'store'), ['store', 'diary', 'date', 'sleep']);
-    // Picking an already-placed widget swaps it cleanly into the target slot.
-    assert.deepEqual(placeWidgetInSlot(initial, 0, 'date'), ['date', 'diary', 'calls', 'sleep']);
-    assert.deepEqual(placeWidgetInSlot(['calls', null, 'date', 'sleep'], 1, 'date'), ['calls', 'date', null, 'sleep']);
-    // Out-of-bounds is a safe copy.
-    assert.deepEqual(placeWidgetInSlot(initial, -1, 'store'), ['calls', 'diary', 'date', 'sleep']);
   });
 
   it('finds ready daily notes once per relevant input change and skips helpline days', () => {

@@ -71,7 +71,6 @@
       "awake": "깨어 있음",
       "asleep": "자는 중"
     },
-    "chooseWidgets": "위젯 선택",
     "widget": {
       "call": "{{name}}에게 전화하기",
       "minutesLeft_other": "{{count}}분 남음",
@@ -98,7 +97,13 @@
       "noteTo": "{{name}}에게 보낼 쪽지",
       "pinNote": "쪽지 고정",
       "done": "완료",
-      "addHere": "여기에 위젯 추가",
+      "editStack": "스택 편집",
+      "smartRotate": "스마트 회전",
+      "moveWidgets": "위젯 이동",
+      "moveUp": "{{name}} 위로",
+      "moveDown": "{{name}} 아래로",
+      "add": "{{name}} 추가",
+      "page": "{{name}}, {{count}}개 중 {{index}}번째",
       "remove": "{{name}} 삭제"
     },
     "bondLevel": "유대감 레벨 {{level}}",

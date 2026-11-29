@@ -71,7 +71,6 @@
       "awake": "起きてる",
       "asleep": "寝てる"
     },
-    "chooseWidgets": "ウィジェットを選ぶ",
     "widget": {
       "call": "{{name}}に通話",
       "minutesLeft_other": "残り{{count}}分",
@@ -98,7 +97,13 @@
       "noteTo": "{{name}}へのメモ",
       "pinNote": "メモを固定",
       "done": "完了",
-      "addHere": "ここにウィジェットを追加",
+      "editStack": "スタックを編集",
+      "smartRotate": "スマートローテーション",
+      "moveWidgets": "ウィジェットを移動",
+      "moveUp": "{{name}}を上へ",
+      "moveDown": "{{name}}を下へ",
+      "add": "{{name}}を追加",
+      "page": "{{name}}、{{count}}件中{{index}}件目",
       "remove": "{{name}}を削除"
     },
     "bondLevel": "絆レベル {{level}}",

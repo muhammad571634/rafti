@@ -1,5 +1,5 @@
 import { helplineToday } from './daily-note';
-import type { Character, Conversation, DayLog, Message, SecretNote, WidgetKind } from '../types';
+import type { Character, Conversation, DayLog, Message, SecretNote } from '../types';
 
 /**
  * Pure parts of the calm Today (audit 2026-11-15 §6.1, approved prototype `docs/prototypes/today-calm.html`):
@@ -77,17 +77,6 @@ export function nextHeroWakeAt(now: number, ownDay?: readonly DayLog[], today?: 
   return nextBoundary;
 }
 
-/**
- * Any saved slots become four: the user's filled slots keep their order (repeats dropped, the first
- * four stay), then the defaults they do not have yet fill the rest, so every phone shows four widgets.
- * Anything else (a bad save) becomes the defaults.
- */
-export function fourWidgets(slots: unknown, defaults: readonly WidgetKind[]): (WidgetKind | null)[] {
-  const filled = Array.isArray(slots) ? slots.filter((k): k is WidgetKind => typeof k === 'string' && k.length > 0) : [];
-  const kept = [...new Set([...filled, ...defaults])].slice(0, TODAY_SLOTS);
-  return [...kept, ...Array<null>(TODAY_SLOTS - kept.length).fill(null)];
-}
-
 /** Top-left coordinates of slot `index` (0..3) inside the 2x2 widget grid. */
 export function slotOrigin(index: number, width: number, height: number, gap: number): { x: number; y: number } {
   const col = index % 2;
@@ -139,32 +128,6 @@ export function previewSlideForSlot(
   const fromPos = slotOrigin(hoverTo, width, height, gap);
   const toPos = slotOrigin(activeFrom, width, height, gap);
   return { x: toPos.x - fromPos.x, y: toPos.y - fromPos.y };
-}
-
-/** Swaps two slots immutably when a drag finishes over another slot. */
-export function swapWidgetSlots<T>(slots: readonly T[], from: number, to: number): T[] {
-  if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) return [...slots];
-  const next = [...slots];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
-
-/**
- * Places `kind` into `slotIndex` cleanly: if `kind` already lives in another slot, swaps the two
- * slots so tapping an active widget in the Widget Gallery moves/swaps it instead of blocking the tap.
- */
-export function placeWidgetInSlot(
-  slots: readonly (WidgetKind | null)[],
-  slotIndex: number,
-  kind: WidgetKind,
-): (WidgetKind | null)[] {
-  if (slotIndex < 0 || slotIndex >= slots.length) return [...slots];
-  if (slots[slotIndex] === kind) return [...slots];
-  const existingIndex = slots.indexOf(kind);
-  if (existingIndex >= 0) {
-    return swapWidgetSlots(slots, existingIndex, slotIndex);
-  }
-  return slots.map((item, i) => (i === slotIndex ? kind : item));
 }
 
 export interface ReadyNoteInputs {

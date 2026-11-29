@@ -23,22 +23,21 @@ import { DailyRewardSheet } from '@/components/daily-reward-sheet';
 import { GroupAvatar } from '@/components/group-avatar';
 import { InkText, listReorder } from '@/components/ink';
 import { featuredFriendOf, heroTopHeight, lastTalkedFriendOf, TodayHero } from '@/components/today-hero';
-import { moreModules, TodayMoreSheet } from '@/components/today/more-apps';
 import { hideWelcome, WelcomeBack } from '@/components/today/welcome-back';
 import { LiveWidget, WidgetKitProvider } from '@/components/today/widget-models';
-import { WIDGET_HEIGHT, WIDGET_KINDS, WIDGET_MODULE, widgetLabel } from '@/components/today/widgets';
-import { CharacterAvatar, IconStack, ModuleLine, moduleTile, PressableScale, Screen, Sheet, SymbolTile, UserAvatar, type ModuleKey } from '@/components/ui';
+import { EditStackSheet } from '@/components/today/edit-stack-sheet';
+import { WidgetStackView } from '@/components/today/widget-stack';
+import { CharacterAvatar, ModuleLine, PressableScale, Screen, SymbolTile, UserAvatar } from '@/components/ui';
 import { useDayKey } from '@/hooks/use-day-key';
-import { useFirstSteps } from '@/hooks/use-first-steps';
 import { useInboxUnread } from '@/hooks/use-inbox-unread';
 import { useReorderOnly } from '@/hooks/use-reorder-only';
 import { shortName } from '@/lib/format';
 import { groupTitle } from '@/lib/group-chat';
 import { haptic } from '@/lib/haptics';
-import { placeWidgetInSlot, previewSlideForSlot, readyNoteIdOf, swapWidgetSlots, TODAY_SLOTS } from '@/lib/today';
+import { previewSlideForSlot, readyNoteIdOf, TODAY_SLOTS } from '@/lib/today';
+import { addToStack, moveInStack, removeFromStack, setSmart, showFace, spareKinds, swapStacks } from '@/lib/widget-stacks';
 import { waitingThreadsFirst } from '@/lib/waiting';
-import { FREE_SPINS_PER_DAY } from '@/mock';
-import { checkInStatus, displayName, useAppStore } from '@/store/use-app-store';
+import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, hitSlop, night, space, systemColors, TAB_BAR_HEIGHT } from '@/theme';
 import { ink, inkPeachGlass, inkRadius, inkTints } from '@/theme/ink';
 import type { Character, Conversation, GroupChat, WidgetKind } from '@/types';
@@ -48,8 +47,6 @@ const SUN_WASH = inkTints[2][0];
 const SUN_LIGHT = systemColors.yellow;
 /** "Waiting for you" lists three threads; more than that ends in one "All chats" row (Chats on Unread). */
 const WAITING_ROWS = 3;
-/** The gallery shows each widget at its real size, so its words sit as they will on Today. */
-const GALLERY_HEIGHT = WIDGET_HEIGHT;
 /** The shortest a widget on Today gets (HIG Widgets: an iOS small widget is 158 pt on a 390 pt iPhone). */
 const WIDGET_FLOOR = 158;
 /** The wordmark's tallest size; on narrower phones it shrinks to what the row leaves beside your capsule. */
@@ -89,12 +86,11 @@ export default function HomeScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
 
+  // Square small widgets with one gap across and down, as on the iPhone Home Screen (HIG Widgets).
   const half = Math.floor((width - space.lg * 2 - space.md) / 2);
-  const tile = Math.min(WIDGET_HEIGHT, Math.max(half, WIDGET_FLOOR));
-  const [galleryWidth, setGalleryWidth] = useState(0);
+  const tile = Math.max(half, WIDGET_FLOOR);
   const [pastHero, setPastHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const galleryHalf = galleryWidth ? Math.floor((galleryWidth - space.md) / 2) : undefined;
 
   const user = useAppStore((s) => s.user);
   const conversations = useAppStore((s) => s.conversations);
@@ -105,25 +101,17 @@ export default function HomeScreen() {
   const notes = useAppStore((s) => s.notes);
   const leaveDailyNote = useAppStore((s) => s.leaveDailyNote);
   const writeDuePages = useAppStore((s) => s.writeDueDiaryPages);
-  const stored = useAppStore((s) => s.todayWidgets);
-  const setSlots = useAppStore((s) => s.setTodayWidgets);
+  const stacks = useAppStore((s) => s.todayStacks);
+  const setStacks = useAppStore((s) => s.setTodayStacks);
   const today = useDayKey();
   const inboxUnread = useInboxUnread();
-  const spinReady = useAppStore((s) => s.daily.spinDay !== today || s.daily.spinsUsed < FREE_SPINS_PER_DAY);
-  const giftWaiting = useAppStore((s) => !checkInStatus(s.daily, today).claimed);
-  const stepWaiting = useFirstSteps().ready;
-
-  const slots = useMemo(() => {
-    const two = stored.slice(0, TODAY_SLOTS);
-    return two.length < TODAY_SLOTS ? [...two, ...Array<null>(TODAY_SLOTS - two.length).fill(null)] : two;
-  }, [stored]);
 
   const [editing, setEditing] = useState(false);
   const [activeDrag, setActiveDrag] = useState<number | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const dragCommitted = useRef(false);
-  const [gallerySlot, setGallerySlot] = useState<number | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  // The stack whose Edit stack sheet is open.
+  const [editStack, setEditStack] = useState<number | null>(null);
   const widgetsY = useRef(0);
 
   const charactersById = useMemo(() => {
@@ -194,32 +182,6 @@ export default function HomeScreen() {
   const noteName = noteFrom ? shortName(displayName(noteFrom, relationships[noteFrom.id])) : '';
   const waiting = unread.length > 0 || !!noteFrom;
 
-  const covered = useMemo(
-    () => new Set(slots.flatMap((k) => (k && WIDGET_MODULE[k] ? [WIDGET_MODULE[k] as ModuleKey] : []))),
-    [slots],
-  );
-  const giftBadge = (spinReady || giftWaiting || stepWaiting) && !covered.has('gifts');
-  const firstEmpty = slots.indexOf(null);
-  const anyWidget = firstEmpty < 0 || slots.some(Boolean);
-
-  const remove = useCallback(
-    (i: number) => {
-      haptic.selection();
-      setSlots(slots.map((k, j) => (j === i ? null : k)));
-    },
-    [slots, setSlots],
-  );
-
-  const place = (kind: WidgetKind) => {
-    if (gallerySlot === null) return;
-    const next = placeWidgetInSlot(slots, gallerySlot, kind);
-    if (next.some((item, idx) => item !== slots[idx])) {
-      haptic.selection();
-      setSlots(next);
-    }
-    setGallerySlot(null);
-  };
-
   const handleDragStart = useCallback((from: number) => {
     dragCommitted.current = false;
     haptic.lift();
@@ -239,9 +201,9 @@ export default function HomeScreen() {
       dragCommitted.current = true;
       setActiveDrag(null);
       setHoverSlot(null);
-      setSlots(swapWidgetSlots(slots, from, to));
+      setStacks(swapStacks(useAppStore.getState().todayStacks, from, to));
     },
-    [slots, setSlots],
+    [setStacks],
   );
 
   const handleDragEnd = useCallback(() => {
@@ -257,7 +219,18 @@ export default function HomeScreen() {
     setHoverSlot(null);
   }, []);
 
-  const chooseWidgets = () => {
+  // Stacks: every edit goes through `src/lib/widget-stacks.ts` on the latest saved stacks, so the
+  // callbacks stay the same objects and a swipe in one stack never re-renders the other three.
+  const editStacks = useCallback(
+    (change: (current: typeof stacks) => typeof stacks) => setStacks(change(useAppStore.getState().todayStacks)),
+    [setStacks],
+  );
+  const showStackFace = useCallback((place: number, index: number) => editStacks((all) => showFace(all, place, index)), [editStacks]);
+  const openStackEdit = useCallback((place: number) => setEditStack(place), []);
+  const spare = useMemo(() => spareKinds(stacks), [stacks]);
+  const rearrange = () => {
+    setEditStack(null);
+    haptic.lift();
     setEditing(true);
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: Math.max(0, widgetsY.current - insets.top - 64), animated: true }));
   };
@@ -461,136 +434,64 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {anyWidget || editing ? (
-          <View style={styles.widgetBlock} onLayout={(e) => (widgetsY.current = e.nativeEvent.layout.y)}>
-            {/* No heading over the widgets (owner, 2026-11-29): editing starts from a long press on a
-                widget or More → Choose widgets; only its Done shows while it runs. */}
-            {editing ? (
-              <View style={styles.widgetHead}>
-                <PressableScale scaleTo={0.94} hitSlop={hitSlop} accessibilityRole="button" onPress={finishEditing} style={styles.editPillDone}>
-                  <InkText variant="caption" color={inkPeachGlass.ctaText} maxFontSizeMultiplier={1.25}>
-                    {t('home.widget.done')}
-                  </InkText>
-                </PressableScale>
-              </View>
-            ) : null}
-            <View style={styles.widgets}>
-              {slots.map((kind, i) => {
-                const slide = previewSlideForSlot(i, activeDrag, hoverSlot, half, tile, space.md);
-                if (kind) {
-                  return (
-                    <Slot
-                      key={kind}
-                      index={i}
-                      width={half}
-                      height={tile}
-                      gap={space.md}
-                      kind={kind}
-                      editing={editing}
-                      dragging={activeDrag === i}
-                      slideX={slide.x}
-                      slideY={slide.y}
-                      committedRef={dragCommitted}
-                      onStartEditing={startEditing}
-                      onReplace={setGallerySlot}
-                      onRemove={remove}
-                      onDragStart={handleDragStart}
-                      onDragHover={handleDragHover}
-                      onDragCommit={handleDragCommit}
-                      onDragEnd={handleDragEnd}
-                    />
-                  );
-                }
-                if (editing) {
-                  return (
-                    <EmptySlot
-                      key={`empty-${i}`}
-                      index={i}
-                      width={half}
-                      height={tile}
-                      slideX={slide.x}
-                      slideY={slide.y}
-                      committedRef={dragCommitted}
-                      activeDrag={activeDrag}
-                      label={t('home.widget.addHere')}
-                      onPress={setGallerySlot}
-                    />
-                  );
-                }
-                return null;
-              })}
-            </View>
-          </View>
-        ) : null}
-
-        <PressableScale
-          scaleTo={0.98}
-          accessibilityRole="button"
-          accessibilityLabel={giftBadge ? t('a11y.unreadTab', { label: t('more.title'), count: 1 }) : t('more.title')}
-          onPress={() => {
-            if (editing) setEditing(false);
-            setMoreOpen(true);
-          }}
-          style={[styles.card, styles.row, styles.moreRow, !waiting && !anyWidget && !editing && !!hero && styles.firstCard]}>
-          <IconStack items={moreModules(covered).map((m) => moduleTile(m.key))} size={30} max={4} />
-          <InkText variant="bodyStrong" lines={1} style={styles.flex}>
-            {t('more.title')}
-          </InkText>
-          {giftBadge ? (
-            <View style={styles.badge}>
-              <InkText variant="caption" color={colors.white}>
-                1
-              </InkText>
+        <View style={[styles.widgetBlock, !waiting && !!hero && styles.firstCard]} onLayout={(e) => (widgetsY.current = e.nativeEvent.layout.y)}>
+          {/* Four stacks of widgets (owner, 2026-11-29: Apple's Smart Stack): swipe a stack sideways,
+              endlessly; long press opens Edit stack; Move widgets drags the four places, with Done. */}
+          {editing ? (
+            <View style={styles.widgetHead}>
+              <PressableScale scaleTo={0.94} hitSlop={hitSlop} accessibilityRole="button" onPress={finishEditing} style={styles.editPillDone}>
+                <InkText variant="caption" color={inkPeachGlass.ctaText} maxFontSizeMultiplier={1.25}>
+                  {t('home.widget.done')}
+                </InkText>
+              </PressableScale>
             </View>
           ) : null}
-          <Ionicons name="chevron-forward" size={18} color={ink.text3} />
-        </PressableScale>
+          <View style={styles.widgets}>
+            {stacks.map((stack, i) => {
+              if (!editing) {
+                return (
+                  <WidgetStackView key={`stack-${i}`} stack={stack} place={i} width={half} height={tile} onShow={showStackFace} onEdit={openStackEdit} />
+                );
+              }
+              const slide = previewSlideForSlot(i, activeDrag, hoverSlot, half, tile, space.md);
+              return (
+                <Slot
+                  key={stack.kinds.join(',')}
+                  index={i}
+                  width={half}
+                  height={tile}
+                  gap={space.md}
+                  kind={stack.kinds[stack.shown] ?? stack.kinds[0]}
+                  editing={editing}
+                  dragging={activeDrag === i}
+                  slideX={slide.x}
+                  slideY={slide.y}
+                  committedRef={dragCommitted}
+                  onStartEditing={startEditing}
+                  onReplace={openStackEdit}
+                  onDragStart={handleDragStart}
+                  onDragHover={handleDragHover}
+                  onDragCommit={handleDragCommit}
+                  onDragEnd={handleDragEnd}
+                />
+              );
+            })}
+          </View>
+        </View>
       </ScrollView>
 
       {onPhoto ? <TopEdge mode={pastHero ? 'ground' : scrolled ? 'photo' : 'none'} solid={insets.top} height={insets.top + space.xl} /> : null}
 
-      <TodayMoreSheet
-        visible={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        covered={covered}
-        badge={giftBadge ? 'gifts' : undefined}
-        onChooseWidgets={chooseWidgets}
+      <EditStackSheet
+        stack={editStack === null ? undefined : stacks[editStack]}
+        spare={spare}
+        onClose={() => setEditStack(null)}
+        onMove={(from, to) => editStack !== null && editStacks((all) => moveInStack(all, editStack, from, to))}
+        onRemove={(index) => editStack !== null && editStacks((all) => removeFromStack(all, editStack, index))}
+        onAdd={(kind) => editStack !== null && editStacks((all) => addToStack(all, editStack, kind))}
+        onSmart={(on) => editStack !== null && editStacks((all) => setSmart(all, editStack, on))}
+        onRearrange={rearrange}
       />
-
-      <Sheet visible={gallerySlot !== null} onClose={() => setGallerySlot(null)} title={t('home.chooseWidgets')} scroll>
-        <View style={styles.galleryGrid} onLayout={(e) => setGalleryWidth(e.nativeEvent.layout.width)}>
-          {gallerySlot !== null &&
-            WIDGET_KINDS.map((kind) => {
-              const current = slots[gallerySlot] === kind;
-              const usedElsewhere = !current && slots.includes(kind);
-              const label = widgetLabel(kind, t);
-              return (
-                <PressableScale
-                  key={kind}
-                  scaleTo={0.96}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected: current }}
-                  onPress={() => place(kind)}
-                  style={[styles.galleryItem, { width: galleryHalf }, usedElsewhere && styles.used]}>
-                  <View style={[styles.galleryFrame, current && styles.galleryCurrent]}>
-                    <LiveWidget kind={kind} height={GALLERY_HEIGHT} preview />
-                  </View>
-                  <View style={styles.galleryLabel}>
-                    <InkText variant="subStrong" color={current ? ink.accent : ink.text}>
-                      {label}
-                    </InkText>
-                    {current ? (
-                      <Ionicons name="checkmark-circle" size={16} color={ink.accent} />
-                    ) : usedElsewhere ? (
-                      <Ionicons name="checkmark" size={15} color={colors.success} />
-                    ) : null}
-                  </View>
-                </PressableScale>
-              );
-            })}
-        </View>
-      </Sheet>
       </WidgetKitProvider>
 
       <DailyRewardSheet />
@@ -653,66 +554,6 @@ const WaitingRow = memo(function WaitingRow({
 });
 
 /**
- * Empty dashed "+" slot shown during widget edit mode; slides smoothly out of the way when a
- * dragged widget hovers over it.
- */
-const EmptySlot = memo(function EmptySlot({
-  index,
-  width,
-  height,
-  slideX,
-  slideY,
-  committedRef,
-  activeDrag,
-  label,
-  onPress,
-}: {
-  index: number;
-  width: number;
-  height: number;
-  slideX: number;
-  slideY: number;
-  committedRef: React.MutableRefObject<boolean>;
-  activeDrag: number | null;
-  label: string;
-  onPress: (index: number) => void;
-}) {
-  const still = useReducedMotion();
-  const sx = useSharedValue(0);
-  const sy = useSharedValue(0);
-
-  useEffect(() => {
-    if (activeDrag === null && committedRef.current) {
-      sx.value = 0;
-      sy.value = 0;
-      return;
-    }
-    sx.value = still ? slideX : withSpring(slideX, SLIDE_SPRING);
-    sy.value = still ? slideY : withSpring(slideY, SLIDE_SPRING);
-  }, [slideX, slideY, activeDrag, committedRef, still, sx, sy]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    zIndex: 1,
-    transform: [{ translateX: sx.value }, { translateY: sy.value }],
-  }));
-
-  return (
-    <Animated.View entering={still ? undefined : FadeIn.duration(160)} style={animStyle}>
-      <PressableScale
-        scaleTo={0.97}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={() => onPress(index)}
-        style={[styles.empty, { width, height }]}>
-        <SoftGlass style={styles.round}>
-          <Ionicons name="add" size={24} color={ink.text} />
-        </SoftGlass>
-      </PressableScale>
-    </Animated.View>
-  );
-});
-
-/**
  * The scroll edge under the status bar (iOS 26 scroll edge effect, as a gradient: a live blur on
  * Android redraws the whole screen each frame on a Galaxy A51).
  */
@@ -743,7 +584,7 @@ function SoftGlass({ style, children }: { style?: StyleProp<ViewStyle>; children
 }
 
 /**
- * One filled widget slot. In edit mode it jiggles, wears a "−", opens the replacement gallery on a
+ * One place of the 2x2 while Move widgets runs: its stack's face jiggles, opens Edit stack on a
  * quick tap, and lifts on hold-drag so neighbours slide into its vacated cell live under the finger
  * before release (60-120 FPS pure UI-thread worklets, elevated zIndex so Row 1 never slips under Row 2).
  */
@@ -760,7 +601,6 @@ const Slot = memo(function Slot({
   committedRef,
   onStartEditing,
   onReplace,
-  onRemove,
   onDragStart,
   onDragHover,
   onDragCommit,
@@ -778,13 +618,11 @@ const Slot = memo(function Slot({
   committedRef: React.MutableRefObject<boolean>;
   onStartEditing: () => void;
   onReplace: (index: number) => void;
-  onRemove: (index: number) => void;
   onDragStart: (index: number) => void;
   onDragHover: (hover: number | null) => void;
   onDragCommit: (from: number, to: number) => void;
   onDragEnd: () => void;
 }) {
-  const { t } = useTranslation();
   const still = useReducedMotion();
   const tilt = useSharedValue(0);
   const dx = useSharedValue(0);
@@ -909,17 +747,6 @@ const Slot = memo(function Slot({
                 }
           }
         />
-        {editing && !dragging ? (
-          <PressableScale
-            scaleTo={0.88}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.widget.remove', { name: widgetLabel(kind, t) })}
-            onPress={() => onRemove(index)}
-            style={styles.minus}>
-            <Ionicons name="remove" size={16} color={ink.text} />
-          </PressableScale>
-        ) : null}
       </Animated.View>
     </GestureDetector>
   );
@@ -953,7 +780,6 @@ const styles = StyleSheet.create({
   },
   photoGlass: { backgroundColor: ink.photoGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: ink.photoGlassRim },
   softGlass: { backgroundColor: ink.raised },
-  round: { width: 44, height: 44, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center' },
   widgetHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1008,44 +834,5 @@ const styles = StyleSheet.create({
   noteIcon: { width: FACE, height: FACE, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: SUN_WASH },
   widgetBlock: { marginTop: space.xl },
   widgets: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingHorizontal: space.lg },
-  empty: {
-    borderRadius: inkRadius.card,
-    borderCurve: 'continuous',
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: ink.text3,
-    backgroundColor: ink.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  minus: {
-    position: 'absolute',
-    left: -7,
-    top: -7,
-    width: 26,
-    height: 26,
-    borderRadius: inkRadius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ink.card,
-    borderWidth: 1,
-    borderColor: ink.line,
-  },
   solo: { paddingRight: space.lg, paddingVertical: 10, minHeight: 72 },
-  moreRow: { marginTop: space.md, minHeight: 60, paddingRight: space.lg },
-  badge: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: inkRadius.pill,
-    paddingHorizontal: 6,
-    backgroundColor: ink.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingBottom: space.lg },
-  galleryItem: { width: '47%', gap: space.sm },
-  galleryFrame: { borderRadius: inkRadius.card, borderCurve: 'continuous', overflow: 'hidden' },
-  galleryCurrent: { borderWidth: 2, borderColor: inkPeachGlass.rim },
-  used: { opacity: 0.78 },
-  galleryLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
 });

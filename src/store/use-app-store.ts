@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState as AppLife } from 'react-native';
 import { create } from 'zustand';
 import { persist, type StateStorage } from 'zustand/middleware';
+import { defaultStacks, normalizeStacks, stacksFromSlots, type WidgetStack } from '@/lib/widget-stacks';
 import { throttledJSONStorage } from '@/lib/throttled-storage';
 import { isBirthday } from '@/lib/profile';
 import { pickSeeded } from '@/lib/seeded';
-import { fourWidgets } from '@/lib/today';
 import { greeters } from '@/lib/greeters';
 import { lastTalkedAt } from '@/lib/talk';
 import { withoutCrisisPlanMoments, withoutCrisisPlans } from '@/ai/crisis-guard';
@@ -306,7 +306,6 @@ import type {
   MessageReport,
   User,
   Wallet,
-  WidgetKind,
 } from '@/types';
 
 /** Intimacy awarded per interaction. */
@@ -797,9 +796,9 @@ export interface AppState {
   clearRecentSearches: () => void;
   toggleSavedTemplate: (templateId: string) => void;
 
-  /* Today's widgets: four slots the user arranges (null = an empty slot in edit mode) */
-  todayWidgets: (WidgetKind | null)[];
-  setTodayWidgets: (slots: (WidgetKind | null)[]) => void;
+  /* Today's widgets: four stacks of related widgets the user swipes through (`src/lib/widget-stacks.ts`) */
+  todayStacks: WidgetStack[];
+  setTodayStacks: (stacks: WidgetStack[]) => void;
 
   /* wake-up alarms (Bedtime → Alarms), for every plan */
   alarms: Alarm[];
@@ -1011,15 +1010,12 @@ type PersistedKeys =
   | 'lorebooks'
   | 'streams'
   | 'streamUse'
-  | 'todayWidgets'
+  | 'todayStacks'
   | 'alarms'
   | 'photos'
   | 'wake'
   | 'daily'
   | 'settings';
-
-/** Today's four widgets before the user changes them (owner, 2026-11-16: four is the standard again). */
-const DEFAULT_WIDGETS: WidgetKind[] = ['calls', 'diary', 'date', 'sleep'];
 
 /** How many recent searches and recently viewed characters Find keeps. */
 const RECENT_LIMIT = 8;
@@ -1289,7 +1285,7 @@ export const useAppStore = create<AppState>()(
       lorebooks: [],
       streams: [],
       streamTyping: {},
-      todayWidgets: DEFAULT_WIDGETS,
+      todayStacks: defaultStacks(),
       alarms: [],
       photos: [],
       wake: null,
@@ -1905,7 +1901,7 @@ export const useAppStore = create<AppState>()(
             ? s.savedTemplates.filter((id) => id !== templateId)
             : [templateId, ...s.savedTemplates],
         })),
-      setTodayWidgets: (slots) => set({ todayWidgets: slots }),
+      setTodayStacks: (stacks) => set({ todayStacks: normalizeStacks(stacks) }),
 
       /* ── profile ──────────────────────────────────────────────────────── */
 
@@ -2568,7 +2564,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: STORE_KEY,
-      version: 18,
+      version: 19,
       migrate: (persisted, version) => {
         let state = persisted as PersistedState & { wallet?: LegacyWallet };
         // v2: the currency became shells (was acorns) — carry the balance over.
@@ -2666,7 +2662,12 @@ export const useAppStore = create<AppState>()(
         }
         // v17 cut Today to two widgets (audit §6.1); v18 brings four back (owner, 2026-11-16): the user's
         // own stay first, the defaults they lack fill the rest.
-        if (version < 18) state.todayWidgets = fourWidgets(state.todayWidgets, DEFAULT_WIDGETS);
+        // v19: the four single widgets become four stacks (owner, 2026-11-29); each old widget keeps its place and shows.
+        if (version < 19) {
+          const old = state as { todayWidgets?: unknown };
+          state.todayStacks = stacksFromSlots(old.todayWidgets);
+          delete old.todayWidgets;
+        }
         return state as AppState;
       },
       storage: storeStorage,
@@ -2684,6 +2685,7 @@ export const useAppStore = create<AppState>()(
           wallet: { ...current.wallet, ...saved.wallet },
           daily: { ...current.daily, ...saved.daily },
           settings: { ...current.settings, ...saved.settings },
+          todayStacks: normalizeStacks(saved.todayStacks ?? current.todayStacks),
           // An official character the cast no longer has is never kept: it could not be deleted (v16).
           characters: [...seedCharacters, ...(saved.characters ?? []).filter((c) => !seedIds.has(c.id) && !c.isOfficial)],
           // Crisis text saved as a memory before the guard existed is dropped on load.
@@ -2754,7 +2756,7 @@ export const useAppStore = create<AppState>()(
         lorebooks: s.lorebooks,
         streams: s.streams,
         streamUse: s.streamUse,
-        todayWidgets: s.todayWidgets,
+        todayStacks: s.todayStacks,
         alarms: s.alarms,
         photos: s.photos,
         wake: s.wake,

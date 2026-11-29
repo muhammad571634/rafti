@@ -71,7 +71,6 @@
       "awake": "ตื่นอยู่",
       "asleep": "หลับอยู่"
     },
-    "chooseWidgets": "เลือกวิดเจ็ต",
     "widget": {
       "call": "โทรหา {{name}}",
       "minutesLeft_other": "เหลืออีก {{count}} นาที",
@@ -98,7 +97,13 @@
       "noteTo": "โน้ตถึง {{name}}",
       "pinNote": "ปักหมุดโน้ต",
       "done": "เสร็จสิ้น",
-      "addHere": "เพิ่มวิดเจ็ตตรงนี้",
+      "editStack": "แก้ไขสแต็ก",
+      "smartRotate": "หมุนเวียนอัจฉริยะ",
+      "moveWidgets": "ย้ายวิดเจ็ต",
+      "moveUp": "เลื่อน {{name}} ขึ้น",
+      "moveDown": "เลื่อน {{name}} ลง",
+      "add": "เพิ่ม {{name}}",
+      "page": "{{name}}, {{index}} จาก {{count}}",
       "remove": "ลบ {{name}}"
     },
     "bondLevel": "สายสัมพันธ์ระดับ {{level}}",

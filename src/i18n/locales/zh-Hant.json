@@ -71,7 +71,6 @@
       "awake": "醒著",
       "asleep": "睡著了"
     },
-    "chooseWidgets": "選擇小工具",
     "widget": {
       "call": "致電{{name}}",
       "minutesLeft_other": "剩餘{{count}}分鐘",
@@ -98,7 +97,13 @@
       "noteTo": "給{{name}}的便簽",
       "pinNote": "釘選便簽",
       "done": "完成",
-      "addHere": "在此處新增小工具",
+      "editStack": "編輯疊放",
+      "smartRotate": "智慧型旋轉",
+      "moveWidgets": "移動小工具",
+      "moveUp": "上移{{name}}",
+      "moveDown": "下移{{name}}",
+      "add": "加入{{name}}",
+      "page": "{{name}}，第 {{index}} 個，共 {{count}} 個",
       "remove": "移除{{name}}"
     },
     "bondLevel": "羈絆等級 {{level}}",

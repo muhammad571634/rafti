@@ -71,7 +71,6 @@
       "awake": "Не спит",
       "asleep": "Спит"
     },
-    "chooseWidgets": "Выбрать виджеты",
     "widget": {
       "call": "Позвонить {{name}}",
       "minutesLeft_one": "осталась {{count}} мин",
@@ -101,7 +100,13 @@
       "noteTo": "Записка для {{name}}",
       "pinNote": "Прикрепить записку",
       "done": "Готово",
-      "addHere": "Добавить виджет сюда",
+      "editStack": "Изменить стопку",
+      "smartRotate": "Смарт-смена",
+      "moveWidgets": "Переместить виджеты",
+      "moveUp": "{{name}} выше",
+      "moveDown": "{{name}} ниже",
+      "add": "Добавить {{name}}",
+      "page": "{{name}}, {{index}} из {{count}}",
       "remove": "Удалить {{name}}",
       "minutesLeft_few": "осталось {{count}} мин",
       "minutesLeft_many": "осталось {{count}} мин",

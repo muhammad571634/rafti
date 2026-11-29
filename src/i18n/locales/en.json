@@ -71,7 +71,6 @@
       "awake": "Awake",
       "asleep": "Asleep"
     },
-    "chooseWidgets": "Choose widgets",
     "widget": {
       "call": "Call {{name}}",
       "minutesLeft_one": "{{count}} min left",
@@ -101,7 +100,13 @@
       "noteTo": "Note to {{name}}",
       "pinNote": "Pin a note",
       "done": "Done",
-      "addHere": "Add a widget here",
+      "editStack": "Edit stack",
+      "smartRotate": "Smart rotate",
+      "moveWidgets": "Move widgets",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "add": "Add {{name}}",
+      "page": "{{name}}, {{index}} of {{count}}",
       "remove": "Remove {{name}}"
     },
     "bondLevel": "bond level {{level}}",

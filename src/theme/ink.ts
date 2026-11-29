@@ -86,6 +86,11 @@ export const ink = {
   /** Count badges (tab, chip, row, bell): Apple's red with white, the one badge colour. */
   badge: '#FF453A',
   onBadge: '#FFFFFF',
+  /** A widget stack's page dots over the widget (Apple's Smart Stack): the current face, the others. */
+  dotOn: 'rgba(255,255,255,0.92)',
+  dotOff: 'rgba(255,255,255,0.32)',
+  /** A destructive round button's faint red ground (remove a widget from its stack). */
+  dangerWash: 'rgba(255,69,58,0.18)',
 } as const;
 
 /** Radii: cards 28, tiles 32, fields 20, a list row's own card 20 (Chats), sheets 34; everything round is a pill. */

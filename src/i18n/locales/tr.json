@@ -71,7 +71,6 @@
       "awake": "Uyanık",
       "asleep": "Uyuyor"
     },
-    "chooseWidgets": "Widget seç",
     "widget": {
       "call": "{{name}} ara",
       "minutesLeft_one": "{{count}} dk kaldı",
@@ -101,7 +100,13 @@
       "noteTo": "{{name}} için not",
       "pinNote": "Not iliştir",
       "done": "Bitti",
-      "addHere": "Buraya araç takımı ekle",
+      "editStack": "Yığını düzenle",
+      "smartRotate": "Akıllı Döndürme",
+      "moveWidgets": "Araç takımlarını taşı",
+      "moveUp": "{{name}} yukarı",
+      "moveDown": "{{name}} aşağı",
+      "add": "{{name}} ekle",
+      "page": "{{name}}, {{index}}/{{count}}",
       "remove": "{{name}} kaldır"
     },
     "bondLevel": "bağ seviyesi {{level}}",

@@ -12,22 +12,8 @@ import { ink as inkTokens, inkRadius, inkType, inkWidget } from '@/theme/ink';
 import type { Ionicons as IoniconsSet } from '@expo/vector-icons';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
+import type { WidgetAttention } from '@/lib/widget-stacks';
 import type { Character, WidgetKind } from '@/types';
-
-/** Every widget, in the gallery's order. */
-export const WIDGET_KINDS: WidgetKind[] = [
-  'calls',
-  'diary',
-  'date',
-  'sleep',
-  'gifts',
-  'store',
-  'photos',
-  'radio',
-  'board',
-  'contacts',
-  'bond',
-];
 
 /** The Today tile a widget stands in for; Bond has none. */
 export const WIDGET_MODULE: Record<WidgetKind, ModuleKey | null> = {
@@ -107,6 +93,8 @@ export interface WidgetModel {
   buttons?: WidgetButton[];
   /** The one main thing as a dark pill along the foot (Gifts: Spin). */
   pill?: { label: string; onPress: () => void };
+  /** How much it wants to be seen in its stack: `now` turns a smart stack to it, `dot` marks its page dot. */
+  attention?: WidgetAttention;
 }
 
 /** One round widget button: a glyph, what it says to VoiceOver, what it does. */
