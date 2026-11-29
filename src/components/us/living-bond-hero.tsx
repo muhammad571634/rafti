@@ -19,7 +19,7 @@ import { HEROES } from '@/assets/heroes/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
 import { FACE_AT, portraitPosition, sceneFocus } from '@/components/chat/chat-ground';
 import { InkEm, InkText, PhotoGlassPill } from '@/components/ink';
-import { CharacterAvatar, characterImage, PressableScale, SFIcon, ShellIcon } from '@/components/ui';
+import { CharacterAvatar, characterImage, portraitKey, PressableScale, SFIcon, ShellIcon } from '@/components/ui';
 import { phrase } from '@/i18n';
 import { localCharacter } from '@/i18n/content';
 import { shortName } from '@/lib/format';
@@ -122,7 +122,8 @@ export function LivingBondHero({
     };
   }, [still]);
 
-  const tall = PORTRAITS[character.id];
+  const key = portraitKey(character);
+  const tall = key ? PORTRAITS[key] : undefined;
   const wide = HEROES[character.id];
   const fallback = characterImage(character);
   const levelPill = `${t('home.hero.level', { level: relationship.level })} · ${phrase(relationship.levelTitle)}`;
@@ -151,7 +152,7 @@ export function LivingBondHero({
             <Image
               source={tall}
               contentFit="cover"
-              contentPosition={portraitPosition(character.id, ART_ASPECT, 0.5) ?? { left: '50%', top: '18%' }}
+              contentPosition={portraitPosition(key ?? character.id, ART_ASPECT, 0.5) ?? { left: '50%', top: '18%' }}
               style={styles.artImage}
               accessible={false}
             />

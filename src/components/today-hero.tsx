@@ -20,7 +20,7 @@ import { HEROES } from '@/assets/heroes/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
 import { FACE_AT, portraitOf, sceneFocus, stretchLeft } from '@/components/chat/chat-ground';
 import { InkText } from '@/components/ink';
-import { Anim, characterImage, PressableScale } from '@/components/ui';
+import { Anim, characterImage, portraitKey, PressableScale } from '@/components/ui';
 import { useDayKey } from '@/hooks/use-day-key';
 import { messageSpeech, plainText } from '@/lib/reply-engine';
 import { lastTalkedAt } from '@/lib/talk';
@@ -113,7 +113,9 @@ export function featuredFriend(
   for (const { talkedAt: _, waiting: _w, ...friend } of friends) {
     const scene = HEROES[friend.character.id];
     if (scene != null) return { ...friend, image: scene, framing: 'scene' };
-    const tall = PORTRAITS[friend.character.id];
+    // A story friend wears its template's painting (same 3:4 art as the cast), not its small avatar.
+    const key = portraitKey(friend.character);
+    const tall = key ? PORTRAITS[key] : undefined;
     if (tall != null) return { ...friend, image: tall, framing: 'tall' };
     const portrait = characterImage(friend.character);
     if (portrait != null) return { ...friend, image: portrait, framing: 'face' };

@@ -34,6 +34,18 @@ describe('story template pictures', () => {
     }
   });
 
+  it('is looked up through portraitKey on friend screens, so a story friend never falls back to its small avatar', () => {
+    // 0z393: Today's hero read PORTRAITS[character.id], missed the template painting and blew the
+    // 512 px avatar up to half the screen. Onboarding shows only the official cast.
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
+    const exempt = /avatar\.tsx$|onboarding/;
+    const offenders = [...walk(path.join(root, 'src/components')), ...walk(path.join(root, 'src/app'))]
+      .filter((file) => !exempt.test(file) && /PORTRAITS\[(friend\.)?character\.id\]/.test(fs.readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    assert.deepEqual(offenders, []);
+  });
+
   it('keeps every template face inside a full phone screen (the chat ground)', () => {
     const phone = 1080 / 2400;
     for (const id of painted) {

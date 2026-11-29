@@ -9,7 +9,7 @@ import { HEROES } from '@/assets/heroes/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
 import { portraitPosition } from '@/components/chat/chat-ground';
 import { InkText, PhotoGlassPill } from '@/components/ink';
-import { CharacterAvatar, characterImage, PressableScale } from '@/components/ui';
+import { CharacterAvatar, characterImage, portraitKey, PressableScale } from '@/components/ui';
 import { localCharacter } from '@/i18n/content';
 import { shortName } from '@/lib/format';
 import { colors, friendAccent, friendColor } from '@/theme';
@@ -43,7 +43,8 @@ export const CastGridCard = memo(function CastGridCard({
   const shown = localCharacter(character);
   const badge = shown.relation ?? shown.worldRole;
   const hero = HEROES[character.id];
-  const rawSource = hero ?? PORTRAITS[character.id] ?? characterImage(character);
+  const key = portraitKey(character);
+  const rawSource = hero ?? (key ? PORTRAITS[key] : undefined) ?? characterImage(character);
   const source = broken ? undefined : rawSource;
   const hue = friendColor(character.id);
   const accent = friendAccent(character.id);
@@ -62,7 +63,7 @@ export const CastGridCard = memo(function CastGridCard({
             source={typeof source === 'string' ? { uri: source } : source}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            contentPosition={hero ? undefined : (portraitPosition(character.id, width / height) ?? { left: '50%', top: '18%' })}
+            contentPosition={hero ? undefined : (portraitPosition(key ?? character.id, width / height) ?? { left: '50%', top: '18%' })}
             transition={150}
             onError={() => setBroken(true)}
           />

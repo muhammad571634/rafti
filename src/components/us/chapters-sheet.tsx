@@ -8,7 +8,7 @@ import { HEROES } from '@/assets/heroes/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
 import { FACE_AT, portraitPosition, sceneFocus } from '@/components/chat/chat-ground';
 import { InkText } from '@/components/ink';
-import { CharacterAvatar, characterImage, PressableScale, SFIcon, Sheet } from '@/components/ui';
+import { CharacterAvatar, characterImage, portraitKey, PressableScale, SFIcon, Sheet } from '@/components/ui';
 import { phrase } from '@/i18n';
 import { localCharacter } from '@/i18n/content';
 import { shortName } from '@/lib/format';
@@ -51,7 +51,8 @@ export function ChaptersSheet({
   const toNext = Math.max(0, relationship.nextLevelAt - relationship.intimacy);
   const beats = shown.arc?.beats ?? [];
 
-  const tall = PORTRAITS[character.id];
+  const key = portraitKey(character);
+  const tall = key ? PORTRAITS[key] : undefined;
   const wide = HEROES[character.id];
   const fallback = characterImage(character);
 
@@ -64,7 +65,7 @@ export function ChaptersSheet({
               <Image
                 source={tall}
                 contentFit="cover"
-                contentPosition={portraitPosition(character.id, BANNER_ASPECT, 0.5) ?? { left: '50%', top: '18%' }}
+                contentPosition={portraitPosition(key ?? character.id, BANNER_ASPECT, 0.5) ?? { left: '50%', top: '18%' }}
                 style={styles.artImage}
                 accessible={false}
               />
