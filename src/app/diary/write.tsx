@@ -11,9 +11,11 @@ import { DiaryMoodScrubber } from '@/components/diary/diary-mood-scrubber';
 import { CharacterAvatar, GlassButton, glassStyle, PressableScale, Screen, Sheet, Txt } from '@/components/ui';
 import { useFriendName } from '@/hooks/use-friend-name';
 import { DIARY_MOOD_HEX, DIARY_MOODS, diaryMoodIndex, diaryMoodNorm, diaryMoodRgba } from '@/lib/diary-mood';
+import { haptic } from '@/lib/haptics';
 import { dayKey, dayKeyFromToday, dateFromKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
 import { colors, radius, space, type } from '@/theme';
+import { ink } from '@/theme/ink';
 import type { DiaryMood } from '@/types';
 
 type Mark = 'bold' | 'underline' | 'strike' | 'italic';
@@ -75,8 +77,10 @@ export default function DiaryWriteScreen() {
   const moodHex = DIARY_MOOD_HEX[moodIdx];
   const moodSealBg = diaryMoodRgba(diaryMoodNorm(moodIdx), 0.16);
 
-  const toggleMark = (mark: Mark) =>
+  const toggleMark = (mark: Mark) => {
+    haptic.tap();
     setMarks((prev) => (prev.includes(mark) ? prev.filter((m) => m !== mark) : [...prev, mark]));
+  };
 
   const addImage = async () => {
     if (images.length >= MAX_IMAGES) return;
@@ -88,6 +92,7 @@ export default function DiaryWriteScreen() {
   const save = () => {
     // An empty page is not kept: Save just leaves, as before.
     if (!body.trim()) return router.back();
+    haptic.tap();
     addDiaryEntry({
       date,
       title: body.trim().split('\n')[0].slice(0, 60),
@@ -298,17 +303,20 @@ function ReaderOption({
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.option, selected && styles.optionOn, pressed && styles.pressed]}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
-      onPress={onPress}>
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}>
       {icon}
       <View style={[styles.optionBody, !last && styles.line]}>
         <Txt style={styles.optionText} lines={1}>
           {label}
         </Txt>
-        {selected ? <Ionicons name="checkmark" size={20} color={colors.brandText} /> : null}
+        {selected ? <Ionicons name="checkmark" size={20} color={ink.accent} /> : null}
       </View>
     </Pressable>
   );
@@ -342,8 +350,9 @@ const styles = StyleSheet.create({
     paddingTop: PAPER_PAD,
     paddingBottom: space.md,
     borderRadius: 22,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: ink.elevatedRim,
     backgroundColor: PAPER,
     overflow: 'hidden',
   },
@@ -383,13 +392,21 @@ const styles = StyleSheet.create({
   // One glass capsule of format buttons, centred under the paper (iOS Notes' format bar).
   tools: { flexDirection: 'row', alignSelf: 'center', gap: 2, height: 44, marginTop: space.md, paddingHorizontal: 4, borderRadius: 22 },
   tool: { width: 40, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  toolOn: { backgroundColor: colors.primarySoft },
+  toolOn: { backgroundColor: ink.tintFill, borderWidth: 1, borderColor: ink.tintRim },
   off: { opacity: 0.4 },
-  readers: { borderRadius: 14, backgroundColor: colors.surface, overflow: 'hidden' },
+  readers: {
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+    overflow: 'hidden',
+  },
   option: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
+  optionOn: { backgroundColor: ink.tintFill },
   optionBody: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingRight: space.lg },
   optionText: { flex: 1, fontSize: 17, letterSpacing: -0.4 },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.edge },
   pressed: { backgroundColor: colors.surfaceAlt },
   lock: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.textSecondary, alignItems: 'center', justifyContent: 'center' },
   note: { marginTop: space.sm, marginHorizontal: space.lg, fontSize: 13, color: colors.textSecondary },

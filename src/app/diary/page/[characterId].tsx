@@ -1,16 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NotchedChapterBar } from '@/components/ink';
 import { BackButton, Button, CharacterAvatar, EmptyState, Header, PressableScale, Screen, Txt } from '@/components/ui';
 import { useFriendName } from '@/hooks/use-friend-name';
+import { localDiaryPage } from '@/i18n/content';
+import { haptic } from '@/lib/haptics';
 import { dateFromKey, dayKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
-import { localDiaryPage } from '@/i18n/content';
-import { bottomRoom, colors, palette, radius, space, type } from '@/theme';
+import { bottomRoom, colors, friendAccent, palette, radius, space, type } from '@/theme';
+import { ink } from '@/theme/ink';
 
 /** One ruled line on the page; the handwriting sits on this pitch. */
 const LINE = type.hand.lineHeight ?? 32;
@@ -62,6 +66,7 @@ export default function CharacterDiaryPageScreen() {
   }
 
   const name = friendName(character, true);
+  const accent = friendAccent(character.id);
   const fmt = (key: string, opts: Intl.DateTimeFormatOptions) => dateFromKey(key).toLocaleDateString(i18n.language, opts);
   const dayBefore = (key: string) => {
     const d = dateFromKey(key);
@@ -70,6 +75,13 @@ export default function CharacterDiaryPageScreen() {
   };
   const prev = pages[index - 1];
   const next = pages[index + 1];
+  const railTotal = Math.min(pages.length, 10);
+  const railDone = pages.length <= 10 ? index + 1 : Math.max(1, Math.round(((index + 1) / pages.length) * 10));
+
+  const stepPage = (delta: number) => {
+    haptic.tap();
+    setIndex((i) => i + delta);
+  };
 
   const reply = () => {
     if (!conversation) return;
@@ -78,6 +90,15 @@ export default function CharacterDiaryPageScreen() {
 
   return (
     <Screen background={colors.bg}>
+      {/* Quiet Fir Lantern ambient wash behind the dark header and paper edges. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[accent.soft, 'transparent']}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.ambientGlow}
+      />
+
       {/* iOS bar (prototype `DiaryPage.dc.html`): back, whose diary over the day and mood. */}
       <View style={styles.head}>
         <BackButton />
@@ -97,7 +118,7 @@ export default function CharacterDiaryPageScreen() {
           icon="chevron-back"
           label={t('diary.olderPage')}
           disabled={!prev}
-          onPress={() => setIndex((i) => i - 1)}
+          onPress={() => stepPage(-1)}
         />
         <View style={styles.pagerMiddle}>
           <Txt variant="bodyStrong">
@@ -111,9 +132,19 @@ export default function CharacterDiaryPageScreen() {
           icon="chevron-forward"
           label={t('diary.newerPage')}
           disabled={!next}
-          onPress={() => setIndex((i) => i + 1)}
+          onPress={() => stepPage(1)}
         />
       </View>
+
+      {pages.length > 1 ? (
+        <NotchedChapterBar
+          total={railTotal}
+          completed={railDone}
+          activeColor={accent.strong}
+          highlightNext={false}
+          style={styles.rail}
+        />
+      ) : null}
 
       <View style={styles.paper}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.paperScroll}>
@@ -185,6 +216,14 @@ function PagerButton({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  ambientGlow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 180,
+    opacity: 0.22,
+  },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -202,24 +241,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: space.lg,
     paddingTop: space.xs,
-    paddingBottom: space.md,
+    paddingBottom: space.sm,
   },
   pagerMiddle: { alignItems: 'center' },
   pagerButton: {
     width: 40,
     height: 40,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: ink.elevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.elevatedRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  off: { opacity: 0.35 },
+  off: { opacity: 0.32 },
+  rail: {
+    marginHorizontal: space.lg,
+    marginBottom: space.md,
+  },
   paper: {
     flex: 1,
     marginHorizontal: space.lg,
     borderRadius: 22,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: ink.elevatedRim,
     backgroundColor: PAPER,
     overflow: 'hidden',
   },
@@ -240,8 +286,8 @@ const styles = StyleSheet.create({
     marginTop: space.md,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: ink.edge,
+    backgroundColor: ink.dock,
   },
 });

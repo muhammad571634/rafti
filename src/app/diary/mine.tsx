@@ -9,6 +9,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { NotchedChapterBar } from '@/components/ink';
 import {
   Anim,
   Button,
@@ -22,12 +23,13 @@ import {
   Txt,
 } from '@/components/ui';
 import { localDiaryEntry } from '@/i18n/content';
-import { diaryDate, relativeStamp } from '@/lib/format';
-import { dateFromKey } from '@/mock';
 import { confirmAction } from '@/lib/confirm';
+import { diaryDate, relativeStamp } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { dateFromKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
 import { bottomRoom, avatarGradients, colors, isDark, palette, radius, space } from '@/theme';
-import { inkPeachGlass } from '@/theme/ink';
+import { ink, inkPeachGlass } from '@/theme/ink';
 import type { CharacterGender, DiaryEntry } from '@/types';
 
 const MOOD_EMOJI: Record<DiaryEntry['mood'], string> = {
@@ -71,8 +73,12 @@ export default function MyDiaryScreen() {
   const cardWidth = Math.min(300, width * 0.78);
   const replyAuthor = open?.reply ? characters.find((c) => c.id === open.reply?.characterId) : undefined;
 
-  const step = (delta: number) =>
+  const step = (delta: number) => {
+    haptic.tap();
     setIndex((i) => (entries.length ? (i + delta + entries.length) % entries.length : 0));
+  };
+  const railTotal = Math.min(entries.length, 10);
+  const railDone = entries.length <= 10 ? index + 1 : Math.max(1, Math.round(((index + 1) / entries.length) * 10));
 
   // The three pages behind the current one, deepest first.
   const deck = entries.length
@@ -162,6 +168,15 @@ export default function MyDiaryScreen() {
           <Txt variant="caption" color={colors.textMuted} style={[styles.counter, { marginTop: Math.round(cardWidth * 0.1) + space.xl }]}>
             {t('diary.swipeHint', { index: index + 1, count: entries.length })}
           </Txt>
+          {entries.length > 1 ? (
+            <NotchedChapterBar
+              total={railTotal}
+              completed={railDone}
+              activeColor={ink.accent}
+              highlightNext={false}
+              style={[styles.rail, { width: Math.round(cardWidth * 0.56) }]}
+            />
+          ) : null}
         </View>
       )}
 
@@ -372,17 +387,22 @@ const styles = StyleSheet.create({
   stackWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   stack: { alignItems: 'center', justifyContent: 'center' },
   counter: { textAlign: 'center' },
+  rail: { marginTop: space.sm, alignSelf: 'center' },
   cardPos: { position: 'absolute' },
   card: {
     aspectRatio: 0.76,
     borderRadius: radius.xl,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: ink.edge,
     backgroundColor: colors.surface,
     padding: space.xl,
     overflow: 'hidden',
   },
-  cardFront: { backgroundColor: isDark ? colors.surfaceAlt : palette.cream100 },
+  cardFront: {
+    backgroundColor: isDark ? colors.surfaceAlt : palette.cream100,
+    borderColor: ink.elevatedRim,
+  },
   cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   ribbon: { width: 8, height: 22, borderRadius: radius.xs / 2, alignSelf: 'flex-start' },
   cardTitle: { marginTop: space.lg },
@@ -393,8 +413,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginTop: 'auto',
     paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: ink.edge,
   },
   footer: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xl },
   entryScroll: { maxHeight: 440 },
@@ -405,7 +425,10 @@ const styles = StyleSheet.create({
     marginTop: space.xl,
     padding: space.md,
     borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
+    borderCurve: 'continuous',
+    backgroundColor: ink.elevatedCard,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     gap: space.sm,
   },
   replyHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

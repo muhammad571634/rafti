@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { Image, type ImageContentPosition } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,14 +19,20 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AVATARS } from '@/assets/avatars/registry';
 import { BRAND } from '@/assets/brand/registry';
 import { HEROES } from '@/assets/heroes/registry';
+import { PORTRAITS } from '@/assets/portraits/registry';
+import { portraitPosition } from '@/components/chat/chat-ground';
 import { CalendarPopover, DiaryRulesSheet } from '@/components/diary';
-import { Button, GlassBar, GlassIcons, glassStyle, LargeTitle, PressableScale, Screen, Txt } from '@/components/ui';
+import { Button, GlassBar, GlassIcons, glassStyle, LargeTitle, portraitKey, PressableScale, Screen, Txt } from '@/components/ui';
 import { useFriendName } from '@/hooks/use-friend-name';
+import { haptic } from '@/lib/haptics';
 import { dateFromKey, dayKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
-import { bottomRoom, avatarGradients, colors, isDark, radius, shadows, space } from '@/theme';
+import { bottomRoom, avatarGradients, colors, friendAccent, isDark, radius, shadows, space } from '@/theme';
 import { ink } from '@/theme/ink';
 import type { Character, CharacterDiaryPage } from '@/types';
+
+/** Aspect ratio of the upper art panel inside a 1:1.46 diary cover (flex 3 of 4). */
+const COVER_ASPECT = 1 / (1.46 * 0.75);
 
 const GAP = space.md;
 /** Height of the date pill, for placing the calendar under it. */
@@ -142,7 +149,10 @@ export default function DiaryScreen() {
     [step],
   );
 
-  const scrollTo = (index: number) => listRef.current?.scrollToOffset({ offset: index * step, animated: true });
+  const scrollTo = (index: number) => {
+    haptic.tap();
+    listRef.current?.scrollToOffset({ offset: index * step, animated: true });
+  };
 
   const resetTo = (fn: () => void) => {
     fn();
@@ -209,7 +219,10 @@ export default function DiaryScreen() {
         style={[glassStyle, styles.datePill, calendarOpen && styles.datePillOpen]}
         scaleTo={0.96}
         accessibilityLabel={t('diary.calendar')}
-        onPress={() => setCalendarOpen(true)}>
+        onPress={() => {
+          haptic.tap();
+          setCalendarOpen(true);
+        }}>
         <Ionicons name="calendar-outline" size={16} color={colors.text} />
         <Txt variant="smallStrong">{shortDate(day)}</Txt>
         <Ionicons name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={13} color={colors.brandText} />
@@ -234,6 +247,7 @@ export default function DiaryScreen() {
               <CoverCard
                 card={item}
                 index={index}
+                isFront={index === active}
                 step={step}
                 width={cardW}
                 height={cardH}
@@ -283,12 +297,23 @@ export default function DiaryScreen() {
   );
 }
 
-function coverSource(card: Card): number | string | undefined {
-  if (card.kind === 'mine') return BRAND.diaryCover;
-  return HEROES[card.id] ?? card.character.avatarUri ?? AVATARS[card.id];
+function coverArt(card: Card): { source: number | string | undefined; position: ImageContentPosition } {
+  if (card.kind === 'mine') return { source: BRAND.diaryCover, position: 'center' };
+  if (HEROES[card.id] != null) return { source: HEROES[card.id], position: { left: '68%', top: '30%' } };
+  const key = portraitKey(card.character);
+  if (key && PORTRAITS[key] != null) {
+    return {
+      source: PORTRAITS[key],
+      position: portraitPosition(key, COVER_ASPECT, 0.5) ?? { left: '50%', top: '20%' },
+    };
+  }
+  return {
+    source: card.character.avatarUri ?? AVATARS[card.id],
+    position: { left: '50%', top: '24%' },
+  };
 }
 
-/** A round white button on the carousel's edge that brings the next cover forward. */
+/** A round dark-glass button on the carousel's edge that brings the next cover forward. */
 function Arrow({ side, label, onPress }: { side: 'left' | 'right'; label: string; onPress: () => void }) {
   return (
     <PressableScale
@@ -297,7 +322,7 @@ function Arrow({ side, label, onPress }: { side: 'left' | 'right'; label: string
       hitSlop={6}
       accessibilityLabel={label}
       onPress={onPress}>
-      <Ionicons name={side === 'left' ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.text} />
+      <Ionicons name={side === 'left' ? 'chevron-back' : 'chevron-forward'} size={18} color={ink.text} />
     </PressableScale>
   );
 }
@@ -305,6 +330,7 @@ function Arrow({ side, label, onPress }: { side: 'left' | 'right'; label: string
 function CoverCard({
   card,
   index,
+  isFront,
   step,
   width,
   height,
@@ -313,6 +339,7 @@ function CoverCard({
 }: {
   card: Card;
   index: number;
+  isFront: boolean;
   step: number;
   width: number;
   height: number;
@@ -335,7 +362,8 @@ function CoverCard({
   });
 
   const locked = card.kind === 'character' && !card.last;
-  const source = coverSource(card);
+  const { source, position } = coverArt(card);
+  const accentSoft = card.kind === 'character' ? friendAccent(card.id).soft : undefined;
   const name = card.kind === 'mine' ? t('diary.myDiary') : t('diary.theirDiary', { name: friendName(card.character, true) });
   const meta =
     card.kind === 'mine'
@@ -348,14 +376,20 @@ function CoverCard({
     <Animated.View style={[{ width, height }, focus]}>
       {/* At night a warm amber glow behind the mascot's own diary (owner's brief, 2026-11-11). */}
       {isDark && card.kind === 'mine' ? <View pointerEvents="none" style={styles.mascotGlow} /> : null}
-      <PressableScale style={[styles.card, shadows.raised]} scaleTo={0.97} accessibilityLabel={name} onPress={onPress}>
+      <PressableScale
+        style={[styles.card, isFront && styles.cardFront, shadows.raised]}
+        scaleTo={0.97}
+        accessibilityLabel={name}
+        onPress={onPress}>
         <View style={styles.cover}>
           {source != null ? (
             <Image
               source={typeof source === 'string' ? { uri: source } : source}
               style={[StyleSheet.absoluteFill, locked && styles.lockedImage]}
               contentFit="cover"
-              contentPosition={card.kind === 'mine' ? 'center' : { left: '68%', top: '30%' }}
+              contentPosition={position}
+              cachePolicy="memory-disk"
+              allowDownscaling
             />
           ) : (
             <View
@@ -370,6 +404,15 @@ function CoverCard({
               ]}
             />
           )}
+
+          {/* Soft obsidian seam at the foot of the portrait so the book art blends into the label strip. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[ink.groundFade[0], ink.groundFade[1]]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.coverFade}
+          />
 
           {card.kind === 'character' && card.isNew ? (
             <View style={[styles.chip, styles.chipNew]}>
@@ -389,6 +432,15 @@ function CoverCard({
         </View>
 
         <View style={styles.label}>
+          {accentSoft ? (
+            <LinearGradient
+              pointerEvents="none"
+              colors={[accentSoft, 'transparent']}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={[StyleSheet.absoluteFill, styles.labelGlow]}
+            />
+          ) : null}
           <Txt variant="handTitle" color={colors.text} lines={1}>
             {name}
           </Txt>
@@ -428,10 +480,24 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     borderRadius: 26,
+    borderCurve: 'continuous',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: ink.edge,
     overflow: 'hidden',
   },
+  cardFront: {
+    borderColor: ink.elevatedRim,
+  },
   cover: { flex: 3, overflow: 'hidden', backgroundColor: ink.diaryCover },
+  coverFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 36,
+    opacity: 0.55,
+  },
   lockedImage: { opacity: 0.55 },
   chip: {
     position: 'absolute',
@@ -445,8 +511,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   chipNew: { backgroundColor: colors.primaryFill },
-  chipLocked: { backgroundColor: colors.surface },
-  label: { flex: 1, justifyContent: 'center', paddingHorizontal: space.lg, gap: space.xxs },
+  chipLocked: {
+    backgroundColor: ink.photoGlass,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.photoGlassRim,
+  },
+  label: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    gap: space.xxs,
+    overflow: 'hidden',
+  },
+  labelGlow: {
+    opacity: 0.22,
+  },
   metaText: { fontWeight: '600' },
   arrow: {
     position: 'absolute',
@@ -455,21 +534,23 @@ const styles = StyleSheet.create({
     width: ARROW,
     height: ARROW,
     borderRadius: ARROW / 2,
-    backgroundColor: colors.surface,
+    backgroundColor: ink.elevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.elevatedRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
   arrowLeft: { left: space.sm },
   arrowRight: { right: space.sm },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space.xs + 2, marginTop: space.xs },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
-  dotOn: { width: 20, backgroundColor: colors.text },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ink.hairlineFill },
+  dotOn: { width: 20, backgroundColor: ink.accent },
   line: { marginTop: space.md, paddingHorizontal: space.xxxl, minHeight: 42 },
   footer: {
     paddingHorizontal: space.lg,
     paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: ink.edge,
+    backgroundColor: ink.dock,
   },
 });
