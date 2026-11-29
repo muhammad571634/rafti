@@ -2339,7 +2339,11 @@
     "included": "{{plan}}: 含む",
     "notIncluded": "{{plan}}: 含まない",
     "renewNote": "プランは{{store}}の設定で解約するまで自動更新されます。",
-    "ofTotal": "/ {{total}}分"
+    "ofTotal": "/ {{total}}分",
+    "proHeadline": "音声通話、リアルな声、フォトブースをすべて。",
+    "bestValue": "一番お得",
+    "shellsNeverExpire": "シェルに有効期限なし",
+    "sameAi": "全プラン同じAIモデル"
   },
   "mind": {
     "title": "覚えていること",

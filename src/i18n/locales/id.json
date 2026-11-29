@@ -2339,7 +2339,11 @@
     "included": "{{plan}}: termasuk",
     "notIncluded": "{{plan}}: tidak termasuk",
     "renewNote": "Paket diperpanjang secara otomatis hingga kamu membatalkannya di pengaturan {{store}}.",
-    "ofTotal": "dari {{total}} mnt"
+    "ofTotal": "dari {{total}} mnt",
+    "proHeadline": "Panggilan suara, suara asli, dan Photo Booth.",
+    "bestValue": "Paling hemat",
+    "shellsNeverExpire": "Kerang tidak pernah hangus",
+    "sameAi": "AI yang sama di setiap paket"
   },
   "mind": {
     "title": "Mengingat dalam pikiran",

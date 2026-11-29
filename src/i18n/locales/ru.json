@@ -2498,7 +2498,11 @@
     "tryTrial_few": "Попробуй Pro бесплатно на {{count}} дня",
     "tryTrial_many": "Попробуй Pro бесплатно на {{count}} дней",
     "youHave_few": "У тебя {{count}} ракушки",
-    "youHave_many": "У тебя {{count}} ракушек"
+    "youHave_many": "У тебя {{count}} ракушек",
+    "proHeadline": "Звонки, живые голоса и фотобудка.",
+    "bestValue": "Выгоднее всего",
+    "shellsNeverExpire": "Ракушки не сгорают",
+    "sameAi": "Один и тот же ИИ на всех тарифах"
   },
   "mind": {
     "title": "В планах и мыслях",

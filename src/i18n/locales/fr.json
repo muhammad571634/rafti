@@ -2384,7 +2384,11 @@
     "included": "{{plan}} : inclus",
     "notIncluded": "{{plan}} : non inclus",
     "renewNote": "Renouvellement automatique jusqu'à résiliation dans les réglages de {{store}}.",
-    "ofTotal": "sur {{total}} min"
+    "ofTotal": "sur {{total}} min",
+    "proHeadline": "Appels vocaux, vraies voix et cabine photo.",
+    "bestValue": "Meilleure offre",
+    "shellsNeverExpire": "Les coquillages n’expirent jamais",
+    "sameAi": "La même IA sur chaque formule"
   },
   "mind": {
     "title": "Gardé en mémoire",

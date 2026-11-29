@@ -2339,7 +2339,11 @@
     "included": "{{plan}}: có sẵn",
     "notIncluded": "{{plan}}: không có sẵn",
     "renewNote": "Các gói tự động gia hạn cho đến khi bạn hủy trong cài đặt {{store}}.",
-    "ofTotal": "/ {{total}} phút"
+    "ofTotal": "/ {{total}} phút",
+    "proHeadline": "Gọi thoại, giọng nói thật và buồng chụp ảnh.",
+    "bestValue": "Tiết kiệm nhất",
+    "shellsNeverExpire": "Vỏ sò không bao giờ hết hạn",
+    "sameAi": "Cùng một AI ở mọi gói"
   },
   "mind": {
     "title": "Ghi nhớ trong tâm trí",

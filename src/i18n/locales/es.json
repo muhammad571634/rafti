@@ -2384,7 +2384,11 @@
     "included": "{{plan}}: incluido",
     "notIncluded": "{{plan}}: no incluido",
     "renewNote": "Los planes se renuevan automáticamente hasta que los canceles en los ajustes de {{store}}.",
-    "ofTotal": "de {{total}} min"
+    "ofTotal": "de {{total}} min",
+    "proHeadline": "Llamadas de voz, voces reales y cabina de fotos.",
+    "bestValue": "Mejor valor",
+    "shellsNeverExpire": "Las conchas nunca caducan",
+    "sameAi": "La misma IA en cada plan"
   },
   "mind": {
     "title": "Teniendo en mente",

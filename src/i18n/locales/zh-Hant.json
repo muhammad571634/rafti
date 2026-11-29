@@ -2339,7 +2339,11 @@
     "included": "{{plan}}：已全面包含",
     "notIncluded": "{{plan}}：暫不包含",
     "renewNote": "訂閱方案在{{store}}設定中手動取消前，將按既定週期自動續訂扣款。",
-    "ofTotal": "/ 共 {{total}} 分鐘"
+    "ofTotal": "/ 共 {{total}} 分鐘",
+    "proHeadline": "語音通話、真實聲線與拍貼機一次解鎖。",
+    "bestValue": "最划算",
+    "shellsNeverExpire": "貝殼永不過期",
+    "sameAi": "每個方案皆享同等 AI"
   },
   "mind": {
     "title": "默默牽掛於心",

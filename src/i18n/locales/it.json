@@ -2384,7 +2384,11 @@
     "included": "{{plan}}: incluso",
     "notIncluded": "{{plan}}: non incluso",
     "renewNote": "I piani si rinnovano automaticamente fino all'annullamento nelle impostazioni di {{store}}.",
-    "ofTotal": "di {{total}} min"
+    "ofTotal": "di {{total}} min",
+    "proHeadline": "Chiamate vocali, voci reali e cabina fotografica.",
+    "bestValue": "Più conveniente",
+    "shellsNeverExpire": "Le conchiglie non scadono mai",
+    "sameAi": "Stessa IA in ogni piano"
   },
   "mind": {
     "title": "Da ricordare",

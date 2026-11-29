@@ -2339,7 +2339,11 @@
     "included": "{{plan}}: 포함",
     "notIncluded": "{{plan}}: 미포함",
     "renewNote": "{{store}} 설정에서 해지할 때까지 플랜이 자동으로 갱신됩니다.",
-    "ofTotal": "/ 총 {{total}}분"
+    "ofTotal": "/ 총 {{total}}분",
+    "proHeadline": "음성 통화, 생생한 목소리, 포토부스까지.",
+    "bestValue": "최고 가성비",
+    "shellsNeverExpire": "조개는 만료되지 않아요",
+    "sameAi": "모든 플랜 동일한 AI"
   },
   "mind": {
     "title": "기억 노트",

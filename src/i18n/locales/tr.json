@@ -2384,7 +2384,11 @@
     "included": "{{plan}}: dahil",
     "notIncluded": "{{plan}}: dahil değil",
     "renewNote": "Planlar, {{store}} ayarlarından iptal edene kadar otomatik olarak yenilenir.",
-    "ofTotal": "/ {{total}} dk"
+    "ofTotal": "/ {{total}} dk",
+    "proHeadline": "Sesli aramalar, gerçek sesler ve Fotoğraf Kabini.",
+    "bestValue": "En avantajlı",
+    "shellsNeverExpire": "Kabuklar asla yanmaz",
+    "sameAi": "Her planda aynı yapay zeka"
   },
   "mind": {
     "title": "Akılda tutulanlar",

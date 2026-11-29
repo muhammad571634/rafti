@@ -2384,7 +2384,11 @@
     "included": "{{plan}}: enthalten",
     "notIncluded": "{{plan}}: nicht enthalten",
     "renewNote": "Verlängert sich automatisch bis zur Kündigung in den {{store}}-Einstellungen.",
-    "ofTotal": "von {{total}} Min."
+    "ofTotal": "von {{total}} Min.",
+    "proHeadline": "Sprachanrufe, echte Stimmen und Fotobox.",
+    "bestValue": "Bestes Angebot",
+    "shellsNeverExpire": "Muscheln verfallen nie",
+    "sameAi": "Dieselbe KI in jedem Tarif"
   },
   "mind": {
     "title": "Im Gedächtnis",

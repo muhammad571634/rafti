@@ -14,7 +14,7 @@ import { haptic } from '@/lib/haptics';
 import type { LegalDocKind } from '@/lib/legal-docs';
 import { useAppStore } from '@/store/use-app-store';
 import { colors, glyphOn, moduleFills, space, systemColors, systemGround } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkRadius } from '@/theme/ink';
 import type { PlanId } from '@/types';
 
 import { perMonth, savingVsMonthly, storeName } from './copy';
@@ -161,9 +161,18 @@ export function PlanPicker({
             </Txt>
             {trialOffer ? (
               <View style={styles.freePill}>
-                <Txt style={styles.freePillText}>{t('plans.freeDays', { count: TRIAL.days })}</Txt>
+                <Txt style={styles.freePillText} lines={1} maxFontSizeMultiplier={1.2}>
+                  {t('plans.freeDays', { count: TRIAL.days })}
+                </Txt>
               </View>
             ) : null}
+          </View>
+          <Txt style={styles.proHeadline}>{t('plans.proHeadline')}</Txt>
+          <View style={styles.proTrustPill}>
+            <Ionicons name="shield-checkmark" size={13} color={ink.text} />
+            <Txt style={styles.proTrustText} maxFontSizeMultiplier={1.3}>
+              {t('plans.shellsNeverExpire')}
+            </Txt>
           </View>
           {/* No figure tiles here: the table below says each number once (audit #18). */}
         </ProGradient>
@@ -204,24 +213,37 @@ export function PlanPicker({
                 : id === 'pro'
                   ? t('plans.proLine')
                   : t('plans.chatOnly');
-            const badge = id === TRIAL.plan && trialOffer ? t('plans.freeDays', { count: TRIAL.days }) : null;
+            const trialBadge = id === TRIAL.plan && trialOffer ? t('plans.freeDays', { count: TRIAL.days }) : null;
+            const bestBadge = id === 'proAnnual' ? t('plans.bestValue') : null;
             return (
               <PressableScale
                 key={id}
-                onPress={() => setSelected(id)}
+                onPress={() => {
+                  if (id !== selected) haptic.tap();
+                  setSelected(id);
+                }}
                 scaleTo={0.985}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 aria-checked={on}
                 accessibilityLabel={`${t(`plans.row.${id}`)}, ${PLANS[id].price} ${t(`plans.per.${id}`)}, ${sub}`}
-                style={styles.planRow}>
+                style={[styles.planRow, on && (id === 'basic' ? styles.planRowBasicOn : styles.planRowProOn)]}>
                 <Radio on={on} fill={id === 'basic' ? 'grey' : 'pro'} />
                 <View style={styles.planBody}>
                   <View style={styles.planName}>
                     <Txt style={styles.planNameText}>{t(`plans.row.${id}`)}</Txt>
-                    {badge ? (
+                    {trialBadge ? (
                       <View style={styles.badge}>
-                        <Txt style={styles.badgeText}>{badge}</Txt>
+                        <Txt style={styles.badgeText} lines={1} maxFontSizeMultiplier={1.2}>
+                          {trialBadge}
+                        </Txt>
+                      </View>
+                    ) : null}
+                    {bestBadge ? (
+                      <View style={styles.bestBadge}>
+                        <Txt style={styles.bestBadgeText} lines={1} maxFontSizeMultiplier={1.2}>
+                          {bestBadge}
+                        </Txt>
                       </View>
                     ) : null}
                   </View>
@@ -235,6 +257,21 @@ export function PlanPicker({
               </PressableScale>
             );
           })}
+        </View>
+
+        <View style={styles.trustRow}>
+          <View style={styles.trustItem}>
+            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
+              {t('plans.shellsNeverExpire')}
+            </Txt>
+          </View>
+          <View style={styles.trustItem}>
+            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
+              {t('plans.sameAi')}
+            </Txt>
+          </View>
         </View>
 
         <Txt style={styles.renew}>{t('plans.renewNote', { store: storeName(t) })}</Txt>
@@ -322,7 +359,22 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
   proTitle: { flex: 1, ...inkFace('title'), color: colors.white },
-  freePill: { height: 26, paddingHorizontal: 10, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: colors.white },
+  proHeadline: { marginTop: 10, ...inkFace('subStrong'), color: ink.photoLine },
+  proTrustPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: inkRadius.pill,
+    backgroundColor: ink.photoGlass,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.photoGlassRim,
+  },
+  proTrustText: { ...inkFace('caption'), color: ink.text },
+  freePill: { minHeight: 26, paddingHorizontal: 10, paddingVertical: 4, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: colors.white },
   freePillText: { ...inkFace('caption'), color: '#5B3FD9' },
   card: {
     marginHorizontal: GUTTER,
@@ -354,11 +406,36 @@ const styles = StyleSheet.create({
   cellText: { ...inkFace('bodyStrong'), fontVariant: ['tabular-nums'] },
   cellPro: { fontWeight: '800' },
   planRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: GUTTER },
+  planRowProOn: { backgroundColor: STORE.proColumn },
+  planRowBasicOn: { backgroundColor: ink.raised },
   planBody: { flex: 1, minWidth: 0, gap: 2, paddingVertical: 12 },
-  planName: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  planName: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   planNameText: { ...inkFace('bodyStrong'), color: systemGround.label },
-  badge: { height: 22, paddingHorizontal: 8, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: STORE.peachSoft },
+  badge: { minHeight: 22, paddingHorizontal: 8, paddingVertical: 3, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: STORE.peachSoft },
   badgeText: { ...inkFace('caption'), color: STORE.peachInk },
+  bestBadge: {
+    minHeight: 22,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: inkRadius.pill,
+    justifyContent: 'center',
+    backgroundColor: STORE.proColumn,
+  },
+  bestBadgeText: { ...inkFace('caption'), color: STORE.proInk },
+  trustRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 14,
+    marginTop: 14,
+    marginHorizontal: GUTTER,
+  },
+  trustItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  trustLabel: { ...inkFace('footnote'), color: systemGround.secondaryLabel },
   muted13: { ...inkFace('footnote'), color: systemGround.secondaryLabel },
   price: { alignItems: 'flex-end', gap: 1 },
   priceText: { ...inkFace('bodyStrong'), color: systemGround.label, fontVariant: ['tabular-nums'] },

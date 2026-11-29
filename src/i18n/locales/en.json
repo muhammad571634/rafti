@@ -2384,7 +2384,11 @@
     "included": "{{plan}}: included",
     "notIncluded": "{{plan}}: not included",
     "renewNote": "Plans renew automatically until you cancel in {{store}} settings.",
-    "ofTotal": "of {{total}} min"
+    "ofTotal": "of {{total}} min",
+    "proHeadline": "Voice calls, real voices, and Photo Booth.",
+    "bestValue": "Best value",
+    "shellsNeverExpire": "Shells never expire",
+    "sameAi": "Same AI on every plan"
   },
   "mind": {
     "title": "Keeping in mind",
