@@ -13,11 +13,12 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { CoinDropReward, type Point, wobbleAt } from '@/components/coin-drop';
+import { CheckInPillars, StepsProgressBar } from '@/components/gifts/check-in-pillars';
 import { InkNavBar, InkText } from '@/components/ink';
 import { ScratchGiftCard } from '@/components/scratch-gift-card';
 import {
@@ -42,7 +43,6 @@ import { inviteCodeFor, invitesThisWeek } from '@/lib/invite';
 import { shareText } from '@/lib/share';
 import {
   DAILY_CHECK_IN,
-  DAILY_CHECK_IN_TOP,
   dayKey,
   FREE_SPINS_PER_DAY,
   INVITE_REWARD,
@@ -51,7 +51,7 @@ import {
 } from '@/mock';
 import { pushesAllowed, pushPermission, requestPushPermission } from '@/notifications/sync';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, hitSlop, palette, radius, signature, space, systemColors } from '@/theme';
+import { colors, hitSlop, palette, radius, space, systemColors } from '@/theme';
 import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 type TileLook = { fill: string; ios: SFSymbol; icon: React.ComponentProps<typeof Ionicons>['name'] };
@@ -120,6 +120,7 @@ export default function GiftsScreen() {
   const wobble = useSharedValue(1);
   const scroll = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
+  const stepsCard = useRef<ViewInstance>(null);
   const wheelCard = useRef<ViewInstance>(null);
   const capsuleBox = useRef<ViewInstance>(null);
   const shellMark = useRef<ViewInstance>(null);
@@ -137,25 +138,28 @@ export default function GiftsScreen() {
     return { transform: [{ scaleX: 1 + 0.1 * w }, { scaleY: 1 - 0.08 * w }] };
   });
 
-  const prizeWon = (amount: number) => {
-    if (!CoinDropReward) return setReward(amount);
+  const launchCoinDrop = (sourceRef: React.RefObject<ViewInstance | null>, amount: number, fallbackToSheet: boolean) => {
+    if (!CoinDropReward) {
+      if (fallbackToSheet) setReward(amount);
+      return;
+    }
     setPending(amount);
     const wasScrolled = scrollY.current > 1;
     if (wasScrolled) scroll.current?.scrollTo({ y: 0, animated: true });
     if (pourTimer.current) clearTimeout(pourTimer.current);
     pourTimer.current = setTimeout(() => {
-      const wheelRef = wheelCard.current;
+      const originRef = sourceRef.current;
       const capRef = capsuleBox.current;
       const markRef = shellMark.current;
-      if (!wheelRef || !capRef || !markRef) {
+      if (!originRef || !capRef || !markRef) {
         setPending(0);
-        setReward(amount);
+        if (fallbackToSheet) setReward(amount);
         return;
       }
-      wheelRef.measureInWindow((wx, wy, ww, wh) => {
+      originRef.measureInWindow((wx, wy, ww, wh) => {
         if (ww <= 0 && wh <= 0) {
           setPending(0);
-          setReward(amount);
+          if (fallbackToSheet) setReward(amount);
           return;
         }
         capRef.measureInWindow((cx) => {
@@ -167,10 +171,13 @@ export default function GiftsScreen() {
     }, wasScrolled ? 380 : 0);
   };
 
+  const prizeWon = (amount: number) => launchCoinDrop(wheelCard, amount, true);
+
   const code = inviteCodeFor(user);
   const invited = Math.min(INVITES_PER_WEEK, invitesThisWeek(user.inviteCredits));
 
   const copyCode = async () => {
+    haptic.tap();
     await Clipboard.setStringAsync(code);
     setCopied(true);
     if (copyTimer.current) clearTimeout(copyTimer.current);
@@ -210,15 +217,17 @@ export default function GiftsScreen() {
       }
     }
   };
-  const claimStep = (key: FirstStepKey) => {
+  const claimStep = (key: FirstStepKey, amount: number) => {
     if (!claimFirstStep(key)) return;
     haptic.success();
     track('first_step', { kind: key });
+    launchCoinDrop(stepsCard, amount, false);
   };
   const stepLine = (key: FirstStepKey, amount: number) => {
     const far = key === 'friends' ? `${steps.progress.friends}/${FRIENDS_TO_MEET} · ` : key === 'deep' ? `${steps.progress.deep}/${DEEP_CHAT_LINES} · ` : '';
     return steps.states[key] === 'claimed' ? undefined : `${far}+${amount}`;
   };
+  const claimedSteps = FIRST_STEPS.filter((s) => steps.states[s.key] === 'claimed').length;
 
   const today = todayKey();
   const checkedInToday = daily.lastLoginDay === today;
@@ -271,7 +280,7 @@ export default function GiftsScreen() {
           {t('gifts.title')}
         </InkText>
 
-        {/* Calm stained-glass Daily Check-In Hero */}
+        {/* Calm stained-glass Daily Check-In Hero (Apple HIG spring-rising pillars, zero gold) */}
         <View style={styles.checkIn}>
           <LinearGradient
             colors={['rgba(255,55,95,0.22)', 'rgba(150,20,55,0.10)']}
@@ -287,49 +296,29 @@ export default function GiftsScreen() {
               {t('gifts.dayOf', { day: Math.max(1, daily.checkInDay), total: DAILY_CHECK_IN.length })}
             </Txt>
           </View>
-          <View style={styles.days}>
-            {DAILY_CHECK_IN.map((amount, index) => {
-              const day = index + 1;
-              const claimed = day <= daily.checkInDay;
-              const isToday = checkedInToday && day === daily.checkInDay;
-              const next = day === daily.checkInDay + 1;
-              const last = index === DAILY_CHECK_IN.length - 1;
-              const shown = last
-                ? isToday
-                  ? `+${daily.checkInAmount ?? amount}`
-                  : claimed
-                    ? `+${amount}`
-                    : t('common.atLeast', { count: amount })
-                : `+${amount}`;
-              const worth = last && !claimed ? t('common.range', { min: amount, max: DAILY_CHECK_IN_TOP }) : shown;
-
-              return (
-                <View
-                  key={day}
-                  style={styles.day}
-                  accessible
-                  accessibilityLabel={`${isToday ? t('common.today') : t('gifts.day', { count: day })}, ${worth}`}>
-                  <View style={[styles.dayDot, claimed ? styles.dayClaimed : next && styles.dayNext]}>
-                    {claimed ? (
-                      <Ionicons name="checkmark" size={16} color={colors.white} />
-                    ) : (
-                      <Txt style={styles.dayNumber}>{day}</Txt>
-                    )}
-                  </View>
-                  <Txt style={[styles.dayAmount, claimed && styles.dayAmountOn, last && styles.dayAmountTop]}>
-                    {shown}
-                  </Txt>
-                </View>
-              );
-            })}
-          </View>
+          <CheckInPillars
+            checkInDay={daily.checkInDay}
+            checkedInToday={checkedInToday}
+            checkInAmount={daily.checkInAmount}
+          />
         </View>
 
-        {/* First steps (0z294) */}
+        {/* First steps (0z294 + Apple HIG spring progress strip & coin-drop feedback) */}
         {steps.open ? (
           <>
-            <Txt style={styles.sectionLabel}>{t('gifts.firstSteps.title')}</Txt>
-            <View style={styles.inkCard}>
+            <View style={styles.labelRow}>
+              <Txt style={styles.sectionLabel}>{t('gifts.firstSteps.title')}</Txt>
+              <Txt style={styles.stepsCount}>{`${claimedSteps} / ${FIRST_STEPS.length}`}</Txt>
+            </View>
+            <StepsProgressBar done={claimedSteps} total={FIRST_STEPS.length} />
+            <View ref={stepsCard} collapsable={false} style={styles.inkCard}>
+              <LinearGradient
+                pointerEvents="none"
+                colors={[ink.tintFill, 'transparent']}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 0.55 }}
+                style={[StyleSheet.absoluteFill, styles.cardSheen]}
+              />
               {FIRST_STEPS.map((step, i) => {
                 const state = steps.states[step.key];
                 return (
@@ -340,11 +329,15 @@ export default function GiftsScreen() {
                     subtitle={stepLine(step.key, step.reward)}
                     action={
                       state === 'claimed' ? (
-                        <View accessible accessibilityLabel={t('gifts.firstSteps.done')} style={styles.stepDone}>
+                        <Animated.View
+                          entering={ZoomIn.springify().damping(16)}
+                          accessible
+                          accessibilityLabel={t('gifts.firstSteps.done')}
+                          style={styles.stepDone}>
                           <Ionicons name="checkmark-circle" size={24} color={systemColors.green} />
-                        </View>
+                        </Animated.View>
                       ) : state === 'ready' ? (
-                        <StepPill kind="peach" label={t('gifts.firstSteps.claim')} onPress={() => claimStep(step.key)} />
+                        <StepPill kind="peach" label={t('gifts.firstSteps.claim')} onPress={() => claimStep(step.key, step.reward)} />
                       ) : (
                         <StepPill kind="glass" label={t('gifts.firstSteps.go')} onPress={() => void goToStep(step.key)} />
                       )
@@ -363,7 +356,7 @@ export default function GiftsScreen() {
             <Txt style={styles.statusText}>{spinStatus}</Txt>
           </View>
         </View>
-        <View ref={wheelCard} collapsable={false} style={styles.inkCard}>
+        <View ref={wheelCard} collapsable={false} style={[styles.inkCard, styles.scratchShell]}>
           <ScratchGiftCard
             disabled={!canSpin}
             todayReward={todaySpinReward}
@@ -387,6 +380,13 @@ export default function GiftsScreen() {
           </PressableScale>
         </View>
         <View style={styles.inkCard}>
+          <LinearGradient
+            pointerEvents="none"
+            colors={[ink.tintFill, 'transparent']}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 0.6 }}
+            style={[StyleSheet.absoluteFill, styles.cardSheen]}
+          />
           <WayRow
             tile={WAY_TILES.invite}
             title={t('gifts.inviteTitle')}
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
     borderRadius: inkRadius.pill,
     backgroundColor: 'rgba(22,22,30,0.86)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_RIM,
+    borderColor: ink.elevatedRim,
   },
   capsuleInner: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 11, paddingRight: 13 },
   capsuleText: { ...inkFace('footnoteStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
@@ -589,31 +589,19 @@ const styles = StyleSheet.create({
   },
   checkInHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: 2 },
   checkInDay: { ...inkFace('caption'), color: 'rgba(255,255,255,0.72)', fontVariant: ['tabular-nums'] },
-  days: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
-  day: { alignItems: 'center', gap: 6, flex: 1 },
-  dayDot: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // A day done is filled in Gifts' own pink, today ringed in it (HIG: colour for status, the feature's one colour; peach washes read brown here).
-  dayClaimed: { backgroundColor: signature.gifts.strong, borderColor: signature.gifts.strong },
-  dayNext: { backgroundColor: ink.tintFill, borderWidth: 1.5, borderColor: signature.gifts.strong },
-  dayNumber: { ...inkFace('caption'), color: ink.text },
-  dayAmount: { ...inkFace('caption'), fontSize: 11, fontWeight: '500', color: 'rgba(255,255,255,0.58)', fontVariant: ['tabular-nums'] },
-  dayAmountOn: { color: ink.text, fontWeight: '700' },
-  dayAmountTop: { color: signature.gifts.text, fontWeight: '700' },
   sectionLabel: {
     marginTop: 20,
     marginBottom: 8,
     marginHorizontal: inkGutter + 6,
     ...inkFace('footnoteStrong'),
     color: ink.text2,
+  },
+  stepsCount: {
+    marginBottom: 8,
+    marginRight: inkGutter + 6,
+    ...inkFace('caption'),
+    color: ink.text3,
+    fontVariant: ['tabular-nums'],
   },
   labelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   inkCard: {
@@ -625,6 +613,8 @@ const styles = StyleSheet.create({
     borderColor: ink.edge,
     overflow: 'hidden',
   },
+  cardSheen: { opacity: 0.22 },
+  scratchShell: { borderColor: ink.elevatedRim },
   statusPill: {
     height: 24,
     marginBottom: 8,
