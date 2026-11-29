@@ -30,6 +30,7 @@ import { localized } from '@/i18n/content';
 import { dropSelfie } from '@/lib/booth-selfies';
 import { shortName } from '@/lib/format';
 import { frameLook } from '@/lib/frames';
+import { haptic } from '@/lib/haptics';
 import { WORLDS, type World } from '@/mock/worlds';
 import { useAppStore } from '@/store/use-app-store';
 import { bottomRoom, colors, friendAccent, paperRoom, space } from '@/theme';
@@ -134,6 +135,7 @@ export default function PhotoBoothScreen() {
   const pickFrame = (f: FrameChoice) => {
     if (f.locked && f.world) return setLockedWorld(f.world);
     if (f.mine && f.id === chosen.id) return router.push({ pathname: '/frame/edit', params: { id: f.id } });
+    if (f.id !== chosen.id) haptic.selection();
     setFrameId(f.id);
     setFreshId(undefined);
   };
@@ -143,14 +145,17 @@ export default function PhotoBoothScreen() {
   const cardInner = width - inkGutter * 2 - CARD_PAD * 2;
   const previewHeight = Math.round(cardInner * 0.84);
   const stage = { width: cardInner - space.xl * 2, height: previewHeight - space.xl * 2 };
-  const thumbWidth = (cardInner - space.sm * 3) / 4;
-  const thumbHeight = thumbWidth * 1.25;
+  const wallGap = 4;
+  const thumbWidth = Math.floor((width - inkGutter * 2 - wallGap * 3) / 4);
+  const thumbHeight = Math.round(thumbWidth * 1.25);
 
   const pickPartner = (id: string) => {
+    if (id !== partnerId) haptic.selection();
     setPartnerId(id);
     setFreshId(undefined);
   };
   const pickStyle = (key: BoothStyle) => {
+    if (key !== style) haptic.selection();
     setStyle(key);
     setFreshId(undefined);
   };
@@ -219,16 +224,30 @@ export default function PhotoBoothScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: DOCK_SPACE + insets.bottom + (quota ? METER_SPACE : 0) }}>
-        <InkText variant="display" accessibilityRole="header" style={styles.title}>
-          {t('photoBooth.title')}
-        </InkText>
+        <View style={styles.headBlock}>
+          <Txt style={styles.eyebrow} lines={1}>
+            {partner
+              ? `${t(`photoBooth.styleNames.${fresh?.style ?? style}`)} · ${friendName(partner, true)}`
+              : t(`photoBooth.styleNames.${style}`)}
+          </Txt>
+          <InkText variant="display" accessibilityRole="header">
+            {t('photoBooth.title')}
+          </InkText>
+        </View>
 
         {/* Tactile Print Stage Card — warm paper prints pop cleanly against deep obsidian */}
         <View style={[styles.card, styles.previewCard]}>
+          <LinearGradient
+            pointerEvents="none"
+            colors={[ink.tintFill, 'transparent']}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 0.55 }}
+            style={[StyleSheet.absoluteFill, styles.previewSheen]}
+          />
           <View style={[styles.preview, { height: previewHeight }]}>
             <LinearGradient
               pointerEvents="none"
-              colors={[`${partnerAccent}22`, `${partnerAccent}00`]}
+              colors={[`${partnerAccent}28`, `${partnerAccent}00`]}
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
               style={StyleSheet.absoluteFill}
@@ -260,12 +279,12 @@ export default function PhotoBoothScreen() {
           </View>
           {partner ? (
             <View style={styles.caption}>
-              <InkText variant="subStrong" color={ink.text} lines={1} style={styles.grow}>
+              <InkText variant="cardSmall" color={ink.text} lines={1} style={styles.grow}>
                 {t('photoBooth.together', { name: friendName(partner, true) })}
               </InkText>
-              <InkText variant="footnote" color={ink.text2}>
+              <Txt style={styles.captionStyle}>
                 {t(`photoBooth.styleNames.${fresh?.style ?? style}`)}
-              </InkText>
+              </Txt>
             </View>
           ) : null}
         </View>
@@ -371,22 +390,28 @@ export default function PhotoBoothScreen() {
 
         {photos.length > 0 ? (
           <>
-            <Txt style={styles.sectionLabel}>{t('photoBooth.yourPhotos')}</Txt>
-            <View style={[styles.card, styles.gallery]}>
+            <View style={styles.labelRow}>
+              <Txt style={styles.sectionLabel}>{t('photoBooth.yourPhotos')}</Txt>
+              <Txt style={styles.wallCount}>{photos.length}</Txt>
+            </View>
+            <View style={styles.gallery}>
               {photos.map((photo) => {
                 const who = characters.find((c) => c.id === photo.characterId);
                 if (!who) return null;
                 return (
                   <PressableScale
                     key={photo.id}
-                    scaleTo={0.95}
+                    scaleTo={0.96}
                     accessibilityLabel={t('photoBooth.openPhoto', { name: friendName(who, true), date: planDate(Date.parse(photo.createdAt)) })}
-                    onPress={() => router.push({ pathname: '/photo/[id]', params: { id: photo.id } })}
+                    onPress={() => {
+                      haptic.tap();
+                      router.push({ pathname: '/photo/[id]', params: { id: photo.id } });
+                    }}
                     style={[styles.thumb, { width: thumbWidth, height: thumbHeight }]}>
                     <BoothPicture
                       photo={photo}
                       character={who}
-                      width={fitWidth(photo.style, { width: thumbWidth - space.md, height: thumbHeight - space.md })}
+                      width={fitWidth(photo.style, { width: thumbWidth - space.sm, height: thumbHeight - space.sm })}
                     />
                   </PressableScale>
                 );
@@ -491,7 +516,16 @@ export default function PhotoBoothScreen() {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
-  title: { marginTop: 2, marginHorizontal: inkGutter },
+  headBlock: { marginTop: 2, marginHorizontal: inkGutter, gap: 2 },
+  eyebrow: {
+    ...inkFace('caption'),
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '600',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: ink.accent,
+  },
   quotaPill: {
     height: 36,
     paddingHorizontal: 12,
@@ -518,28 +552,50 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: ink.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ink.edge,
+    borderColor: ink.elevatedRim,
+    overflow: 'hidden',
   },
   previewCard: { marginTop: 14, padding: CARD_PAD, gap: 11 },
+  previewSheen: { opacity: 0.28 },
   preview: {
     borderRadius: 18,
     borderCurve: 'continuous',
     backgroundColor: ink.ground,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: ink.edge,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   tilt: { transform: [{ rotate: '-2.5deg' }] },
   send: { position: 'absolute', top: space.sm, left: space.sm },
-  caption: { flexDirection: 'row', alignItems: 'baseline', gap: space.md, paddingHorizontal: 4 },
+  caption: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space.md,
+    paddingHorizontal: 4,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: ink.edge,
+  },
+  captionStyle: {
+    ...inkFace('footnote'),
+    fontStyle: 'italic',
+    color: ink.text2,
+  },
   sectionLabel: {
     marginTop: 18,
     marginBottom: 8,
     marginHorizontal: inkGutter + 4,
     ...inkFace('footnoteStrong'),
     color: ink.text2,
+  },
+  wallCount: {
+    marginBottom: 8,
+    ...inkFace('footnote'),
+    fontStyle: 'italic',
+    color: ink.text3,
+    fontVariant: ['tabular-nums'],
   },
   partners: { gap: 14, paddingHorizontal: inkGutter },
   partner: { width: 58, alignItems: 'center', gap: 6 },
@@ -590,14 +646,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footnote: { marginTop: 8, marginHorizontal: inkGutter + 4 },
-  gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: CARD_PAD },
+  gallery: {
+    marginHorizontal: inkGutter,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
   thumb: {
-    borderRadius: 12,
-    backgroundColor: ink.ground,
+    borderRadius: 6,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: ink.edge,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   dock: {
     position: 'absolute',
