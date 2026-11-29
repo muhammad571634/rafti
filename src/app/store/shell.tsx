@@ -9,6 +9,7 @@ import type { SFSymbol } from 'sf-symbols-typescript';
 import { InkSegmented } from '@/components/ink';
 import { featureStyles, HeroCard, RoundButton } from '@/components/feature/feature-kit';
 import { PlanPicker } from '@/components/plans/plan-picker';
+import { LegalSheet, openLegalDocument } from '@/components/privacy/legal-sheet';
 import {
   BUY_BAR_SPACE,
   GroupLabel,
@@ -34,10 +35,11 @@ import {
 import { TRIAL } from '@/economy/plans';
 import { count } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import type { LegalDocKind } from '@/lib/legal-docs';
 import { shellCosts, shellPacks, STARTER_PACK } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
 import { colors, glyphOn, moduleFills, signature, space, systemColors, systemGround } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkRadius } from '@/theme/ink';
 import type { PlanId, ShellPack } from '@/types';
 import { freeMessagesPerDay } from '@/economy/free-messages';
 
@@ -128,7 +130,12 @@ export default function StoreScreen() {
           onBought={({ plan, trial }) => setSuccess({ kind: 'plan', plan, trial })}
         />
       ) : (
-        <ShellsTab header={header} onBought={(amount) => setSuccess({ kind: 'pack', amount })} onRestore={restore} />
+        <ShellsTab
+          header={header}
+          onBought={(amount) => setSuccess({ kind: 'pack', amount })}
+          onRestore={restore}
+          onOpenPlans={() => setTab('plans')}
+        />
       )}
 
       <Sheet visible={!!success} onClose={() => setSuccess(null)} center>
@@ -182,10 +189,12 @@ function ShellsTab({
   header,
   onBought,
   onRestore,
+  onOpenPlans,
 }: {
   header: React.ReactNode;
   onBought: (amount: number) => void;
   onRestore: () => void;
+  onOpenPlans: () => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -193,6 +202,7 @@ function ShellsTab({
 
   const wallet = useAppStore((s) => s.wallet);
   const addShells = useAppStore((s) => s.addShells);
+  const [legalDoc, setLegalDoc] = useState<LegalDocKind | null>(null);
 
   const offers = useMemo(() => buildOffers(shellPacks), []);
   // Before the first purchase a small starter pack leads, on its own (see STARTER_PACK).
@@ -237,9 +247,18 @@ function ShellsTab({
               {t('store.shellsUnit')}
             </Txt>
           </View>
-          <PressableScale scaleTo={0.94} accessibilityRole="button" onPress={() => router.push('/gifts')} style={styles.freePill}>
+          <PressableScale
+            scaleTo={0.94}
+            accessibilityRole="button"
+            onPress={() => {
+              haptic.tap();
+              router.push('/gifts');
+            }}
+            style={styles.freePill}>
             <Ionicons name="gift-outline" size={16} color={signature.shells.heroInk} />
-            <Txt style={styles.freeText}>{t('common.free')}</Txt>
+            <Txt style={styles.freeText} lines={1} maxFontSizeMultiplier={1.25}>
+              {t('common.free')}
+            </Txt>
           </PressableScale>
         </HeroCard>
 
@@ -252,9 +271,27 @@ function ShellsTab({
               starter={offer.pack.id === STARTER_PACK.id}
               selected={offer.pack.id === selected.pack.id}
               last={i === all.length - 1}
-              onSelect={() => setSelectedId(offer.pack.id)}
+              onSelect={() => {
+                if (offer.pack.id !== selected.pack.id) haptic.tap();
+                setSelectedId(offer.pack.id);
+              }}
             />
           ))}
+        </View>
+
+        <View style={styles.trustRow}>
+          <View style={styles.trustItem}>
+            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
+              {t('plans.shellsNeverExpire')}
+            </Txt>
+          </View>
+          <View style={styles.trustItem}>
+            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
+              {t('plans.sameAi')}
+            </Txt>
+          </View>
         </View>
 
         <GroupLabel>{t('store.costs')}</GroupLabel>
@@ -268,7 +305,7 @@ function ShellsTab({
                 {t(`store.${cost.key}`, { count: freeMessagesPerDay(wallet.subscription, Date.now()) })}
               </Txt>
               {cost.shells === null ? (
-                <ProPill />
+                <ProPill onPress={onOpenPlans} label={t('plans.name.pro')} />
               ) : (
                 <View style={styles.costShells} accessible accessibilityLabel={t('chat.shellCost', { count: cost.shells })}>
                   <Txt style={styles.costValue}>{cost.shells}</Txt>
@@ -279,9 +316,27 @@ function ShellsTab({
           ))}
         </View>
 
-        <PressableScale onPress={onRestore} scaleTo={0.96} hitSlop={8} accessibilityRole="link" style={styles.restore}>
-          <Txt style={styles.restoreText}>{t('store.restore')}</Txt>
-        </PressableScale>
+        <View style={styles.links}>
+          <PressableScale onPress={onRestore} scaleTo={0.96} hitSlop={8} accessibilityRole="link" style={styles.link}>
+            <Txt style={styles.restoreText}>{t('store.restore')}</Txt>
+          </PressableScale>
+          <PressableScale
+            onPress={() => openLegalDocument('terms', setLegalDoc)}
+            scaleTo={0.96}
+            hitSlop={8}
+            accessibilityRole="link"
+            style={styles.link}>
+            <Txt style={styles.restoreText}>{t('plans.terms')}</Txt>
+          </PressableScale>
+          <PressableScale
+            onPress={() => openLegalDocument('privacy', setLegalDoc)}
+            scaleTo={0.96}
+            hitSlop={8}
+            accessibilityRole="link"
+            style={styles.link}>
+            <Txt style={styles.restoreText}>{t('plans.privacy')}</Txt>
+          </PressableScale>
+        </View>
       </ScrollView>
 
       <StoreBuyBar
@@ -289,6 +344,7 @@ function ShellsTab({
         caption={t(Platform.OS === 'ios' ? 'store.paidApple' : 'store.paidGoogle')}
         onPress={() => buy(selected)}
       />
+      <LegalSheet kind={legalDoc} onClose={() => setLegalDoc(null)} />
     </>
   );
 }
@@ -338,9 +394,9 @@ function PackRow({
       // react-native-web reads the ARIA prop; native reads accessibilityState.
       aria-checked={selected}
       accessibilityLabel={`${t('store.shellCount', { amount: count(total) })}, ${pack.price}${tag ? `, ${tag.label}` : ''}`}
-      style={styles.packRow}>
+      style={[styles.packRow, selected && styles.packRowSelected]}>
       <Radio on={selected} />
-      <ShellStack count={stack} />
+      <ShellStack count={stack} selected={selected} />
       <View style={styles.packBody}>
         <View style={styles.packAmount}>
           <Txt style={styles.packTotal}>{count(total)}</Txt>
@@ -366,12 +422,12 @@ function PackRow({
 }
 
 /** The currency mark, stacked 1–3 deep. */
-function ShellStack({ count }: { count: number }) {
+function ShellStack({ count, selected }: { count: number; selected: boolean }) {
   const layout = STACKS[count] ?? STACKS[1];
   return (
     <View style={styles.stack} importantForAccessibility="no-hide-descendants">
       {layout.map((pos, i) => (
-        <ShellIcon key={i} size={28} backing={systemGround.card} style={[styles.stackShell, pos]} />
+        <ShellIcon key={i} size={28} backing={selected ? ink.elevatedCard : systemGround.card} style={[styles.stackShell, pos]} />
       ))}
     </View>
   );
@@ -412,7 +468,8 @@ const styles = StyleSheet.create({
   balanceValue: { ...inkFace('figureLarge'), color: signature.shells.heroInk },
   balanceUnit: { marginTop: -2, ...inkFace('subStrong'), color: signature.shells.heroInk },
   freePill: {
-    height: 36,
+    minHeight: 36,
+    paddingVertical: 7,
     paddingLeft: 12,
     paddingRight: 14,
     borderRadius: inkRadius.pill,
@@ -423,6 +480,21 @@ const styles = StyleSheet.create({
   },
   freeText: { ...inkFace('subStrong'), color: signature.shells.heroInk },
   packRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: space.lg },
+  packRowSelected: { backgroundColor: ink.tintFill },
+  trustRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 14,
+    marginTop: 14,
+    marginHorizontal: space.lg,
+  },
+  trustItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  trustLabel: { ...inkFace('footnote'), color: systemGround.secondaryLabel },
   stack: { width: 46, height: 40 },
   stackShell: { position: 'absolute' },
   packBody: { flex: 1, minWidth: 0, gap: 3, paddingVertical: 12 },
@@ -448,7 +520,8 @@ const styles = StyleSheet.create({
   costTitle: { flex: 1, ...inkFace('body'), color: systemGround.label },
   costShells: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   costValue: { ...inkFace('bodyStrong'), color: systemGround.label, fontVariant: ['tabular-nums'] },
-  restore: { alignSelf: 'center', marginTop: 10, paddingVertical: 12, paddingHorizontal: 10 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginTop: 10, marginHorizontal: space.xl },
+  link: { paddingVertical: 12, paddingHorizontal: 10 },
   restoreText: { ...inkFace('subStrong'), color: systemGround.label },
   success: { alignItems: 'center', gap: space.md },
   confetti: { position: 'absolute', top: -50 },

@@ -5,6 +5,7 @@ import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale, Txt } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
 import { bottomRoom, aurora, colors, gradients, isDark, space, storeColors, systemColors, systemGround, type Look } from '@/theme';
 import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
@@ -58,12 +59,29 @@ export function IconTile({ fill, size = 30, children }: { fill: string; size?: n
   return <View style={[styles.tile, { width: size, height: size, backgroundColor: fill }]}>{children}</View>;
 }
 
-/** The small violet "Pro" mark on things only Pro has. */
-export function ProPill() {
-  return (
+/** The small violet "Pro" mark on things only Pro has; tappable when `onPress` switches to Plans. */
+export function ProPill({ onPress, label }: { onPress?: () => void; label?: string }) {
+  const pill = (
     <View style={styles.proPill}>
-      <Txt style={styles.proPillText}>Pro</Txt>
+      <Txt style={styles.proPillText} lines={1} maxFontSizeMultiplier={1.2}>
+        Pro
+      </Txt>
+      {onPress ? <Ionicons name="chevron-forward" size={11} color={STORE.violetInk} /> : null}
     </View>
+  );
+  if (!onPress) return pill;
+  return (
+    <PressableScale
+      scaleTo={0.94}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? 'Pro'}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}>
+      {pill}
+    </PressableScale>
   );
 }
 
@@ -135,7 +153,17 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   tile: { borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  proPill: { height: 24, paddingHorizontal: 9, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: STORE.violetSoft },
+  proPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 26,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: inkRadius.pill,
+    justifyContent: 'center',
+    backgroundColor: STORE.violetSoft,
+  },
   proPillText: { ...inkFace('caption'), color: STORE.violetInk },
   bar: {
     position: 'absolute',
@@ -150,7 +178,9 @@ const styles = StyleSheet.create({
     borderTopColor: STORE.barLine,
   },
   cta: {
-    height: 52,
+    minHeight: 52,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderRadius: inkRadius.pill,
     overflow: 'hidden',
     flexDirection: 'row',
