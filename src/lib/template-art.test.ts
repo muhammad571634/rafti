@@ -17,7 +17,7 @@ const painted = [...portraitsSrc.matchAll(/^\s+(t_[a-z]+): require\('\.\/(t_[a-z
 
 describe('story template pictures', () => {
   it('belong to real templates, each with a scene, a square avatar and both files', () => {
-    assert.ok(painted.length >= 16);
+    assert.equal(painted.length, TEMPLATE_IDS.size, 'every story template has its painting');
     for (const id of painted) {
       assert.ok(TEMPLATE_IDS.has(id), `${id} is not a template`);
       assert.ok(fs.existsSync(path.join(root, 'assets/portraits', `${id}.jpg`)), `missing scene file for ${id}`);
