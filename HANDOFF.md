@@ -27,10 +27,10 @@
 
 ### 0z389. Story template pictures, batches 2-7: all 100 templates painted (owner: "84 tasini ham chizib art-new'ga joyladim, joylab qo'y", 2026-11-29, Claude 1, Opus 5.5). Pushed + preview OTA; A51 not attached
 - **Art**: the owner's 84 drawings (`art-new/<Name>[ yangi].jpg` + `<Name>[ yangi] avatar.jpg`, all 1792x2400) → `assets/portraits/t_<name>.jpg` (900x1200, q86) + `assets/avatars/t_<name>_avatar.jpg` (square from y=60 of the avatar drawing, 512, q86), same recipe as 0z387; +12.6 MB portraits, +3.7 MB avatars. Registered by template id; faces added to `TEMPLATE_FACES` (read off 10% grid contact sheets). All 84 avatars checked against their scenes on one sheet.
-- **Two gaps in the drawings**: Cole has no avatar drawing (his avatar is cut from the scene around his face); Jonah has no scene (his 3:4 close-up is the portrait too). Replace either when the owner draws it: drop the file in, rerun the crop.
+- **Two gaps in the drawings, closed the same day**: Cole had no avatar and Jonah no scene; the owner drew both anew (`art-new/cole|jonah yangi rasm.jpg` + `... yangi avatar rasm.jpg`), now in place with their faces re-measured (Cole's scene is new too).
 - **Test**: `src/lib/template-art.test.ts` now asks for a painting for every template (100/100).
 - **Checked**: tsc 0, `npm test` 1256/1256. **Not checked**: A51.
-- **Still to do**: A51 drive (Find story cards, chat ground, settings hero with the new pictures); Cole's own avatar and Jonah's own scene if the owner draws them; `storiesFor`'s "painted first" rule is now a no-op and can go.
+- **Still to do**: A51 drive (Find story cards, chat ground, settings hero with the new pictures); `storiesFor`'s "painted first" rule is now a no-op and can go.
 
 ### 0z388. Find's stories as picture cards: swipe row of 6 + 2-column grid (owner: "hikoya rasmlar katta formatda; yonga surish, All = 2x karta, pastga scroll; o'zing qaror ber", 2026-11-27, Claude 1, Opus 5.5). Code done, pushed + preview OTA; A51 not attached
 - **Card** `StoryPhotoCard` (`src/components/stories/stories-shelf.tsx`, replaces `StoryCard`): 3:4 scene (user's picture via `useStoryPicture`, else the painting, else the story's colours + initial), count badge and a glass book (details) on top, the name on the picture, the hook below in full (no line cap). Tap = say hi, as before.

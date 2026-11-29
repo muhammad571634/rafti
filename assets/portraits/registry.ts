@@ -39,7 +39,7 @@ export const PORTRAITS: Record<string, number> = {
   t_scarlett: require('./t_scarlett.jpg'),
   t_oliver: require('./t_oliver.jpg'),
   t_cassian: require('./t_cassian.jpg'),
-  // Batches 2-7 (2026-11-29). t_jonah has only a close-up, t_cole only a scene (its avatar is cut from it).
+  // Batches 2-7 (2026-11-29).
   t_aiko: require('./t_aiko.jpg'),
   t_alaric: require('./t_alaric.jpg'),
   t_anya: require('./t_anya.jpg'),
