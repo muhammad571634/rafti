@@ -1,7 +1,7 @@
 import { Image, type ImageContentPosition, type ImageSource } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HEROES } from '@/assets/heroes/registry';
 import { PORTRAITS } from '@/assets/portraits/registry';
@@ -117,9 +117,13 @@ export function usePictureListTop(onPicture: boolean, headerRoom: number) {
   return onPicture ? headerRoom : 0;
 }
 
-/** iOS has no fading edge on a list: a soft dark valley where the conversation ends instead. */
+/**
+ * A soft dark valley where the conversation ends under the header, on both platforms. Android's own
+ * fading edge did this once, but keyboard-controller clips an inverted list by the keyboard on the
+ * side that is the screen's bottom, so the fade moved onto the newest line ("Thinking…" read as
+ * frosted glass, owner 2026-11-29).
+ */
 export function PictureEdge({ top }: { top: number }) {
-  if (Platform.OS === 'android') return null;
   return (
     <LinearGradient
       pointerEvents="none"

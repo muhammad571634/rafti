@@ -14,7 +14,7 @@ import { AttachMenu, type AttachKey } from '@/components/chat/attach-menu';
 import { MoreSheet } from '@/components/more-sheet';
 import { CaptionText, ChatHeader, HEADER_ROOM, HeaderFade } from '@/components/chat/chat-header';
 import { LevelUpTakeover } from '@/components/level-up';
-import { ChatGroundProvider, PictureEdge, PictureGround, PICTURE_EDGE, PORTRAIT_BG, portraitOf, usePictureListTop } from '@/components/chat/chat-ground';
+import { ChatGroundProvider, PictureEdge, PictureGround, PORTRAIT_BG, portraitOf, usePictureListTop } from '@/components/chat/chat-ground';
 import { currentMood, temperamentFor } from '@/lib/reply-engine/mood';
 import { IntroCard } from '@/components/chat/intro-card';
 import type { BubbleAnchor } from '@/components/chat/message-bubble';
@@ -625,10 +625,9 @@ export default function ChatRoomScreen() {
               renderScrollComponent={renderChatScroll}
               // Inverted: the bottom padding is the room under the header at the top of the screen.
               contentContainerStyle={[styles.list, { paddingBottom: onPicture ? space.md : headerRoom + (alarmRinging || conversation.scene ? ALARM_ROOM : 0) }]}
-              // On a picture the list starts under the header (lower while the keyboard is down), and
-              // its older lines fade out there: inverted, so the list's end is the top (Android).
+              // On a picture the list starts under the header (lower while the keyboard is down);
+              // `PictureEdge` shades where its older lines go.
               style={onPicture ? { marginTop: pictureTop } : undefined}
-              fadingEdgeLength={onPicture ? { start: 0, end: PICTURE_EDGE } : undefined}
               showsVerticalScrollIndicator={false}
               renderItem={renderItem}
               // The header of an inverted list sits under the newest line.

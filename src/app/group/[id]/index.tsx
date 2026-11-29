@@ -20,7 +20,7 @@ import { DailyCallsSheet } from '@/components/chat/daily-calls-sheet';
 import { AttachMenu, type AttachKey } from '@/components/chat/attach-menu';
 import { MoreSheet } from '@/components/more-sheet';
 import { CaptionText, ChatHeader, HEADER_ROOM, HeaderFade } from '@/components/chat/chat-header';
-import { ChatGroundProvider, PictureEdge, PictureGround, PICTURE_EDGE, usePictureListTop } from '@/components/chat/chat-ground';
+import { ChatGroundProvider, PictureEdge, PictureGround, usePictureListTop } from '@/components/chat/chat-ground';
 import { DayChip } from '@/components/chat/day-chip';
 import type { BubbleAnchor } from '@/components/chat/message-bubble';
 import { MessageMenu, useBackToClose } from '@/components/chat/message-menu';
@@ -435,7 +435,6 @@ export default function GroupChatScreen() {
               // Inverted: the bottom padding is the room under the header at the top of the screen.
               contentContainerStyle={[styles.list, { paddingBottom: onPicture ? space.md : headerRoom }]}
               style={onPicture ? { marginTop: pictureTop } : undefined}
-              fadingEdgeLength={onPicture ? { start: 0, end: PICTURE_EDGE } : undefined}
               showsVerticalScrollIndicator={false}
               renderItem={renderItem}
               // The header of an inverted list sits under the newest line.
