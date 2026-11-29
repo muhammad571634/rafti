@@ -493,7 +493,8 @@
       "annoyed": "หงุดหงิดนิดๆ"
     },
     "aiShort": "AI",
-    "theyReacted": "รีแอคชัน: {{name}}"
+    "theyReacted": "รีแอคชัน: {{name}}",
+    "chapterUnlocked": "ปลดล็อกบทใหม่"
   },
   "paywall": {
     "title": "เปลือกหอยหมดแล้ว",

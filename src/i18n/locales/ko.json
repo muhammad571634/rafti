@@ -493,7 +493,8 @@
       "annoyed": "조금 언짢음"
     },
     "aiShort": "AI",
-    "theyReacted": "반응: {{name}}"
+    "theyReacted": "반응: {{name}}",
+    "chapterUnlocked": "새 챕터 열림"
   },
   "paywall": {
     "title": "조개가 부족합니다",

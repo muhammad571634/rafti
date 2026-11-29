@@ -493,7 +493,8 @@
       "annoyed": "Agak kesal"
     },
     "aiShort": "AI",
-    "theyReacted": "Reaksi: {{name}}"
+    "theyReacted": "Reaksi: {{name}}",
+    "chapterUnlocked": "Bab terbuka"
   },
   "paywall": {
     "title": "Kerang habis",

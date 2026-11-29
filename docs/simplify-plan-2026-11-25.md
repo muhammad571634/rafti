@@ -54,11 +54,11 @@ can go where swipe actions already do the same (keep it only if it does more tha
 Polished in 0z365-0z366. Next: the bell leaves (§1.3); the calendar card keeps "Your days" and the
 plan row; nothing else to cut.
 
-## 4. Find
+## 4. Find (**done 0z391**)
 
 "For you" repeats the lenses (Spotlight, Meet the cast, Groups, Pick a story, Who do you miss,
-Family, creations). Proposed: For you = Spotlight + 4 cast + one story strip; the rest only behind
-its lens. Fewer sections, same content one tap away.
+Family, creations). Done in `0z391`: For you = Spotlight + 4 cast + one story strip; Groups and
+Family live cleanly behind their own lenses one tap away.
 
 ## 5. Rules that stay
 

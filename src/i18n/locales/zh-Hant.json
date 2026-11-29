@@ -493,7 +493,8 @@
       "annoyed": "有點不爽"
     },
     "aiShort": "AI",
-    "theyReacted": "回應：{{name}}"
+    "theyReacted": "回應：{{name}}",
+    "chapterUnlocked": "新章節已解鎖"
   },
   "paywall": {
     "title": "貝殼不足",

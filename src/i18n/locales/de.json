@@ -506,7 +506,8 @@
       "annoyed": "Etwas genervt"
     },
     "aiShort": "KI",
-    "theyReacted": "Reaktion: {{name}}"
+    "theyReacted": "Reaktion: {{name}}",
+    "chapterUnlocked": "Kapitel freigeschaltet"
   },
   "paywall": {
     "title": "Keine Muscheln mehr",

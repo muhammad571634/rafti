@@ -536,7 +536,8 @@
       "annoyed": "Немного не в духе"
     },
     "aiShort": "ИИ",
-    "theyReacted": "Реакция: {{name}}"
+    "theyReacted": "Реакция: {{name}}",
+    "chapterUnlocked": "Новая глава"
   },
   "paywall": {
     "title": "Закончились ракушки",

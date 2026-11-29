@@ -506,7 +506,8 @@
       "annoyed": "De mau humor"
     },
     "aiShort": "IA",
-    "theyReacted": "Reação: {{name}}"
+    "theyReacted": "Reação: {{name}}",
+    "chapterUnlocked": "Capítulo desbloqueado"
   },
   "paywall": {
     "title": "Sem conchas",

@@ -110,6 +110,14 @@ describe('the arc in the prompt', () => {
     assert.doesNotMatch(arcLines(vesper.arc, 4).join('\n'), /in this reply/);
   });
 
+  it('firmly releases the mask when the final secret beat opens at level 6', () => {
+    const finale = arcLines(vesper.arc, 6, 6).join('\n');
+    assert.match(finale, /say it plainly in this reply/);
+    assert.match(finale, /usual mask/);
+    const mid = arcLines(vesper.arc, 4, 4).join('\n');
+    assert.doesNotMatch(mid, /usual mask/);
+  });
+
   it('never claims an earlier beat was said', () => {
     assert.match(arcLines(vesper.arc, 4).join('\n'), /never claim you said it unless the chat shows it/);
     assert.doesNotMatch(arcLines(vesper.arc, 4).join('\n'), /Already came up/);

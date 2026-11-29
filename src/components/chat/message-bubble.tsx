@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { cleanReact } from '@/ai/react';
+import { ChapterCard } from '@/components/chat/bubble/chapter-card';
 import { BoothPhotoMessage, ChatPhoto, DatePhotoMessage } from '@/components/chat/bubble/media';
 import {
   AgeCheckCard,
@@ -184,6 +185,7 @@ export const MessageBubble = memo(function MessageBubble({
   if (message.card === 'week' && message.week) return <WeekCard week={message.week} />;
   if (message.card === 'setup') return <SetupCard message={message} />;
   if (message.card === 'board') return <BoardNoteLine text={message.text ?? ''} />;
+  if (message.card === 'chapter') return <ChapterCard title={message.text ?? ''} level={message.chapterLevel} />;
   if (message.card === 'scene') return <SceneCard title={message.text ?? ''} setting={message.setting} />;
   if (message.card === 'sceneEnd') return <SystemLine text={t('scenes.ended', { title: message.text ?? '' })} />;
   // A continue is the user's turn without words: nothing to show, their lines follow.

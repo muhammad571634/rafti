@@ -493,7 +493,8 @@
       "annoyed": "ちょっとムッとしてる"
     },
     "aiShort": "AI",
-    "theyReacted": "リアクション: {{name}}"
+    "theyReacted": "リアクション: {{name}}",
+    "chapterUnlocked": "チャプター解放"
   },
   "paywall": {
     "title": "シェルが不足しています",

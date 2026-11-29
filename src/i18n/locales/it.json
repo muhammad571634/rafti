@@ -506,7 +506,8 @@
       "annoyed": "Di cattivo umore"
     },
     "aiShort": "IA",
-    "theyReacted": "Reazione: {{name}}"
+    "theyReacted": "Reazione: {{name}}",
+    "chapterUnlocked": "Capitolo sbloccato"
   },
   "paywall": {
     "title": "Conchiglie esaurite",

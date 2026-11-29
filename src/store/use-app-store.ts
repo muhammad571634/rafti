@@ -1720,7 +1720,8 @@ export const useAppStore = create<AppState>()(
         // Levels tick up quietly; the celebration is for reaching a new stage.
         const levelledUp = next.level > existing.level && tierForLevel(next.level).key !== tierForLevel(existing.level).key;
         // What they hold back opens with the bond (`src/lib/world-story.ts`): their next reply brings it up.
-        const arcOpened = beatsCrossed(get().characters.find((c) => c.id === characterId)?.arc, existing.level, next.level);
+        const character = get().characters.find((c) => c.id === characterId);
+        const arcOpened = beatsCrossed(character ? localCharacter(character).arc : undefined, existing.level, next.level);
 
         set((s) => ({
           relationships: {
@@ -1742,12 +1743,32 @@ export const useAppStore = create<AppState>()(
         if (levelledUp) {
           addMoment(set, characterId, 'levelUp', { level: next.level, title: next.levelTitle });
         }
-        for (const beat of arcOpened) addMoment(set, characterId, 'arc', { level: beat.atLevel, title: beat.title });
+        const conversation = get().conversations.find((c) => c.characterId === characterId);
+        for (const beat of arcOpened) {
+          addMoment(set, characterId, 'arc', { level: beat.atLevel, title: beat.title });
+          if (conversation) {
+            appendMessage(
+              set,
+              get,
+              conversation.id,
+              {
+                id: uid('m'),
+                conversationId: conversation.id,
+                author: 'them',
+                kind: 'system',
+                card: 'chapter',
+                text: beat.title,
+                chapterLevel: beat.atLevel,
+                createdAt: new Date().toISOString(),
+              },
+              { quiet: true },
+            );
+          }
+        }
 
         // A clip this level opens is not just unlocked: the friend sends it, as a voice message in
         // the chat, and Radio marks it New. The server does the same with the real audio file.
         const opened = clipsOpenedBy(localized('radioGifts', radioGifts), characterId, existing.level, next.level);
-        const conversation = get().conversations.find((c) => c.characterId === characterId);
         if (opened.length && conversation) {
           for (const gift of opened) {
             appendMessage(set, get, conversation.id, {

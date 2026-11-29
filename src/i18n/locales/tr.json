@@ -506,7 +506,8 @@
       "annoyed": "Biraz sinirli"
     },
     "aiShort": "YZ",
-    "theyReacted": "Tepki: {{name}}"
+    "theyReacted": "Tepki: {{name}}",
+    "chapterUnlocked": "Yeni bölüm açıldı"
   },
   "paywall": {
     "title": "Kabuklar bitti",

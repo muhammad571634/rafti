@@ -493,7 +493,8 @@
       "annoyed": "Hơi khó chịu"
     },
     "aiShort": "AI",
-    "theyReacted": "Cảm xúc: {{name}}"
+    "theyReacted": "Cảm xúc: {{name}}",
+    "chapterUnlocked": "Đã mở chương mới"
   },
   "paywall": {
     "title": "Hết vỏ sò",

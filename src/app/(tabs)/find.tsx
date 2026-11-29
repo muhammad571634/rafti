@@ -25,7 +25,7 @@ import { FamilySheet } from '@/components/find/family-sheet';
 import { MissCard, RoleSheet } from '@/components/find/miss-card';
 import { InkChip, InkText, PillButton } from '@/components/ink';
 import { useEarlyAccess } from '@/components/plans/early-access';
-import { GroupStoryGrid, GroupStorySheet, GroupStoryStrip, useStartGroupStory } from '@/components/stories/group-stories';
+import { GroupStoryGrid, GroupStorySheet, useStartGroupStory } from '@/components/stories/group-stories';
 import {
   StoryChips,
   StoryGrid,
@@ -650,17 +650,6 @@ export default function FindScreen() {
                 </>
               ) : null}
 
-              {matchingGroups.length > 0 ? (
-                <>
-                  <Section
-                    title={t('find.groupScenes')}
-                    actionLabel={`${t('find.categories.all')} ${matchingGroups.length} →`}
-                    onAction={() => switchLens('groups')}
-                  />
-                  <GroupStoryStrip gender={gender} onSelect={setOpenGroupStory} />
-                </>
-              ) : null}
-
               {pickStoriesTop.length > 0 ? (
                 <>
                   <Section
@@ -691,9 +680,6 @@ export default function FindScreen() {
                   </ScrollView>
                 </>
               ) : null}
-
-              <Section title={t('find.missTitle')} />
-              <MissCard seats={seats} onOpen={openFamily} onAdd={() => setRolesOpen(true)} />
             </>
           )}
         </ScrollView>

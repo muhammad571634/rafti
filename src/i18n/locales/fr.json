@@ -506,7 +506,8 @@
       "annoyed": "D'humeur grognon"
     },
     "aiShort": "IA",
-    "theyReacted": "Réaction : {{name}}"
+    "theyReacted": "Réaction : {{name}}",
+    "chapterUnlocked": "Chapitre débloqué"
   },
   "paywall": {
     "title": "Plus de coquillages",

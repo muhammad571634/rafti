@@ -506,7 +506,8 @@
       "annoyed": "A bit annoyed"
     },
     "aiShort": "AI",
-    "theyReacted": "Their reaction: {{name}}"
+    "theyReacted": "Their reaction: {{name}}",
+    "chapterUnlocked": "Chapter unlocked"
   },
   "paywall": {
     "title": "Out of shells",
