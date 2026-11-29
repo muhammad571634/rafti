@@ -4306,6 +4306,9 @@ export function scheduleReply(set: Setter, get: Getter, conversationId: string, 
       redoOff: off,
     };
     // The account's token lets the server log the reply's cost against this user (B1).
+    replyAbort.get(conversationId)?.abort();
+    const controller = new AbortController();
+    replyAbort.set(conversationId, controller);
     void (async () => {
       const { photos, ...looking } = await lookAtPhotos(messages, cue);
       // A game's or a steer's turn has its own cue; a plain answer hears how the text was said, or
@@ -4313,29 +4316,40 @@ export function scheduleReply(set: Setter, get: Getter, conversationId: string, 
       // beside the note that a photo could not be read.
       const heard = !cue && !steer && trigger === 'message' ? (toneCue(messages) ?? spokenCue(messages)) : undefined;
       const reply = await accessToken()
-        .then((token) => serverReply({ ...input, ...looking, cue: heard ? [...(looking.cue ?? []), ...heard] : looking.cue }, token, payFor(conversationId)))
+        .then((token) =>
+          serverReply(
+            { ...input, ...looking, cue: heard ? [...(looking.cue ?? []), ...heard] : looking.cue },
+            token,
+            payFor(conversationId),
+            controller.signal,
+          ),
+        )
         .catch(() => null);
       return { reply, photos };
-    })().then(({ reply, photos }) => {
-      if ((replyEpoch.get(conversationId) ?? 0) !== epoch) return;
-      if (!reply) return failReply(set, conversationId, request);
-      applyCharge(set, reply.charge);
-      // Answered: later replies (a wake-up talk, a reach) are not this line's to count.
-      forgetPay(conversationId);
-      rememberPhotos(set, conversationId, photos, reply.photos);
-      if (reply.day?.length) keepOwnDay(set, character.id, reply.day);
-      // Their sticker on what the user just said, before the bubbles land (owner, 2026-11-08: alive).
-      // Only an answer to a new message: ↻ and steers would put it on again.
-      if (reply.react && trigger === 'message' && avoid == null && !steer) markTheirReaction(set, conversationId, reply.react);
-      // The server's crisis check (any language): the helpline card, as a caught phrase gets.
-      if (reply.crisis) appendHelplineCard(set, get, conversationId);
-      if (reply.minor) raiseAgeDoubt(set, get, conversationId, false);
-      deliver(reply.lines, reply.setup, reply.emotion ? { emotion: reply.emotion, intensity: reply.intensity ?? 0.5 } : undefined, reply.ideas, reply.thought, reply.next, reply.parts);
-      // What they will follow up on: only from a reply to the user's message, once (↻ and steers would add it again).
-      if (reply.threads && hasThreadOps(reply.threads) && trigger === 'message' && avoid == null && !steer) {
-        applyModelThreads(set, get, conversationId, character.id, reply.threads);
-      }
-    });
+    })()
+      .then(({ reply, photos }) => {
+        if ((replyEpoch.get(conversationId) ?? 0) !== epoch) return;
+        if (!reply) return failReply(set, conversationId, request);
+        applyCharge(set, reply.charge);
+        // Answered: later replies (a wake-up talk, a reach) are not this line's to count.
+        forgetPay(conversationId);
+        rememberPhotos(set, conversationId, photos, reply.photos);
+        if (reply.day?.length) keepOwnDay(set, character.id, reply.day);
+        // Their sticker on what the user just said, before the bubbles land (owner, 2026-11-08: alive).
+        // Only an answer to a new message: ↻ and steers would put it on again.
+        if (reply.react && trigger === 'message' && avoid == null && !steer) markTheirReaction(set, conversationId, reply.react);
+        // The server's crisis check (any language): the helpline card, as a caught phrase gets.
+        if (reply.crisis) appendHelplineCard(set, get, conversationId);
+        if (reply.minor) raiseAgeDoubt(set, get, conversationId, false);
+        deliver(reply.lines, reply.setup, reply.emotion ? { emotion: reply.emotion, intensity: reply.intensity ?? 0.5 } : undefined, reply.ideas, reply.thought, reply.next, reply.parts);
+        // What they will follow up on: only from a reply to the user's message, once (↻ and steers would add it again).
+        if (reply.threads && hasThreadOps(reply.threads) && trigger === 'message' && avoid == null && !steer) {
+          applyModelThreads(set, get, conversationId, character.id, reply.threads);
+        }
+      })
+      .finally(() => {
+        if (replyAbort.get(conversationId) === controller) replyAbort.delete(conversationId);
+      });
     return;
   }
   deliver(standIn());
@@ -4883,6 +4897,8 @@ async function runMemoryPass(set: Setter, get: Getter, conversationId: string) {
 
 /** Bumped when a chat's replies on their way are taken back; their timers then stop. */
 const replyEpoch = new Map<string, number>();
+/** Active in-flight HTTP abort controllers per chat so Stop / Edit / Rewind cancels requests immediately. */
+const replyAbort = new Map<string, AbortController>();
 
 /**
  * Bubbles of replies on their way, in order. Android stops JS timers while the app is in the
@@ -4919,6 +4935,8 @@ AppLife.addEventListener('change', (state) => {
 /** Takes back the replies still on their way to a chat (a rewind, an edit, a cleared chat), and one still waiting. */
 export function cancelReplies(set: Setter, conversationId: string) {
   replyBatch.take(conversationId);
+  replyAbort.get(conversationId)?.abort();
+  replyAbort.delete(conversationId);
   replyEpoch.set(conversationId, (replyEpoch.get(conversationId) ?? 0) + 1);
   replyingUntil.delete(conversationId);
   set((s) => ({ typing: { ...s.typing, [conversationId]: false } }));
@@ -4971,7 +4989,12 @@ function failReply(set: Setter, conversationId: string, request: ReplyRequest) {
     const list = s.messages[conversationId] ?? [];
     const mine = list.findLast((m) => m.author === 'me');
     if (!mine) return {};
-    return { messages: { ...s.messages, [conversationId]: list.map((m) => (m.id === mine.id ? { ...m, failed: true } : m)) } };
+    return {
+      messages: {
+        ...s.messages,
+        [conversationId]: list.map((m) => (m.id === mine.id ? { ...m, failed: true, pending: false } : m)),
+      },
+    };
   });
 }
 

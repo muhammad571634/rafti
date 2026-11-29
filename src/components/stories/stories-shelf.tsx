@@ -239,7 +239,17 @@ export const StoryPhotoCard = memo(function StoryPhotoCard({
       style={[styles.card, { width }]}>
       <View style={styles.photo}>
         {picture != null ? (
-          <Image source={picture} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" transition={150} recyclingKey={written.id} accessible={false} />
+          <Image
+            source={picture}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition="top"
+            cachePolicy="memory-disk"
+            allowDownscaling
+            transition={150}
+            recyclingKey={written.id}
+            accessible={false}
+          />
         ) : (
           <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.initialWrap]}>
             <InkText variant="numeralSmall" color={ink.text} maxFontSizeMultiplier={1}>

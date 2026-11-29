@@ -93,16 +93,44 @@ export function whenNoShells(listener: (refused: NoShells) => void): void {
   noShellsListener = listener;
 }
 
-async function call<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<T | null> {
-  return (await attemptCall<T>(path, init, timeoutMs)).value;
+async function call<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS, signal?: AbortSignal): Promise<T | null> {
+  return (await attemptCall<T>(path, init, timeoutMs, signal)).value;
 }
 
-/** `call`, also saying whether a failure was busy or the network (worth one more try, `retryBusy`). */
-async function attemptCall<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Attempt<T>> {
+/**
+ * Hermes-safe timeout signal linked to an optional caller AbortSignal: avoids `AbortSignal.any`
+ * compatibility gaps while distinguishing a timeout from a user Stop/Cancel.
+ */
+function linkedTimeoutSignal(timeoutMs: number, external?: AbortSignal) {
+  const controller = new AbortController();
+  let didTimeout = false;
+  const onExternalAbort = () => controller.abort();
+  if (external?.aborted) {
+    controller.abort();
+  } else {
+    external?.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeoutMs);
+  return {
+    signal: controller.signal,
+    timedOut: () => didTimeout,
+    cleanup: () => {
+      clearTimeout(timer);
+      external?.removeEventListener('abort', onExternalAbort);
+    },
+  };
+}
+
+/** `call`, also classifying busy / network / timeout failures for smart retry (`retryBusy`). */
+async function attemptCall<T>(path: string, init?: RequestInit, timeoutMs = TIMEOUT_MS, externalSignal?: AbortSignal): Promise<Attempt<T>> {
   const base = apiBase();
-  if (!base) return { value: null, transient: false };
+  if (!base || externalSignal?.aborted) return { value: null, transient: false };
+  const linked = linkedTimeoutSignal(timeoutMs, externalSignal);
   try {
-    const res = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(`${base}${path}`, { ...init, signal: linked.signal });
     if (res.status === 402) {
       const body = (await res.json().catch(() => null)) as { error?: string; wallet?: WalletState | null; freeUsed?: unknown; freeLimit?: unknown } | null;
       if (body?.error === 'noShells') {
@@ -111,11 +139,18 @@ async function attemptCall<T>(path: string, init?: RequestInit, timeoutMs = TIME
       }
       return { value: null, transient: false };
     }
-    if (!res.ok) return { value: null, transient: isTransientStatus(res.status) };
+    if (!res.ok) {
+      const busy = isTransientStatus(res.status);
+      return { value: null, transient: busy, ...(busy ? { kind: 'busy' as const } : {}) };
+    }
     return { value: (await res.json()) as T, transient: false };
   } catch {
-    // Offline, a dropped connection or the timeout (`retryBusy` skips a slow one).
-    return { value: null, transient: true };
+    if (externalSignal?.aborted) return { value: null, transient: false };
+    if (linked.timedOut()) return { value: null, transient: true, kind: 'timeout' };
+    // Offline or dropped Wi-Fi/cell handoff: short retry via `retryBusy`.
+    return { value: null, transient: true, kind: 'network' };
+  } finally {
+    linked.cleanup();
   }
 }
 
@@ -270,20 +305,24 @@ export async function serverReply(
   input: ChatPromptInput,
   accessToken?: string | null,
   pay?: PayLine,
+  signal?: AbortSignal,
 ): Promise<{ lines: string[]; parts?: (Segment[] | undefined)[]; crisis: boolean; minor?: boolean; photos?: string[]; voice?: (string | undefined)[]; setup?: SetupOffer; threads?: ThreadOps; day?: string[]; react?: React; thought?: string; ideas?: string[]; emotion?: Emotion; intensity?: number; charge?: MessageCharge; next?: NextKind } | null> {
-  // A busy model gets one more try before the chat says Not Delivered (0z338); the `pay` line
-  // keeps the server from counting the user's line twice.
-  const reply = await retryBusy(() =>
-    attemptCall<{ messages?: string[]; parts?: unknown; crisis?: boolean; minor?: boolean; photos?: string[]; voice?: unknown; setup?: unknown; threads?: unknown; day?: unknown; react?: unknown; thought?: unknown; ideas?: unknown; emotion?: unknown; intensity?: unknown; charge?: unknown; next?: unknown }>(
-      '/v1/chat/reply',
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) },
-        // The line this reply answers, so the server counts it once (0z260).
-        body: JSON.stringify(pay ? { ...input, pay } : input),
-      },
-      TIMEOUT_MS + (input.images?.length ? PHOTO_TIMEOUT_EXTRA_MS : 0),
-    ),
+  // A busy model or brief network handoff gets one more try before the chat says Not Delivered (0z338, 0z392);
+  // the `pay` line keeps the server from counting the user's line twice, and `signal` cancels immediately on Stop.
+  const reply = await retryBusy(
+    () =>
+      attemptCall<{ messages?: string[]; parts?: unknown; crisis?: boolean; minor?: boolean; photos?: string[]; voice?: unknown; setup?: unknown; threads?: unknown; day?: unknown; react?: unknown; thought?: unknown; ideas?: unknown; emotion?: unknown; intensity?: unknown; charge?: unknown; next?: unknown }>(
+        '/v1/chat/reply',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) },
+          // The line this reply answers, so the server counts it once (0z260).
+          body: JSON.stringify(pay ? { ...input, pay } : input),
+        },
+        TIMEOUT_MS + (input.images?.length ? PHOTO_TIMEOUT_EXTRA_MS : 0),
+        signal,
+      ),
+    { signal },
   );
   // On a call the server signs each line it may read aloud (`voice`, one per message); the
   // signatures and optional structured narration `parts` stay paired with their lines.
@@ -371,11 +410,17 @@ export async function serverGroupReply(
   input: GroupPromptInput,
   accessToken?: string | null,
   pay?: PayLine,
+  signal?: AbortSignal,
 ): Promise<{ lines: string[]; crisis: boolean; minor?: boolean; photos?: string[]; day?: string[]; charge?: MessageCharge } | null> {
-  const reply = await call<{ messages?: string[]; crisis?: boolean; minor?: boolean; photos?: string[]; day?: unknown; charge?: unknown }>(
-    '/v1/chat/group',
-    withOptionalToken(accessToken, pay ? { ...input, pay } : input),
-    GROUP_REPLY_TIMEOUT_MS + (input.images?.length ? PHOTO_TIMEOUT_EXTRA_MS : 0),
+  const reply = await retryBusy(
+    () =>
+      attemptCall<{ messages?: string[]; crisis?: boolean; minor?: boolean; photos?: string[]; day?: unknown; charge?: unknown }>(
+        '/v1/chat/group',
+        withOptionalToken(accessToken, pay ? { ...input, pay } : input),
+        GROUP_REPLY_TIMEOUT_MS + (input.images?.length ? PHOTO_TIMEOUT_EXTRA_MS : 0),
+        signal,
+      ),
+    { signal, retryAfterMs: 4_000 },
   );
   const lines = reply?.messages?.filter((line) => typeof line === 'string' && line.trim());
   return lines?.length
@@ -396,7 +441,15 @@ export function cleanCharge(value: unknown): MessageCharge | undefined {
  * it told (`OWN_DAY_WRITES`), or null (off, busy, slow or a broken answer).
  */
 export async function serverWrite<K extends WriteKind>(request: WriteRequest & { kind: K }, accessToken?: string | null): Promise<{ result: WriteResults[K]; day: string[] } | null> {
-  const reply = await call<{ result?: WriteResults[K] | null; day?: unknown }>('/v1/ai/write', withOptionalToken(accessToken, request), WRITE_TIMEOUT_MS);
+  const reply = await retryBusy(
+    () =>
+      attemptCall<{ result?: WriteResults[K] | null; day?: unknown }>(
+        '/v1/ai/write',
+        withOptionalToken(accessToken, request),
+        WRITE_TIMEOUT_MS,
+      ),
+    { retryAfterMs: 4_000 },
+  );
   return reply?.result ? { result: reply.result, day: cleanDayNotes(reply.day) } : null;
 }
 

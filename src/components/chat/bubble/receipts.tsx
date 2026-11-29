@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { onPhotoText, useOnPhoto } from '@/components/chat/chat-ground';
-import { CharacterAvatar, Txt } from '@/components/ui';
+import { CharacterAvatar, PressableScale, Txt } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
 import { space, systemColors } from '@/theme';
 import type { Character, Message } from '@/types';
 
@@ -53,26 +54,33 @@ export function EditedNote({ time }: { time?: string }) {
 /** iOS Messages' "Not Delivered" in system red under the line; a tap asks for the reply again. */
 export function NotDelivered({ onRetry, time }: { onRetry?: () => void; time?: string }) {
   const { t } = useTranslation();
+  const handleRetry = onRetry
+    ? () => {
+        haptic.tap();
+        onRetry();
+      }
+    : undefined;
   return (
-    <Pressable
-      onPress={onRetry}
-      disabled={!onRetry}
+    <PressableScale
+      scaleTo={0.96}
+      onPress={handleRetry}
+      disabled={!handleRetry}
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={`${t('chat.notDelivered')}. ${t('chat.tryAgain')}`}
       style={styles.failed}>
-      <Ionicons name="alert-circle" size={15} color={systemColors.red} />
+      <Ionicons name={handleRetry ? 'refresh-circle' : 'alert-circle'} size={16} color={systemColors.red} />
       <Txt style={[bubbleStyles.receipt, styles.failedText]}>
         <Txt style={[bubbleStyles.receipt, bubbleStyles.receiptStrong, styles.failedText]}>{t('chat.notDelivered')}</Txt>
-        {onRetry ? ` · ${t('chat.tryAgain')}` : null}
+        {handleRetry ? ` · ${t('chat.tryAgain')}` : null}
         {time ? ` · ${time}` : null}
       </Txt>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   receiptRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
-  failed: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingTop: 3, paddingRight: space.xs },
+  failed: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28, paddingTop: 3, paddingRight: space.xs },
   failedText: { color: systemColors.red, paddingTop: 0, paddingRight: 0 },
 });

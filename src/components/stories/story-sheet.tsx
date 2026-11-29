@@ -81,6 +81,8 @@ export function StorySheet({ template: written, stats, progress, onClose, onStar
                 style={StyleSheet.absoluteFill}
                 contentFit="cover"
                 contentPosition="top"
+                cachePolicy="memory-disk"
+                allowDownscaling
                 transition={150}
                 recyclingKey={`sheet:${written.id}`}
                 accessible={false}

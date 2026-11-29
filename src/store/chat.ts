@@ -274,7 +274,9 @@ export function createChat(deps: ChatDeps) {
       set((s) => ({
         messages: {
           ...s.messages,
-          [conversationId]: (s.messages[conversationId] ?? []).map((m) => (m.id === failed.id ? { ...m, failed: undefined } : m)),
+          [conversationId]: (s.messages[conversationId] ?? []).map((m) =>
+            m.id === failed.id ? { ...m, failed: undefined, pending: false } : m,
+          ),
         },
       }));
       // After a restart the turn's details are gone; a plain reply to the same line still fits.
@@ -287,7 +289,12 @@ export function createChat(deps: ChatDeps) {
       const failed = (get().messages[groupId] ?? []).findLast((m) => m.failed);
       if (!failed || get().groupTyping[groupId]?.length) return;
       set((s) => ({
-        messages: { ...s.messages, [groupId]: (s.messages[groupId] ?? []).map((m) => (m.id === failed.id ? { ...m, failed: undefined } : m)) },
+        messages: {
+          ...s.messages,
+          [groupId]: (s.messages[groupId] ?? []).map((m) =>
+            m.id === failed.id ? { ...m, failed: undefined, pending: false } : m,
+          ),
+        },
       }));
       const turns = groups().failedGroupTurns.get(groupId);
       groups().failedGroupTurns.delete(groupId);
