@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { useRadioClip } from '@/components/radio/use-clips';
 import { Anim, PressableScale, Txt } from '@/components/ui';
 import { ElasticSlide } from '@/components/ui/elastic-slide';
 import { useFriendName } from '@/hooks/use-friend-name';
+import { useOverflowScroll } from '@/hooks/use-overflow-scroll';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
 import { haptic } from '@/lib/haptics';
 import { lineAt } from '@/lib/radio-clips';
@@ -109,7 +110,7 @@ export default function AlarmRingScreen() {
     }, [ringing]),
   );
 
-  if (!wake || !ringing) return <View style={styles.fill} />;
+  if (!wake || !ringing) return <View style={[styles.root, styles.dark]} />;
 
   const { time, period } = alarmTime(now.getHours(), now.getMinutes(), uses12Hour());
   const canSnooze = !!alarm?.snooze && wake.snoozes < MAX_SNOOZES;
@@ -140,88 +141,99 @@ export default function AlarmRingScreen() {
   };
   const said = clip ? clip.lines[clipLoaded ? lineAt(clip.lines, player.elapsed) : 0] : friend ? wake.question : alarm?.label || t('alarms.ringing');
   const over = alarm?.label || now.toLocaleDateString(i18n.language, { weekday: 'long', month: 'long', day: 'numeric' });
+  const overflow = useOverflowScroll();
 
   const content = (
-    <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.lg }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <View style={styles.top}>
-        <Txt style={styles.over} lines={1} maxFontSizeMultiplier={1.3}>
-          {over}
-        </Txt>
-        <View style={styles.clockLine} accessible accessibilityLabel={period ? `${time} ${t(`alarms.${period}`)}` : time}>
-          <Text style={styles.clock} maxFontSizeMultiplier={1}>
-            {time}
-          </Text>
-          {period ? <Text style={styles.period}>{t(`alarms.${period}`)}</Text> : null}
-        </View>
-      </View>
-
-      <View style={styles.actions}>
-        <View style={styles.bubble} accessibilityLiveRegion="polite">
-          {friend ? (
-            <Txt style={styles.from} lines={1}>
-              {friendName(friend)}
-            </Txt>
-          ) : null}
-          <Txt style={styles.say}>{said}</Txt>
-          {clip ? (
-            <View style={styles.clipLine}>
-              <Anim name="voiceWave" size={18} tint={MUTED} />
-              <Txt style={styles.meta} lines={1}>
-                {clip.title}
-              </Txt>
-            </View>
-          ) : !friend && alarm ? (
-            <Txt style={styles.meta}>{`♪ ${t(`alarms.sounds.${alarm.sound}`)}`}</Txt>
-          ) : null}
-        </View>
-
-        {task ? (
-          <View style={styles.field}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder={t('alarms.replyToWake')}
-              placeholderTextColor={MUTED}
-              selectionColor="#FFFFFF"
-              style={styles.input}
-              returnKeyType="send"
-              onSubmitEditing={() => void sendReply()}
-              accessibilityLabel={t('alarms.replyTo', { name })}
-            />
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        style={styles.root}
+        contentContainerStyle={[styles.scrollFill, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.lg }]}
+        scrollEnabled={overflow.scrollEnabled}
+        onLayout={overflow.onLayout}
+        onContentSizeChange={overflow.onContentSizeChange}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.top}>
+          <Txt style={styles.over} lines={1} maxFontSizeMultiplier={1.3}>
+            {over}
+          </Txt>
+          <View style={styles.clockLine} accessible accessibilityLabel={period ? `${time} ${t(`alarms.${period}`)}` : time}>
+            <Text style={styles.clock} maxFontSizeMultiplier={1}>
+              {time}
+            </Text>
+            {period ? <Text style={styles.period}>{t(`alarms.${period}`)}</Text> : null}
           </View>
-        ) : null}
+        </View>
 
-        {/* Standard wake-up uses the Elastic Liquid Glass slide; reply-to-wake keeps the send button + 3s hold. */}
-        {task ? (
-          <PressableScale
-            onPress={() => void sendReply()}
-            scaleTo={0.97}
-            style={[styles.primary, !ready && styles.primaryWaiting]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !ready }}>
-            <Txt style={styles.primaryText} lines={1}>
-              {t('alarms.imUp')}
-            </Txt>
-          </PressableScale>
-        ) : (
-          <ElasticSlide
-            variant="alarm"
-            label={t('alarms.slideToWake')}
-            onComplete={stop}
-            progressOut={slideProgress}
-          />
-        )}
-        {canSnooze ? (
-          <PressableScale onPress={snooze} scaleTo={0.97} style={styles.snooze} accessibilityRole="button">
-            <Txt style={styles.snoozeText}>{t('alarms.snoozeFor', { count: SNOOZE_MIN })}</Txt>
-          </PressableScale>
-        ) : null}
-        {task ? (
-          <Pressable onLongPress={stop} delayLongPress={3000} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('alarms.holdToStop')}>
-            <Txt style={styles.hold}>{t('alarms.holdToStop')}</Txt>
-          </Pressable>
-        ) : null}
-      </View>
+        <View style={styles.actions}>
+          <View style={styles.bubble} accessibilityLiveRegion="polite">
+            {friend ? (
+              <Txt style={styles.from} lines={1}>
+                {friendName(friend)}
+              </Txt>
+            ) : null}
+            <Txt style={styles.say}>{said}</Txt>
+            {clip ? (
+              <View style={styles.clipLine}>
+                <Anim name="voiceWave" size={18} tint={MUTED} />
+                <Txt style={styles.meta} lines={1}>
+                  {clip.title}
+                </Txt>
+              </View>
+            ) : !friend && alarm ? (
+              <Txt style={styles.meta}>{`♪ ${t(`alarms.sounds.${alarm.sound}`)}`}</Txt>
+            ) : null}
+          </View>
+
+          {task ? (
+            <View style={styles.field}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={t('alarms.replyToWake')}
+                placeholderTextColor={MUTED}
+                selectionColor="#FFFFFF"
+                style={styles.input}
+                returnKeyType="send"
+                onSubmitEditing={() => void sendReply()}
+                accessibilityLabel={t('alarms.replyTo', { name })}
+              />
+            </View>
+          ) : null}
+
+          {/* Standard wake-up uses the Elastic Liquid Glass slide; reply-to-wake keeps the send button + 3s hold. */}
+          {task ? (
+            <PressableScale
+              onPress={() => void sendReply()}
+              scaleTo={0.97}
+              style={[styles.primary, !ready && styles.primaryWaiting]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !ready }}>
+              <Txt style={styles.primaryText} lines={1}>
+                {t('alarms.imUp')}
+              </Txt>
+            </PressableScale>
+          ) : (
+            <ElasticSlide
+              variant="alarm"
+              label={t('alarms.slideToWake')}
+              onComplete={stop}
+              progressOut={slideProgress}
+            />
+          )}
+          {canSnooze ? (
+            <PressableScale onPress={snooze} scaleTo={0.97} style={styles.snooze} accessibilityRole="button">
+              <Txt style={styles.snoozeText}>{t('alarms.snoozeFor', { count: SNOOZE_MIN })}</Txt>
+            </PressableScale>
+          ) : null}
+          {task ? (
+            <Pressable onLongPress={stop} delayLongPress={3000} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('alarms.holdToStop')}>
+              <Txt style={styles.hold}>{t('alarms.holdToStop')}</Txt>
+            </Pressable>
+          ) : null}
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 
@@ -267,7 +279,7 @@ const styles = StyleSheet.create({
   dark: { backgroundColor: '#000' },
   // The dawn without a picture gets a little shade, so the white text still reads on its light top.
   dawnShade: { backgroundColor: 'rgba(0,0,0,0.18)' },
-  fill: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 20 },
+  scrollFill: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 20, gap: space.lg },
   top: { alignItems: 'center' },
   over: { ...inkFace('bodyStrong'), color: 'rgba(255,255,255,0.82)', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6 },
   clockLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },

@@ -3,19 +3,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { NIGHT_SWITCH } from '@/components/alarms/night';
 import { untilText } from '@/components/alarms/night-kit';
 import { LedgerRow, NocturnalCard, NocturnalDivider, NocturnalKicker } from '@/components/alarms/nocturnal-ledger';
 import { InkIconButton, InkNavBar, InkText, PillButton } from '@/components/ink';
-import { CharacterAvatar, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { CharacterAvatar, PressableScale, Screen, Toggle, Txt, useScrolledPast } from '@/components/ui';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
 import { nextAlarmAt } from '@/lib/alarms';
 import { weekdayNames } from '@/lib/calendar';
-import { haptic } from '@/lib/haptics';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { bottomRoom, colors, friendAccent, space, systemColors } from '@/theme';
 import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
@@ -232,14 +230,11 @@ export default function AlarmsScreen() {
                       </Txt>
                     </View>
                   </Pressable>
-                  <Switch
+                  <Toggle
                     value={alarm.enabled}
-                    onValueChange={(v) => {
-                      haptic.toggle(v);
-                      setAlarmEnabled(alarm.id, v);
-                    }}
+                    onChange={(v) => setAlarmEnabled(alarm.id, v)}
                     accessibilityLabel={t('alarms.toggle', { time: period ? `${time} ${period}` : time })}
-                    {...NIGHT_SWITCH}
+                    onColor={systemColors.green}
                   />
                 </View>
               </ReanimatedSwipeable>

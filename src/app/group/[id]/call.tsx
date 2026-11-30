@@ -21,6 +21,7 @@ import type { GroupCallLine } from '@/ai/group-call';
 import { detectCrisis } from '@/ai/safety';
 import { apiBase } from '@/ai/server';
 import { CallControls, callGlass } from '@/components/call/call-controls';
+import { CallMissing } from '@/components/call/call-missing';
 import { CallHelpline, LiveCaption } from '@/components/call/live-caption';
 import { useHandsFree } from '@/components/call/use-hands-free';
 import { InkText } from '@/components/ink';
@@ -253,11 +254,7 @@ export default function GroupCallScreen() {
   }, [state, remaining]);
 
   if (!group || !groupId || members.length < 2) {
-    return (
-      <Screen background={ink.ground}>
-        <Txt style={styles.missing}>{t('group.notFound')}</Txt>
-      </Screen>
-    );
+    return <CallMissing message={t('group.notFound')} />;
   }
 
   const nameOf = (i: number) => shortName(displayName(members[i], relationships[members[i].id]));
@@ -509,7 +506,6 @@ function Bar({ delay }: { delay: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   speakerGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: 420 },
-  missing: { padding: space.xl, color: ink.text2 },
   minutesPill: {
     height: 32,
     paddingHorizontal: 13,

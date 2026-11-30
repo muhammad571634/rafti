@@ -7,6 +7,7 @@ import Animated, {
   interpolate,
   type SharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -18,6 +19,8 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { BRAND, BRAND_ASPECT, type BrandArtName } from '@/assets/brand/registry';
 import { haptic } from '@/lib/haptics';
+
+import { useAnimationActive } from './focus-context';
 
 export interface BrandArtProps {
   name: BrandArtName;
@@ -96,6 +99,9 @@ export function BrandArt({
   const isInteractive = interactive ?? (bob && name === 'empty');
   // The ground shadow belongs to the free-standing empty-state art, not to cards like Reward or Level up.
   const showAura = bob && name === 'empty';
+  const reduced = !!useReducedMotion();
+  const active = useAnimationActive();
+  const shouldBob = bob && active && !reduced;
   const t = useSharedValue(0);
 
   // Tap spring reaction shared values
@@ -104,8 +110,8 @@ export function BrandArt({
   const tapJump = useSharedValue(0);
 
   useEffect(() => {
-    if (!bob) {
-      // Bedtime pauses the float: stop the loop and settle at rest.
+    if (!shouldBob) {
+      // Bedtime, blurred screens, background state, or Reduce Motion: stop the loop and settle flat at rest.
       cancelAnimation(t);
       t.value = 0;
       return;
@@ -120,29 +126,32 @@ export function BrandArt({
         -1,
       ),
     );
-  }, [bob, delay, t]);
+    return () => cancelAnimation(t);
+  }, [delay, shouldBob, t]);
 
   const handlePress = useCallback(() => {
     if (!isInteractive) return;
 
     haptic.tap();
 
-    // Squash & stretch spring animation
-    squashX.value = withSequence(
-      withTiming(1.14, { duration: 90 }),
-      withSpring(1, { damping: 11, stiffness: 190 }),
-    );
-    squashY.value = withSequence(
-      withTiming(0.88, { duration: 90 }),
-      withSpring(1, { damping: 11, stiffness: 190 }),
-    );
-    tapJump.value = withSequence(
-      withTiming(7, { duration: 90 }),
-      withSpring(0, { damping: 12, stiffness: 180 }),
-    );
+    if (!reduced) {
+      // Squash & stretch spring animation
+      squashX.value = withSequence(
+        withTiming(1.14, { duration: 90 }),
+        withSpring(1, { damping: 11, stiffness: 190 }),
+      );
+      squashY.value = withSequence(
+        withTiming(0.88, { duration: 90 }),
+        withSpring(1, { damping: 11, stiffness: 190 }),
+      );
+      tapJump.value = withSequence(
+        withTiming(7, { duration: 90 }),
+        withSpring(0, { damping: 12, stiffness: 180 }),
+      );
+    }
 
     onPress?.();
-  }, [isInteractive, onPress, squashX, squashY, tapJump]);
+  }, [isInteractive, onPress, reduced, squashX, squashY, tapJump]);
 
   // Always the same keys: a style that drops `transform` can leave the last one on the view.
   const floatStyle = useAnimatedStyle(() => ({
@@ -150,7 +159,7 @@ export function BrandArt({
       { translateY: -t.value * 7 + tapJump.value },
       { scaleX: (1 + t.value * 0.012) * squashX.value },
       { scaleY: (1 - t.value * 0.012) * squashY.value },
-      { rotate: `${(t.value - 0.5) * 1.8 * (bob ? 1 : 0)}deg` },
+      { rotate: `${(t.value - 0.5) * 1.8 * (shouldBob ? 1 : 0)}deg` },
     ],
   }));
 

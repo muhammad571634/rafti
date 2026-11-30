@@ -13,7 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AlarmRuntime } from '@/components/alarms/alarm-runtime';
-import { LaunchIntro } from '@/components/launch/launch-intro';
+import { LaunchIntro } from '@/components/launch';
 import { startChatBackup, useAiConsent } from '@/components/privacy/use-ai-consent';
 import { AlertHost, Button, Mascot, Txt } from '@/components/ui';
 import { initI18n } from '@/i18n';
@@ -80,7 +80,7 @@ export default function RootLayout() {
         </KeyboardRoot>
       ) : null}
       {/* From the first render, so it plays while fonts, words and saved data load. */}
-      <LaunchIntro ready={ready} />
+      {LaunchIntro ? <LaunchIntro ready={ready} /> : null}
     </GestureHandlerRootView>
   );
 }

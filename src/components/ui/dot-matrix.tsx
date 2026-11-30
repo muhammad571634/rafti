@@ -1,8 +1,14 @@
-import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
+import type { SkRuntimeEffect } from '@shopify/react-native-skia';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { skiaReady } from '@/lib/skia-ready';
+
+// Guard Skia behind `skiaReady` so importing `@/components/ui` on web/Node or Skia-less binaries never crashes at import.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const SkiaModule = skiaReady ? (require('@shopify/react-native-skia') as typeof import('@shopify/react-native-skia')) : null;
 
 /**
  * The LED dot matrix of the dark prototype (owner's brief, 2026-11-11): a round field of dots that
@@ -54,12 +60,12 @@ half4 main(float2 p) {
  * Compiled on first use, never at import: the web export renders every route under Node, where
  * Skia is not loaded and `RuntimeEffect.Make` at module scope threw (the 2026-11-11 OTA failed on it).
  */
-let effect: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
+let effect: SkRuntimeEffect | null | undefined;
 function dotEffect() {
-  if (Platform.OS === 'web') return null;
+  if (!SkiaModule || Platform.OS === 'web') return null;
   if (effect === undefined) {
     try {
-      effect = Skia.RuntimeEffect.Make(SHADER);
+      effect = SkiaModule.Skia.RuntimeEffect.Make(SHADER);
     } catch {
       effect = null;
     }
@@ -122,7 +128,8 @@ export function DotMatrix({
   );
 
   const source = dotEffect();
-  if (!source) return <View style={[{ width: size, height: size }, style]} />;
+  if (!SkiaModule || !source) return <View style={[{ width: size, height: size }, style]} />;
+  const { Canvas, Fill, Shader } = SkiaModule;
   return (
     <View style={[{ width: size, height: size }, style]} pointerEvents="none" accessible={false}>
       <Canvas style={StyleSheet.absoluteFill}>

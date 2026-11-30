@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, HEADER_HEIGHT, night as nightTokens, NightScope, space, useNight, useTokens } from '@/theme';
 
 import { AuroraBackground } from './aurora';
+import { ScreenFocusContext } from './focus-context';
 import { GlassButton } from './glass';
 import { Txt } from './text';
 
@@ -60,7 +61,11 @@ export function Screen({
       <View style={[styles.content, !edgeToEdge && { paddingTop: insets.top }, style]}>{children}</View>
     </View>
   );
-  return night ? <NightScope.Provider value>{screen}</NightScope.Provider> : screen;
+  return (
+    <ScreenFocusContext.Provider value={focused}>
+      {night ? <NightScope.Provider value>{screen}</NightScope.Provider> : screen}
+    </ScreenFocusContext.Provider>
+  );
 }
 
 export interface HeaderProps {

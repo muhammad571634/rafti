@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CallMissing } from '@/components/call/call-missing';
 import { Anim, CharacterAvatar, PressableScale, Screen, Txt, characterImage } from '@/components/ui';
 import { ElasticSlide } from '@/components/ui/elastic-slide';
 import { displayName, useAppStore } from '@/store/use-app-store';
@@ -65,11 +66,7 @@ export default function IncomingCallScreen() {
   }, [ringing, router]);
 
   if (!character) {
-    return (
-      <Screen>
-        <Txt style={styles.missing}>{t('errors.notFound')}</Txt>
-      </Screen>
-    );
+    return <CallMissing message={t('errors.notFound')} onClose={close} />;
   }
 
   const image = characterImage(character);
@@ -139,7 +136,6 @@ export default function IncomingCallScreen() {
 }
 
 const styles = StyleSheet.create({
-  missing: { padding: space.xl },
   // Name centred up top, the way an iOS contact poster sets it (canvas "CallIncoming", 2026-10-21).
   top: { paddingHorizontal: space.xl, paddingTop: 38, gap: 4, alignItems: 'center' },
   slot: { fontSize: 17, fontWeight: '500', letterSpacing: -0.2, color: 'rgba(255,255,255,0.82)' },

@@ -12,6 +12,7 @@ import { captionMs, type CallLine, type CallPlacedBy, type CallReplyLine } from 
 import { detectCrisis } from '@/ai/safety';
 import { apiBase, serverSpeak } from '@/ai/server';
 import { CallControls, callGlass } from '@/components/call/call-controls';
+import { CallMissing } from '@/components/call/call-missing';
 import { CallRings } from '@/components/call/call-rings';
 import { CallHelpline, LiveCaption } from '@/components/call/live-caption';
 import { useHandsFree } from '@/components/call/use-hands-free';
@@ -353,11 +354,7 @@ export default function CallScreen() {
   }, [state, remaining]);
 
   if (!character) {
-    return (
-      <Screen>
-        <Txt style={styles.missing}>{t('errors.notFound')}</Txt>
-      </Screen>
-    );
+    return <CallMissing message={t('errors.notFound')} />;
   }
 
   const name = displayName(character, relationship);
@@ -530,7 +527,6 @@ export default function CallScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  missing: { padding: space.xl },
   tabular: { fontVariant: ['tabular-nums'] },
   topRow: {
     height: 44,

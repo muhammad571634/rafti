@@ -20,7 +20,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
-import { colors, palette } from '@/theme';
+import { ink } from '@/theme/ink';
 
 import { AUTO_COLLECT, COIN_S, FLICK, FLY_S, HERO_S, meltOf, PULL_FULL, PULL_GO, smooth, TILE } from './cdr-motion';
 import { CDR_SKSL } from './cdr-shader';
@@ -341,15 +341,16 @@ const styles = StyleSheet.create({
     height: TILE,
     borderRadius: 36,
     borderCurve: 'continuous',
-    backgroundColor: colors.surface,
+    backgroundColor: ink.elevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.elevatedRim,
     alignItems: 'center',
     justifyContent: 'flex-end',
     paddingBottom: 28,
     paddingHorizontal: 20,
-    boxShadow: '0 18px 50px rgba(120,70,30,0.18)',
   },
-  tileText: { fontSize: 16, fontWeight: '600', color: palette.shellText },
+  tileText: { fontSize: 16, fontWeight: '600', color: ink.accent },
   coinHit: { position: 'absolute', width: TILE, height: TILE },
   plus: { position: 'absolute' },
-  plusText: { fontSize: 14, fontWeight: '600', color: palette.shellText, fontVariant: ['tabular-nums'] },
+  plusText: { fontSize: 14, fontWeight: '600', color: ink.accent, fontVariant: ['tabular-nums'] },
 });

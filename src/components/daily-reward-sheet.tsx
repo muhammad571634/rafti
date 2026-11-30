@@ -3,7 +3,7 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type GestureResponderEvent, Modal, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
+import { type GestureResponderEvent, Modal, Pressable, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, {
   Easing,
   type SharedValue,
@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiveMascot, MiniMascot } from '@/components/mascot/live-mascot';
 import { PressableScale, ShellIcon, Txt } from '@/components/ui';
+import { useOverflowScroll } from '@/hooks/use-overflow-scroll';
 import { count } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { hourVolume } from '@/lib/night-hour';
@@ -235,6 +236,7 @@ export function DailyRewardSheet() {
   const done = today - 1 + (got ? 1 : 0);
   // A margin, not padding, under the card: the mascot's absolute `bottom` then counts it plainly.
   const bottomGap = Math.max(insets.bottom, 12) + 10;
+  const overflow = useOverflowScroll();
 
   return (
     <Modal visible={!!reward} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
@@ -262,97 +264,104 @@ export function DailyRewardSheet() {
           </PressableScale>
         </View>
 
-        <View style={styles.heading}>
-          <Txt style={styles.date}>{date}</Txt>
-          <Txt style={styles.day} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
-            {t('dailyReward.dayShort', { day: today })}
-          </Txt>
-          <View style={styles.prize}>
-            <Txt style={styles.prizeText} maxFontSizeMultiplier={1.3}>
-              +{amount}
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.scrollFill}
+          scrollEnabled={overflow.scrollEnabled}
+          onLayout={overflow.onLayout}
+          onContentSizeChange={overflow.onContentSizeChange}
+          bounces={false}
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.heading}>
+            <Txt style={styles.date}>{date}</Txt>
+            <Txt style={styles.day} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+              {t('dailyReward.dayShort', { day: today })}
             </Txt>
-            <ShellIcon size={30} />
-          </View>
-        </View>
-
-        <View style={styles.flex} />
-
-        <View style={styles.stage}>
-          {/* Room above the card for the mascot, which is drawn after the card so its paws sit on top. */}
-          <View style={{ height: MASCOT_H - PAW_OVERLAP }} />
-          {/* The body peeks from behind the card's edge; its paws are drawn after the card, on top. */}
-          {cardHeight > 0 ? (
-            <Animated.View
-              ref={mascotBox}
-              pointerEvents="none"
-              style={[styles.mascot, { bottom: bottomGap + cardHeight - PAW_OVERLAP }, mascotStyle]}
-              onLayout={() =>
-                mascotBox.current?.measureInWindow((x, y, w, h) => {
-                  mascotCenter.current = { x: x + w / 2, y: y + h * 0.6 };
-                })
-              }>
-              <LiveMascot size={MASCOT} part="body" joy={joy} lookX={lookX} lookY={lookY} />
-            </Animated.View>
-          ) : null}
-          <View style={[styles.card, { marginBottom: bottomGap }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
-            <View style={styles.cardHead}>
-              <Txt style={styles.cardTitle}>{t('dailyReward.title')}</Txt>
-              <Txt style={styles.cardCount}>{`${done}/${DAILY_CHECK_IN.length}`}</Txt>
+            <View style={styles.prize}>
+              <Txt style={styles.prizeText} maxFontSizeMultiplier={1.3}>
+                +{amount}
+              </Txt>
+              <ShellIcon size={30} />
             </View>
-
-            <View style={styles.week} accessibilityRole="list">
-              {DAILY_CHECK_IN.map((base, index) => {
-                const day = index + 1;
-                const past = day < today;
-                const now = day === today;
-                return (
-                  <RiseIn key={day} index={index} appear={appear}>
-                    <Txt style={styles.dayNum}>{day}</Txt>
-                    <View
-                      ref={now ? todayCell : undefined}
-                      style={[styles.chip, now && (got ? styles.chipDone : styles.chipToday)]}
-                      accessible
-                      accessibilityLabel={t('dailyReward.dayShort', { day })}>
-                      {past ? (
-                        <MiniMascot size={30} />
-                      ) : now ? (
-                        <>
-                          <Animated.View style={amountStyle}>
-                            <Txt style={styles.chipAmount}>+{amount}</Txt>
-                          </Animated.View>
-                          <Animated.View style={[styles.chipFace, faceStyle]}>
-                            <MiniMascot size={30} />
-                          </Animated.View>
-                        </>
-                      ) : (
-                        // A big day shows its prize in place of the ring: both did not fit a short chip (A51).
-                        isSurpriseDay(day) ? <Txt style={styles.surprise}>+{base}</Txt> : <View style={styles.ring} />
-                      )}
-                    </View>
-                  </RiseIn>
-                );
-              })}
-            </View>
-
-            <Txt style={styles.rule}>{t('dailyReward.rule')}</Txt>
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={!!flight || got}
-              onPress={collect}
-              style={({ pressed }) => [styles.cta, (flight || got) && styles.ctaOff, pressed && styles.ctaPressed]}>
-              <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-              <Txt style={styles.ctaText}>{t('dailyReward.collectAmount', { count: amount })}</Txt>
-              <ShellIcon size={22} tintColor={inkPeachGlass.ctaText} />
-            </Pressable>
           </View>
 
-          {cardHeight > 0 ? (
-            <Animated.View pointerEvents="none" style={[styles.mascot, { bottom: bottomGap + cardHeight - PAW_OVERLAP }, mascotStyle]}>
-              <LiveMascot size={MASCOT} part="paws" />
-            </Animated.View>
-          ) : null}
-        </View>
+          <View style={styles.stage}>
+            {/* Room above the card for the mascot, which is drawn after the card so its paws sit on top. */}
+            <View style={{ height: MASCOT_H - PAW_OVERLAP }} />
+            {/* The body peeks from behind the card's edge; its paws are drawn after the card, on top. */}
+            {cardHeight > 0 ? (
+              <Animated.View
+                ref={mascotBox}
+                pointerEvents="none"
+                style={[styles.mascot, { bottom: bottomGap + cardHeight - PAW_OVERLAP }, mascotStyle]}
+                onLayout={() =>
+                  mascotBox.current?.measureInWindow((x, y, w, h) => {
+                    mascotCenter.current = { x: x + w / 2, y: y + h * 0.6 };
+                  })
+                }>
+                <LiveMascot size={MASCOT} part="body" joy={joy} lookX={lookX} lookY={lookY} />
+              </Animated.View>
+            ) : null}
+            <View style={[styles.card, { marginBottom: bottomGap }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+              <View style={styles.cardHead}>
+                <Txt style={styles.cardTitle}>{t('dailyReward.title')}</Txt>
+                <Txt style={styles.cardCount}>{`${done}/${DAILY_CHECK_IN.length}`}</Txt>
+              </View>
+
+              <View style={styles.week} accessibilityRole="list">
+                {DAILY_CHECK_IN.map((base, index) => {
+                  const day = index + 1;
+                  const past = day < today;
+                  const now = day === today;
+                  return (
+                    <RiseIn key={day} index={index} appear={appear}>
+                      <Txt style={styles.dayNum}>{day}</Txt>
+                      <View
+                        ref={now ? todayCell : undefined}
+                        style={[styles.chip, now && (got ? styles.chipDone : styles.chipToday)]}
+                        accessible
+                        accessibilityLabel={t('dailyReward.dayShort', { day })}>
+                        {past ? (
+                          <MiniMascot size={30} />
+                        ) : now ? (
+                          <>
+                            <Animated.View style={amountStyle}>
+                              <Txt style={styles.chipAmount}>+{amount}</Txt>
+                            </Animated.View>
+                            <Animated.View style={[styles.chipFace, faceStyle]}>
+                              <MiniMascot size={30} />
+                            </Animated.View>
+                          </>
+                        ) : (
+                          // A big day shows its prize in place of the ring: both did not fit a short chip (A51).
+                          isSurpriseDay(day) ? <Txt style={styles.surprise}>+{base}</Txt> : <View style={styles.ring} />
+                        )}
+                      </View>
+                    </RiseIn>
+                  );
+                })}
+              </View>
+
+              <Txt style={styles.rule}>{t('dailyReward.rule')}</Txt>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={!!flight || got}
+                onPress={collect}
+                style={({ pressed }) => [styles.cta, (flight || got) && styles.ctaOff, pressed && styles.ctaPressed]}>
+                <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
+                <Txt style={styles.ctaText}>{t('dailyReward.collectAmount', { count: amount })}</Txt>
+                <ShellIcon size={22} tintColor={inkPeachGlass.ctaText} />
+              </Pressable>
+            </View>
+
+            {cardHeight > 0 ? (
+              <Animated.View pointerEvents="none" style={[styles.mascot, { bottom: bottomGap + cardHeight - PAW_OVERLAP }, mascotStyle]}>
+                <LiveMascot size={MASCOT} part="paws" />
+              </Animated.View>
+            ) : null}
+          </View>
+        </ScrollView>
 
         {flight ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -413,7 +422,8 @@ const styles = StyleSheet.create({
   wallet: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 10, paddingRight: 14, borderRadius: inkRadius.pill, backgroundColor: ink.raised },
   walletText: { ...inkFace('bodyStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
   round: { width: 40, height: 40, borderRadius: inkRadius.pill, backgroundColor: ink.raised, alignItems: 'center', justifyContent: 'center' },
-  heading: { alignItems: 'center', marginTop: 18, paddingHorizontal: 24 },
+  scrollFill: { flexGrow: 1, justifyContent: 'space-between', paddingTop: 18, gap: 12 },
+  heading: { alignItems: 'center', paddingHorizontal: 24 },
   date: { ...inkFace('subStrong'), color: ink.text2 },
   day: { marginTop: 4, ...inkFace('display'), color: ink.text, textAlign: 'center' },
   prize: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 8 },
