@@ -89,4 +89,41 @@ describe('throttledJSONStorage: the store is saved at most once per delay', () =
     await s.flush();
     assert.deepEqual(await s.getItem('k'), { state: { n: 7 }, version: 3 });
   });
+
+  it('calls default global timers without a non-global receiver (web Illegal invocation guard)', async () => {
+    const origSet = globalThis.setTimeout;
+    const origClear = globalThis.clearTimeout;
+    let sets = 0;
+    let clears = 0;
+
+    globalThis.setTimeout = function (this: unknown, ...args: Parameters<typeof setTimeout>) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      sets += 1;
+      return origSet(...args);
+    } as typeof setTimeout;
+
+    globalThis.clearTimeout = function (this: unknown, ...args: Parameters<typeof clearTimeout>) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      clears += 1;
+      return origClear(...args);
+    } as typeof clearTimeout;
+
+    try {
+      const m = memory();
+      const s = throttledJSONStorage<{ n: number }>(m.storage, 50);
+      s.setItem('k', { state: { n: 1 }, version: 1 });
+      await s.flush();
+      s.setItem('k', { state: { n: 2 }, version: 1 });
+      s.removeItem('k');
+      assert.equal(sets, 2);
+      assert.equal(clears, 2);
+    } finally {
+      globalThis.setTimeout = origSet;
+      globalThis.clearTimeout = origClear;
+    }
+  });
 });

@@ -17,7 +17,14 @@ export type ThrottledStorage<S> = PersistStorage<S> & {
 export function throttledJSONStorage<S>(
   storage: StateStorage,
   delay = SAVE_DELAY_MS,
-  timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout },
+  timers: {
+    set: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
+    clear: (id: ReturnType<typeof setTimeout>) => void;
+  } = {
+    // Wrap global timers so calling `timers.set(...)` does not pass `this === timers` (throws Illegal invocation on web).
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: (id) => clearTimeout(id),
+  },
 ): ThrottledStorage<S> {
   let waiting: { name: string; value: StorageValue<S> } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
