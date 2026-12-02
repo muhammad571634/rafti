@@ -26,20 +26,10 @@ import { hourVolume } from '@/lib/night-hour';
 import { DAILY_CHECK_IN, isSurpriseDay } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
 import { radius } from '@/theme';
-import { ink, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { ink, inkDailyReward, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
-
-/**
- * The moment on the app's night ground (owner 2026-11-18: "restyle it to the app's look, the mascot
- * stays"): the warm yellow that was the whole screen is now only a low glow from the top.
- */
-const GLOW = ['rgba(233,184,32,0.22)', 'rgba(233,184,32,0.07)', 'rgba(233,184,32,0)'] as const;
-const CHIP = 'rgba(255,255,255,0.08)';
-const CHIP_TODAY = 'rgba(255,212,59,0.14)';
-const CHIP_DONE = 'rgba(48,209,88,0.20)';
-const DONE_EDGE = '#30D158';
 
 const MASCOT = 236;
 /** The mascot art is 212:240 of its width; its paws (the bottom ~40 units) rest half over the card's top edge. */
@@ -249,7 +239,7 @@ export function DailyRewardSheet() {
         onResponderRelease={() => {
           if (!busy.current) look(0, 0);
         }}>
-        <LinearGradient pointerEvents="none" colors={GLOW} locations={[0, 0.45, 1]} style={styles.glow} />
+        <LinearGradient pointerEvents="none" colors={inkDailyReward.glow} locations={[0, 0.45, 1]} style={styles.glow} />
         <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <Animated.View style={[styles.wallet, walletStyle]} accessible accessibilityLabel={t('plans.shells', { count: wallet })}>
             <View ref={shellMark}>
@@ -350,7 +340,9 @@ export function DailyRewardSheet() {
                 onPress={collect}
                 style={({ pressed }) => [styles.cta, (flight || got) && styles.ctaOff, pressed && styles.ctaPressed]}>
                 <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-                <Txt style={styles.ctaText}>{t('dailyReward.collectAmount', { count: amount })}</Txt>
+                <Txt style={styles.ctaText} lines={2}>
+                  {t('dailyReward.collectAmount', { count: amount })}
+                </Txt>
                 <ShellIcon size={22} tintColor={inkPeachGlass.ctaText} />
               </Pressable>
             </View>
@@ -448,16 +440,18 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   dayCol: { flex: 1, alignItems: 'center', gap: 6 },
   dayNum: { ...inkFace('caption'), color: ink.text2, fontVariant: ['tabular-nums'] },
-  chip: { width: '100%', aspectRatio: 1 / 1.15, borderRadius: radius.md, backgroundColor: CHIP, alignItems: 'center', justifyContent: 'center' },
-  chipToday: { backgroundColor: CHIP_TODAY, borderWidth: 2.5, borderColor: ink.text },
-  chipDone: { backgroundColor: CHIP_DONE, borderWidth: 2.5, borderColor: DONE_EDGE },
+  chip: { width: '100%', aspectRatio: 1 / 1.15, borderRadius: radius.md, backgroundColor: inkDailyReward.chip, alignItems: 'center', justifyContent: 'center' },
+  chipToday: { backgroundColor: inkDailyReward.chipToday, borderWidth: 2.5, borderColor: ink.text },
+  chipDone: { backgroundColor: inkDailyReward.chipDone, borderWidth: 2.5, borderColor: inkDailyReward.doneEdge },
   chipAmount: { ...inkFace('subStrong'), color: ink.text },
   chipFace: { position: 'absolute' },
   ring: { width: 16, height: 16, borderRadius: inkRadius.pill, borderWidth: 2, borderColor: ink.line },
   surprise: { ...inkFace('subStrong'), color: ink.text2 },
   rule: { marginTop: 12, marginBottom: 14, ...inkFace('footnote'), color: ink.text2, textAlign: 'center' },
   cta: {
-    height: 54,
+    minHeight: 54,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     borderRadius: inkRadius.pill,
     overflow: 'hidden',
     borderWidth: 1,
@@ -469,6 +463,6 @@ const styles = StyleSheet.create({
   },
   ctaOff: { opacity: 0.55 },
   ctaPressed: { transform: [{ scale: 0.97 }] },
-  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
+  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText, flexShrink: 1, textAlign: 'center' },
   flying: { position: 'absolute', left: 0, top: 0, width: SHELL, height: SHELL },
 });

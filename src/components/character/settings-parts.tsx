@@ -158,9 +158,9 @@ export function SettingsQuickTile({
       <Txt
         style={styles.quickLabel}
         center
-        lines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.76}
+        lines={label.includes(' ') ? 2 : 1}
+        adjustsFontSizeToFit={!label.includes(' ')}
+        minimumFontScale={0.8}
         maxFontSizeMultiplier={1.2}>
         {label}
       </Txt>

@@ -2,16 +2,16 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions
 
 import { alertLayout, cancelButton, closeAlert, useCurrentAlert, type AlertButton } from '@/lib/alert';
 import { haptic } from '@/lib/haptics';
-import { isDark, systemColors, systemGround } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { colors, systemColors, systemGround } from '@/theme';
+import { ink, inkFace } from '@/theme/ink';
 
 import { Txt } from './text';
 
 /** Apple's alert: 270 points wide on iPhone, a little wider here for long translations, never past the screen. */
 const WIDTH = 290;
-/** The alert's own grey, one step off the dimmed screen in both themes. */
-const CARD = isDark ? '#2C2C2E' : '#F2F2F7';
-const PRESSED = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+/** The alert's elevated obsidian surface and neutral pressed highlight. */
+const CARD = ink.elevated;
+const PRESSED = ink.tintFill;
 
 /**
  * The dialog `showAlert` asks for, on Android and the web (iPhone shows Apple's own), mounted once
@@ -75,12 +75,13 @@ export function AlertHost() {
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center' },
+  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: CARD,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)',
+    borderColor: ink.elevatedRim,
     overflow: 'hidden',
   },
   textScroll: { flexGrow: 0, flexShrink: 1 },

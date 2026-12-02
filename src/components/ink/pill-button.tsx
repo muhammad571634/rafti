@@ -62,7 +62,7 @@ export function PillButton({ label, onPress, kind = 'primary', size = 'lg', disa
       {peach && !peachOff ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
       <View style={styles.row}>
         {icon ? <Ionicons name={icon} size={19} color={words} /> : null}
-        <InkText variant={kind === 'quiet' ? 'body' : 'bodyStrong'} color={words} lines={1} style={styles.label}>
+        <InkText variant={kind === 'quiet' ? 'body' : 'bodyStrong'} color={words} lines={2} style={styles.label}>
           {label}
         </InkText>
       </View>
@@ -71,7 +71,7 @@ export function PillButton({ label, onPress, kind = 'primary', size = 'lg', disa
 }
 
 const styles = StyleSheet.create({
-  pill: { borderRadius: 999, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  pill: { borderRadius: 999, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 22 },
   peachRim: { borderWidth: 1, borderColor: inkPeachGlass.ctaRim },
   lg: { minHeight: 56 },
   md: { minHeight: 48 },

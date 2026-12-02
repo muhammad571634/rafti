@@ -1,7 +1,6 @@
-import { HeartIcon } from 'phosphor-react-native/src/icons/Heart';
 import { StyleSheet, View } from 'react-native';
 
-import { Txt } from '@/components/ui';
+import { SFIcon, Txt } from '@/components/ui';
 import { colors, radius, space, weight } from '@/theme';
 
 /**
@@ -11,7 +10,7 @@ import { colors, radius, space, weight } from '@/theme';
 export function BondChip({ level }: { level: number }) {
   return (
     <View style={styles.bond}>
-      <HeartIcon size={10} color={colors.bond} weight="fill" />
+      <SFIcon ios="heart.fill" icon="heart" size={10} color={colors.bond} />
       <Txt variant="tiny" color={colors.bondText} style={styles.bondText}>
         {level}
       </Txt>

@@ -22,7 +22,7 @@ import { PressableScale, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { dockIndexFromX, dockWaveTransform } from '@/lib/reaction-motion';
 import { sharedReactionSound } from '@/lib/reaction-sound';
-import { colors, isDark, shadows, space } from '@/theme';
+import { colors, shadows, space } from '@/theme';
 import { ink, inkPeachGlass, inkRadius, inkReaction } from '@/theme/ink';
 import type { Message } from '@/types';
 
@@ -182,7 +182,7 @@ export function MessageMenu({
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <BlurView
           intensity={28}
-          tint={isDark ? 'dark' : 'light'}
+          tint="dark"
           // Android blurs only with a native method and the screen's BlurTargetView.
           blurMethod="dimezisBlurView"
           blurReductionFactor={2}
@@ -415,7 +415,7 @@ function MenuRow({
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.10)' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   stack: { flex: 1, justifyContent: 'center', paddingHorizontal: space.md, gap: space.sm + 2 },
   alignMine: { alignItems: 'flex-end' },
   alignTheirs: { alignItems: 'flex-start' },
@@ -448,10 +448,11 @@ const styles = StyleSheet.create({
   menu: {
     width: MENU_W,
     borderRadius: 14,
+    borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: isDark ? 'rgba(37,37,39,0.96)' : 'rgba(249,249,249,0.97)',
+    backgroundColor: ink.elevated,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.glassLine,
+    borderColor: ink.elevatedRim,
   },
   row: { minHeight: ROW_H, paddingVertical: space.xs + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.lg },
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
@@ -459,5 +460,5 @@ const styles = StyleSheet.create({
   // One line: a long label ("Закрепить в Воспоминаниях") shrinks a little rather than wrap.
   rowText: { flexShrink: 1, fontSize: 17, letterSpacing: -0.4 },
   // iOS sets the destructive action apart with a thicker gap.
-  gap: { height: space.sm, backgroundColor: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(60,60,67,0.08)' },
+  gap: { height: space.sm, backgroundColor: colors.scrim },
 });

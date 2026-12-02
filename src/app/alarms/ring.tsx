@@ -21,7 +21,7 @@ import { SNOOZE_MIN } from '@/lib/alarms';
 import { countsAsWakeReply, MAX_SNOOZES, WAKE_WINDOW_MIN } from '@/lib/morning-chain';
 import { useAppStore } from '@/store/use-app-store';
 import { fonts, gradients, space } from '@/theme';
-import { ink, inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 import { showOverLockScreen, unlockPhone } from '../../../modules/alarm-screen';
 
@@ -210,7 +210,8 @@ export default function AlarmRingScreen() {
               style={[styles.primary, !ready && styles.primaryWaiting]}
               accessibilityRole="button"
               accessibilityState={{ disabled: !ready }}>
-              <Txt style={styles.primaryText} lines={1}>
+              {ready ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
+              <Txt style={[styles.primaryText, !ready && styles.primaryTextWaiting]} lines={2}>
                 {t('alarms.imUp')}
               </Txt>
             </PressableScale>
@@ -224,7 +225,9 @@ export default function AlarmRingScreen() {
           )}
           {canSnooze ? (
             <PressableScale onPress={snooze} scaleTo={0.97} style={styles.snooze} accessibilityRole="button">
-              <Txt style={styles.snoozeText}>{t('alarms.snoozeFor', { count: SNOOZE_MIN })}</Txt>
+              <Txt style={styles.snoozeText} lines={2}>
+                {t('alarms.snoozeFor', { count: SNOOZE_MIN })}
+              </Txt>
             </PressableScale>
           ) : null}
           {task ? (
@@ -313,19 +316,33 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.24)',
   },
   input: { ...inkFace('body'), color: '#FFFFFF', padding: 0 },
-  primary: { height: 56, borderRadius: inkRadius.pill, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  // Until three real words are typed: a paler white (the press animation owns opacity), so it reads as waiting.
-  primaryWaiting: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  primaryText: { ...inkFace('bodyStrong'), color: '#000' },
-  snooze: {
-    height: 52,
+  primary: {
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: inkPeachGlass.ctaRim,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryWaiting: { backgroundColor: ink.raised, borderColor: ink.edge },
+  primaryText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText, textAlign: 'center' },
+  primaryTextWaiting: { color: ink.text2 },
+  snooze: {
+    minHeight: 52,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.3)',
   },
-  snoozeText: { ...inkFace('bodyStrong'), color: '#FFFFFF' },
+  snoozeText: { ...inkFace('bodyStrong'), color: '#FFFFFF', textAlign: 'center' },
   hold: { alignSelf: 'center', paddingVertical: 4, ...inkFace('footnote'), color: MUTED },
 });

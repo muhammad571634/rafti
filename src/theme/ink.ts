@@ -367,3 +367,15 @@ export const inkWidget = {
   subOnPhoto: 'rgba(255,255,255,0.86)',
   sub: 'rgba(235,235,245,0.76)',
 } as const;
+
+/**
+ * Daily check-in reward sheet tokens on Ink Night+: warm peach atmospheric glow and high-contrast
+ * day chip surfaces (zero yellow literals).
+ */
+export const inkDailyReward = {
+  glow: ['rgba(235,173,132,0.20)', 'rgba(235,173,132,0.06)', 'rgba(235,173,132,0)'] as readonly [string, string, string],
+  chip: 'rgba(255,255,255,0.08)',
+  chipToday: 'rgba(255,255,255,0.14)',
+  chipDone: 'rgba(48,209,88,0.20)',
+  doneEdge: '#30D158',
+} as const;

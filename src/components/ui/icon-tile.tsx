@@ -1,22 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { Icon as PhosphorIcon } from 'phosphor-react-native';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { colors, radius as radii } from '@/theme';
+
+import { SFIcon } from './symbol';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /**
- * An Ionicons name, or a Phosphor icon component imported one by one
- * (`phosphor-react-native/src/icons/Gift`) so Metro bundles only what is used.
- * Phosphor tiles draw the regular (outline) weight.
+ * An Ionicons name, or a paired SF Symbol + Ionicons glyph (`SFIcon`).
  */
-export type TileIcon = IoniconName | PhosphorIcon;
+export type TileIcon = IoniconName | { ios: SFSymbol; icon: IoniconName };
 
 /**
- * A glyph on a soft squircle: the app's single icon style for rows, menus and the
- * Home grid. Ink outline on warm grey by default; the Explore grid passes a module
- * tint and the duotone weight.
+ * A glyph on a soft squircle: the app's single icon style for rows and tiles.
  */
 export function IconTile({
   icon,
@@ -24,7 +22,6 @@ export function IconTile({
   radius,
   color = colors.text,
   background = colors.surfaceAlt,
-  weight = 'regular',
   glyphSize,
   dot,
   style,
@@ -35,8 +32,6 @@ export function IconTile({
   radius?: number;
   color?: string;
   background?: string;
-  /** Phosphor weight; Ionicons ignore it. */
-  weight?: 'regular' | 'duotone' | 'fill';
   /** Glyph size; half the tile when left out. */
   glyphSize?: number;
   /** Small apricot dot in the corner: something is waiting here. */
@@ -44,7 +39,6 @@ export function IconTile({
   style?: StyleProp<ViewStyle>;
 }) {
   const glyph = glyphSize ?? Math.round(size * 0.5);
-  const Glyph = typeof icon === 'string' ? null : icon;
   const inset = Math.round(size * 0.08);
 
   return (
@@ -54,10 +48,10 @@ export function IconTile({
         { width: size, height: size, borderRadius: radius ?? Math.round(size * 0.32), backgroundColor: background },
         style,
       ]}>
-      {Glyph ? (
-        <Glyph size={glyph} color={color} weight={weight} />
+      {typeof icon === 'string' ? (
+        <Ionicons name={icon} size={glyph} color={color} />
       ) : (
-        <Ionicons name={icon as IoniconName} size={glyph} color={color} />
+        <SFIcon ios={icon.ios} icon={icon.icon} size={glyph} color={color} />
       )}
       {dot ? <View style={[styles.dot, { top: inset, right: inset, borderColor: background }]} /> : null}
     </View>

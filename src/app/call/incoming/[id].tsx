@@ -1,4 +1,3 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,7 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallMissing } from '@/components/call/call-missing';
-import { Anim, CharacterAvatar, PressableScale, Screen, Txt, characterImage } from '@/components/ui';
+import { Anim, CharacterAvatar, PressableScale, SFIcon, Screen, Txt, characterImage } from '@/components/ui';
 import { ElasticSlide } from '@/components/ui/elastic-slide';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, gradients, space, systemColors } from '@/theme';
@@ -127,7 +126,7 @@ export default function IncomingCallScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('call.decline')}
           style={styles.declinePill}>
-          <MaterialCommunityIcons name="phone-hangup" size={20} color={systemColors.red} />
+          <SFIcon ios="phone.down.fill" icon="call" size={20} color={systemColors.red} fallbackStyle={styles.hangUpGlyph} />
           <Txt style={styles.declineLabel}>{t('call.decline')}</Txt>
         </PressableScale>
       </View>
@@ -168,4 +167,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   declineLabel: { fontSize: 16, fontWeight: '600', color: colors.white },
+  hangUpGlyph: { transform: [{ rotate: '135deg' }] },
 });

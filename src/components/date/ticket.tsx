@@ -37,7 +37,7 @@ const PLACE_LOOKS: Record<string, TicketLook> = {
 
 /** The six pictures a user's own date can wear (`THEME_ARTS` ids). */
 const ART_LOOKS: Record<string, TicketLook> = {
-  sun: LOOK('#FFC94D', '#F59E0B', '#B86A00', 'sunny-outline', 'sun.max'),
+  sun: LOOK('#FF9F68', '#E0633C', '#B84727', 'sunny-outline', 'sun.max'),
   date: LOOK('#E8875B', '#B5543A', '#B5543A', 'cafe-outline', 'cup.and.saucer'),
   plane: LOOK('#4FA3F7', '#2364C9', '#2364C9', 'airplane-outline', 'airplane'),
   house: LOOK('#5BC489', '#2E8B57', '#2E8B57', 'home-outline', 'house'),

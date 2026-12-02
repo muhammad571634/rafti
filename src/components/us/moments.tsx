@@ -17,7 +17,7 @@ import { buildTimeline, isMilestone, momentTarget, type TimelineItem } from '@/l
 import { dateFromKey, dayKey } from '@/mock';
 import { DATE_PLACES } from '@/mock/dates';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { isDark, systemColors } from '@/theme';
+import { systemColors } from '@/theme';
 import { ink, inkGutter } from '@/theme/ink';
 import type { Character, MomentKind, Relationship } from '@/types';
 
@@ -229,7 +229,7 @@ export function MomentCard({
   const { t, i18n } = useTranslation();
   const tile = KIND_TILE[item.kind];
   const hue = tile.fill;
-  const labelHue = isDark ? hue : deeper(hue);
+  const labelHue = hue;
   const milestone = highlightMilestone && isMilestone(item.kind);
   const { kindLabel, headline, sub } = cardParts(item, content, t);
   const day = dayKey(item.at) === today ? t('common.today') : cardDay(item.at, today, i18n.language, t);
@@ -290,16 +290,6 @@ export function MomentCard({
       </View>
     </PressableScale>
   );
-}
-
-/**
- * The kind's colour made dark enough to read as text on a light card; kept as fallback if light
- * mode ever returns.
- */
-function deeper(hex: string, by = 0.42): string {
-  const n = parseInt(hex.slice(1, 7), 16);
-  const dim = (c: number) => Math.round(c * (1 - by));
-  return `#${((1 << 24) | (dim((n >> 16) & 255) << 16) | (dim((n >> 8) & 255) << 8) | dim(n & 255)).toString(16).slice(1)}`;
 }
 
 /** A card's three parts: coloured kind label on top, headline in the middle, italic quote/detail below. */

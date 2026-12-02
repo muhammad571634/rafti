@@ -4,11 +4,12 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CharacterAvatar, Txt } from '@/components/ui';
-import { colors, isDark, space } from '@/theme';
+import { colors, space } from '@/theme';
+import { ink } from '@/theme/ink';
 import type { Character } from '@/types';
 
-/** A soft dusk wallpaper, deeper in dark mode, so the white clock always reads. */
-const WALLPAPER = isDark ? (['#2A2560', '#5A3058', '#8A4A3A'] as const) : (['#6C7BE0', '#B48BD8', '#F2A98A'] as const);
+/** A soft dusk wallpaper so the white clock always reads. */
+const WALLPAPER = ['#2A2560', '#5A3058', '#8A4A3A'] as const;
 
 /**
  * What a push looks like on the phone: the morning message that would really arrive
@@ -90,11 +91,11 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.md,
     borderRadius: 20,
-    backgroundColor: isDark ? 'rgba(30,30,32,0.62)' : 'rgba(255,255,255,0.72)',
+    backgroundColor: 'rgba(30,30,32,0.62)',
   },
   body: { flex: 1, minWidth: 0 },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2, color: INK },
-  now: { fontSize: 13, color: isDark ? 'rgba(235,235,245,0.6)' : 'rgba(60,60,67,0.6)' },
+  now: { fontSize: 13, color: ink.text2 },
   line: { fontSize: 15, lineHeight: 20, letterSpacing: -0.2, color: INK },
 });

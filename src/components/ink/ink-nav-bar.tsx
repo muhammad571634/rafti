@@ -68,7 +68,7 @@ export function InkGlassPill({
   return (
     <PressableScale
       scaleTo={0.94}
-      hitSlop={4}
+      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}

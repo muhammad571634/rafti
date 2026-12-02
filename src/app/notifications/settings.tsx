@@ -30,12 +30,12 @@ const GROUPS: { title: string; rows: { key: SwitchKey; icon: IconName; fill: str
     title: 'reachOut',
     rows: [
       { key: 'messageSound', icon: 'chatbubble', fill: systemColors.green, hint: true },
-      { key: 'morningGreeting', icon: 'sunny', fill: systemColors.yellow, hint: true },
+      { key: 'morningGreeting', icon: 'sunny', fill: systemColors.orange, hint: true },
       { key: 'eveningGreeting', icon: 'moon', fill: systemColors.indigo, hint: true },
       { key: 'weeklyRecap', icon: 'sparkles', fill: systemColors.pink, hint: true },
       { key: 'morningCall', icon: 'call', fill: moduleFills.calls, hint: true },
       { key: 'nightCall', icon: 'call', fill: systemColors.teal, hint: true },
-      { key: 'notifyPlans', icon: 'calendar', fill: systemColors.red, hint: true },
+      { key: 'notifyPlans', icon: 'calendar', fill: systemColors.indigo, hint: true },
       { key: 'notifyDiary', icon: 'book', fill: moduleFills.diary, hint: true },
       { key: 'notifyAway', icon: 'time', fill: systemColors.gray, hint: true },
     ],
@@ -174,7 +174,7 @@ export default function NotificationSettingsScreen() {
         <InsetGroup>
           <IconRow
             icon="notifications"
-            fill={systemColors.red}
+            fill={systemColors.blue}
             title={t('notifications.pushesToday')}
             meta={t('notifications.sentOf', { sent: today.sent, budget: today.budget })}
           />

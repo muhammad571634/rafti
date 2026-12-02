@@ -110,7 +110,7 @@ export default function CharacterProfileScreen() {
             tagline={shown.tagline}
             voiceReady={voiceReady}
             topInset={insets.top}
-            onBack={() => router.back()}
+            onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
           />
 
           <View style={styles.body}>
@@ -124,7 +124,7 @@ export default function CharacterProfileScreen() {
                 style={styles.primaryPill}>
                 <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
                 <Ionicons name={isFriend ? 'chatbubble' : locked ? 'lock-closed' : 'person-add'} size={18} color={inkPeachGlass.ctaText} />
-                <InkText variant="bodyStrong" color={inkPeachGlass.ctaText} lines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.shrink}>
+                <InkText variant="bodyStrong" color={inkPeachGlass.ctaText} lines={2} style={styles.shrink}>
                   {isFriend ? t('us.messageFriend', { name: first }) : t('characterProfile.addFriend')}
                 </InkText>
               </PressableScale>
@@ -196,7 +196,7 @@ export default function CharacterProfileScreen() {
       {scrolled ? (
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={[styles.stickyBar, { paddingTop: insets.top + 6 }]}>
           <PressableScale
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
             scaleTo={0.88}
             hitSlop={hitSlop}
             accessibilityRole="button"
@@ -410,7 +410,7 @@ function AboutCard({ character, name, locale }: { character: Character; name: st
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1 },
+  shrink: { flexShrink: 1, textAlign: 'center' },
   tabular: { fontVariant: ['tabular-nums'] },
   body: { paddingHorizontal: 16, paddingTop: 10, gap: 14 },
   sections: { paddingHorizontal: 16, marginTop: 16, gap: 14 },
@@ -418,6 +418,7 @@ const styles = StyleSheet.create({
   primaryPill: {
     flex: 1,
     minHeight: 50,
+    paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 25,
     borderCurve: 'continuous',

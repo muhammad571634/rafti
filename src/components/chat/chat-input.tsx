@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PaperPlaneTiltIcon } from 'phosphor-react-native/src/icons/PaperPlaneTilt';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
@@ -16,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconButton, PressableScale, Txt } from '@/components/ui';
+import { IconButton, PressableScale, SFIcon, Txt } from '@/components/ui';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { hasKeyboardController } from '@/lib/keyboard-native';
 import { duration as fmtDuration } from '@/lib/format';
@@ -352,7 +351,7 @@ export function ChatInput({
                   accessibilityHint={onHoldSend ? t('chat.toneTip') : undefined}
                   style={[styles.action, styles.send]}>
                   <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-                  <PaperPlaneTiltIcon size={25} weight="bold" color={inkPeachGlass.ctaText} style={styles.plane} />
+                  <SFIcon ios="paperplane.fill" icon="paper-plane" size={22} color={inkPeachGlass.ctaText} style={styles.plane} />
                 </PressableScale>
               ) : Platform.OS === 'web' || !onVoiceNote ? (
                 <IconButton
@@ -441,7 +440,7 @@ export function ChatInput({
                     accessibilityLabel={t('a11y.send')}
                     style={[styles.action, styles.send, styles.voiceEndAction]}>
                     <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-                    <PaperPlaneTiltIcon size={25} weight="bold" color={inkPeachGlass.ctaText} style={styles.plane} />
+                    <SFIcon ios="paperplane.fill" icon="paper-plane" size={22} color={inkPeachGlass.ctaText} style={styles.plane} />
                   </PressableScale>
                 </>
               ) : voice.phase === 'sending' ? (

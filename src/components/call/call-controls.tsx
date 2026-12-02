@@ -1,10 +1,11 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { PressableScale, Txt } from '@/components/ui';
+import { PressableScale, SFIcon, Txt } from '@/components/ui';
 import { colors, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkRadius } from '@/theme/ink';
 
 /**
  * Mute, End and Speaker under a call (canvas "CallVoice" / "CallGroup", 2026-10-21): two glass
@@ -31,7 +32,7 @@ export function CallControls({
   const { t } = useTranslation();
   return (
     <View style={[styles.controls, { paddingBottom: bottom }, hidden && styles.hidden]}>
-      <Toggle icon="mic-off" label={t('call.mute')} active={muted} onPress={onMute} />
+      <Toggle ios="mic.slash.fill" icon="mic-off" label={t('call.mute')} active={muted} onPress={onMute} />
       <View style={styles.control}>
         <View style={styles.slot}>
           <PressableScale
@@ -41,22 +42,24 @@ export function CallControls({
             haptic
             accessibilityRole="button"
             accessibilityLabel={t('call.end')}>
-            <MaterialCommunityIcons name="phone-hangup" size={32} color={colors.onMedia} />
+            <SFIcon ios="phone.down.fill" icon="call" size={30} color={colors.onMedia} fallbackStyle={styles.hangUpGlyph} />
           </PressableScale>
         </View>
         <Txt style={styles.label}>{t('call.end')}</Txt>
       </View>
-      <Toggle icon="volume-high" label={t('call.speaker')} active={speaker} onPress={onSpeaker} />
+      <Toggle ios="speaker.wave.3.fill" icon="volume-high" label={t('call.speaker')} active={speaker} onPress={onSpeaker} />
     </View>
   );
 }
 
 function Toggle({
+  ios,
   icon,
   label,
   active,
   onPress,
 }: {
+  ios: SFSymbol;
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   active: boolean;
@@ -73,7 +76,7 @@ function Toggle({
           accessibilityLabel={label}
           accessibilityState={{ checked: active }}
           aria-checked={active}>
-          <Ionicons name={icon} size={26} color={active ? '#1C1C1E' : colors.onMedia} />
+          <SFIcon ios={ios} icon={icon} size={24} color={active ? ink.onPill : colors.onMedia} />
         </PressableScale>
       </View>
       <Txt style={styles.label}>{label}</Txt>
@@ -125,4 +128,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  hangUpGlyph: { transform: [{ rotate: '135deg' }] },
 });

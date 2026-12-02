@@ -21,7 +21,7 @@ import { InkChip, InkText } from '@/components/ink';
 import { CharacterAvatar, PressableScale } from '@/components/ui';
 import { relativeStamp, shortName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { friendAccent, isDark, palette, space, systemColors } from '@/theme';
+import { friendAccent, space, systemColors } from '@/theme';
 import { ink, inkRadius } from '@/theme/ink';
 import { type ChatItem, type Filter, FILTERS, isPinned, rowOf, type RowActions } from './types';
 
@@ -46,10 +46,8 @@ const ACTION_GAP = 4;
 const actionsWidth = (count: number) => count * ACTION;
 const WHITE = '#FFFFFF';
 const PINNED_BG = '#14141C';
-/**
- * The unread dot in the brand's peach (owner, 2026-11-09: brand colour, not Messages' blue).
- */
-const UNREAD = isDark ? palette.apricotCalm : palette.apricot600;
+/** The unread dot in the brand's peach (owner, 2026-11-09: brand colour, not Messages' blue). */
+const UNREAD = ink.unread;
 
 /** iOS Messages' swipe colours: blue marks read, orange pins, indigo hides alerts, red deletes. */
 const READ_FILL = systemColors.blue;
@@ -189,7 +187,7 @@ export function PinnedTile({
         <PressableScale
           scaleTo={0.9}
           onPress={onUnpin}
-          hitSlop={8}
+          hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={`${t('chatList.unpin')}, ${item.name}`}
           style={styles.unpinBadge}>

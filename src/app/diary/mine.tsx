@@ -28,7 +28,7 @@ import { diaryDate, relativeStamp } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { dateFromKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
-import { bottomRoom, avatarGradients, colors, isDark, palette, radius, space } from '@/theme';
+import { bottomRoom, avatarGradients, colors, radius, space } from '@/theme';
 import { ink, inkPeachGlass } from '@/theme/ink';
 import type { CharacterGender, DiaryEntry } from '@/types';
 
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardFront: {
-    backgroundColor: isDark ? colors.surfaceAlt : palette.cream100,
+    backgroundColor: colors.surfaceAlt,
     borderColor: ink.elevatedRim,
   },
   cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },

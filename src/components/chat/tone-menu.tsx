@@ -6,7 +6,7 @@ import { MESSAGE_TONES } from '@/ai/tone';
 import { useBackToClose } from '@/components/chat/message-menu';
 import { RideWithComposer } from '@/components/chat/room/keyboard';
 import { PressableScale, Txt } from '@/components/ui';
-import { colors, isDark, radius, shadows, space, systemColors } from '@/theme';
+import { colors, radius, shadows, space, systemColors } from '@/theme';
 import type { MessageTone } from '@/types';
 
 /** Each tone's mark: in this menu and on the corner of a text sent in it. */
@@ -67,7 +67,7 @@ export function ToneMenu({
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
-  dim: { backgroundColor: isDark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.55)' },
+  dim: { backgroundColor: colors.scrim },
   card: {
     position: 'absolute',
     right: space.md,

@@ -285,7 +285,9 @@ export default function DateScreen() {
       {picked != null ? (
         <View style={[styles.bar, { paddingBottom: bottomRoom(insets.bottom, space.lg) + space.md }]}>
           <PressableScale scaleTo={0.97} accessibilityRole="button" style={[styles.bigButton, { backgroundColor: look.ink }]} onPress={next}>
-            <Txt style={styles.bigButtonText}>{last ? t('date.finish') : t('date.next')}</Txt>
+            <Txt style={styles.bigButtonText} lines={2}>
+              {last ? t('date.finish') : t('date.next')}
+            </Txt>
           </PressableScale>
         </View>
       ) : null}
@@ -432,14 +434,16 @@ const styles = StyleSheet.create({
   },
   bigButton: {
     alignSelf: 'stretch',
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     borderRadius: inkRadius.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  bigButtonText: { ...inkFace('bodyStrong'), color: colors.white },
+  bigButtonText: { ...inkFace('bodyStrong'), color: colors.white, flexShrink: 1, textAlign: 'center' },
   greyButton: { marginTop: -6, backgroundColor: systemColors.fill },
   greyButtonText: { fontWeight: '600', color: colors.text },
   end: { flexGrow: 1, alignItems: 'center', gap: 16, paddingHorizontal: space.lg, paddingTop: 70 },

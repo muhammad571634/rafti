@@ -7,7 +7,8 @@ import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useBackToClose } from '@/components/chat/message-menu';
 import { Txt } from '@/components/ui';
 import { previewFor } from '@/store/use-app-store';
-import { aurora, colors, isDark, space } from '@/theme';
+import { colors, shadows, space } from '@/theme';
+import { ink } from '@/theme/ink';
 import type { Message } from '@/types';
 
 /** The chat the menu is open for, as the Chats tab knows it. */
@@ -56,7 +57,7 @@ export function ChatMenu({ target, messages, onClose, onPin, onToggleRead, onMut
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <BlurView
           intensity={28}
-          tint={isDark ? 'dark' : 'light'}
+          tint="dark"
           blurMethod="dimezisBlurView"
           blurReductionFactor={2}
           blurTarget={blurTarget}
@@ -136,7 +137,7 @@ function MenuRow({
       accessibilityRole="menuitem"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.row, line && styles.rowLine, pressed && styles.rowPressed]}>
-      <Txt style={styles.rowText} color={tint}>
+      <Txt style={styles.rowText} color={tint} lines={2}>
         {label}
       </Txt>
       <Ionicons name={icon} size={20} color={tint} />
@@ -146,18 +147,17 @@ function MenuRow({
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(30,20,40,0.12)' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   stack: { flex: 1, justifyContent: 'center', paddingHorizontal: space.lg, gap: 18 },
   flex: { flex: 1, minWidth: 0 },
   preview: {
     borderRadius: 26,
+    borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors.surface,
-    shadowColor: colors.black,
-    shadowOpacity: 0.28,
-    shadowRadius: 25,
-    shadowOffset: { width: 0, height: 20 },
-    elevation: 16,
+    backgroundColor: ink.elevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.elevatedRim,
+    ...shadows.raised,
   },
   head: {
     height: 60,
@@ -166,36 +166,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: aurora.separator,
+    borderBottomColor: ink.line,
   },
   name: { fontSize: 16, fontWeight: '600', color: colors.text },
-  subtitle: { fontSize: 12, color: aurora.textMuted },
+  subtitle: { fontSize: 12, color: ink.text2 },
   lines: { padding: 14, gap: 6 },
   bubble: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18 },
   // The preview shows your bubble as the chat does.
   mine: { alignSelf: 'flex-end', maxWidth: '72%', backgroundColor: colors.bubbleSelf },
-  // On the white card their white bubble needs the grey of a light fill to show.
-  theirs: { alignSelf: 'flex-start', maxWidth: '76%', backgroundColor: colors.surfaceAlt },
+  // Their reply bubble on the elevated card surface.
+  theirs: { alignSelf: 'flex-start', maxWidth: '76%', backgroundColor: ink.elevatedCard },
   bubbleText: { fontSize: 16, lineHeight: 21, color: colors.text },
   mineText: { color: colors.bubbleSelfText },
   menu: {
     width: 250,
     borderRadius: 22,
+    borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: isDark ? 'rgba(40,40,44,0.82)' : 'rgba(250,248,246,0.82)',
+    backgroundColor: ink.elevated,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+    borderColor: ink.elevatedRim,
   },
   row: {
-    height: 48,
+    minHeight: 48,
+    paddingVertical: 10,
     paddingHorizontal: space.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: space.sm,
   },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: isDark ? 'rgba(84,84,88,0.55)' : 'rgba(60,60,67,0.18)' },
-  rowPressed: { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)' },
-  rowText: { fontSize: 17, letterSpacing: -0.4 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ink.line },
+  rowPressed: { backgroundColor: ink.tintFill },
+  rowText: { flexShrink: 1, fontSize: 17, letterSpacing: -0.4 },
   // The destructive group sits apart, as iOS separates menu groups.
-  gap: { height: 8, backgroundColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(60,60,67,0.12)' },
+  gap: { height: 8, backgroundColor: colors.scrim },
 });

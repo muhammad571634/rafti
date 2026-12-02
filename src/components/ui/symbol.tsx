@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type AnimationSpec, SymbolView, type SymbolWeight } from 'expo-symbols';
-import { Platform } from 'react-native';
+import { Platform, type StyleProp, type TextStyle, View, type ViewStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 /**
@@ -14,6 +14,8 @@ export function SFIcon({
   color,
   animation,
   weight,
+  style,
+  fallbackStyle,
 }: {
   ios: SFSymbol;
   icon: keyof typeof Ionicons.glyphMap;
@@ -22,8 +24,15 @@ export function SFIcon({
   animation?: AnimationSpec;
   /** The SF Symbol's stroke (iOS only), e.g. `light` for the thin line icons. */
   weight?: SymbolWeight;
+  style?: StyleProp<ViewStyle>;
+  fallbackStyle?: StyleProp<TextStyle>;
 }) {
-  const fallback = <Ionicons name={icon} size={size} color={color} />;
+  const glyph = <Ionicons name={icon} size={size} color={color} style={fallbackStyle} />;
+  const fallback = style ? (
+    <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>{glyph}</View>
+  ) : (
+    glyph
+  );
   if (Platform.OS !== 'ios') return fallback;
   return (
     <SymbolView
@@ -33,7 +42,7 @@ export function SFIcon({
       animationSpec={animation}
       weight={weight}
       fallback={fallback}
-      style={{ width: size, height: size }}
+      style={[{ width: size, height: size }, style]}
     />
   );
 }

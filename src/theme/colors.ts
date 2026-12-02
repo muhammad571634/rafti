@@ -232,6 +232,7 @@ export const nightColors: Record<keyof typeof lightColors, string> = {
   tabActive: '#FFFFFF',
   textOnInk: '#000000',
   successText: '#30D158',
+  danger: '#FF453A',
   dangerSoft: '#3A1D1D',
 };
 
@@ -450,7 +451,7 @@ export const moduleFills: Record<string, string> = {
   radio: systemColors.purple,
   board: systemColors.cyan,
   bond: systemColors.mint,
-  note: systemColors.yellow,
+  note: palette.apricotCalm,
 };
 
 /**
@@ -650,7 +651,7 @@ const playfulNight = {
       /** The red count chip (Unread) and the LIVE chip. */
       red: systemColors.red,
       /** Today's "Waiting for you" bubble and the sealed note's envelope, and what reads on them. */
-      sun: '#8A6400',
+      sun: '#9A4F12',
       sunInk: '#FFFFFF',
       /**
        * The tab bar's chosen tab: a grey capsule with a white glyph, as by day (owner 2026-11-09: no
@@ -772,7 +773,7 @@ export const moduleTints: Record<string, string> = isDark
       radio: '#37244A',
       board: '#163A44',
       bond: '#163F3A',
-      note: '#4A3E10',
+      note: '#3A281E',
     }
   : {
       calls: '#CDEFD6',
@@ -808,13 +809,13 @@ export const moduleGlass: Record<string, StainedGlass> | null = isDark
       // The Store wears the brand as clear glass with a peach rim (owner, 2026-11-24): an amber stain read as a second, yellow peach.
       store: stained('255,255,255', '255,255,255', '235,173,132'),
       radio: stained('236,72,153', '157,23,77', '244,114,182'),
-      diary: stained('217,119,6', '120,53,15', '251,191,36'),
+      diary: stained('194,106,74', '108,48,32', '235,173,132'),
       date: stained('244,63,94', '136,19,55', '251,113,133'),
       photo: stained('59,130,246', '30,64,175', '96,165,250'),
       contacts: stained('148,163,184', '51,65,85', '203,213,225'),
       gifts: stained('255,55,95', '150,20,55', '255,110,140'),
       board: stained('6,182,212', '21,94,117', '34,211,238'),
-      note: stained('234,179,8', '133,77,14', '250,204,21'),
+      note: stained('235,173,132', '124,62,42', '235,173,132'),
     }
   : null;
 

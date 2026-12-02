@@ -77,9 +77,9 @@ export function Button({
             <Txt
               variant={size === 'sm' ? 'smallStrong' : 'bodyStrong'}
               color={fg}
-              lines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              lines={size === 'sm' ? 1 : 2}
+              center
+              style={styles.label}
               maxFontSizeMultiplier={1.4}>
               {label}
             </Txt>
@@ -149,6 +149,8 @@ const sheet = themed(({ colors }) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.sm,
+      maxWidth: '100%',
     },
+    label: { flexShrink: 1 },
   }),
 );

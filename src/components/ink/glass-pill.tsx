@@ -51,7 +51,7 @@ export function PhotoGlassPill({
       scaleTo={0.96}
       haptic={haptic}
       disabled={disabled}
-      hitSlop={4}
+      hitSlop={6}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}

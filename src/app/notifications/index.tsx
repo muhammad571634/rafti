@@ -17,7 +17,7 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /** Kinds drawn with an icon instead of the character's face; modules in their Today colour. */
 const ICONS: Partial<Record<InboxKind, { icon: IconName; fill: string }>> = {
-  plan: { icon: 'calendar', fill: systemColors.red },
+  plan: { icon: 'calendar', fill: systemColors.indigo },
   levelUp: { icon: MODULE_GLYPH.bond.icon, fill: moduleFills.bond },
   spin: { icon: MODULE_GLYPH.gifts.icon, fill: moduleFills.gifts },
 };

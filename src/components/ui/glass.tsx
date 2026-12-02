@@ -89,7 +89,13 @@ export function GlassIcons({
 export function BackButton({ onPress }: { onPress?: () => void }) {
   const router = useRouter();
   const { t } = useTranslation();
-  return <GlassButton icon="chevron-back" accessibilityLabel={t('a11y.back')} onPress={onPress ?? (() => router.back())} />;
+  return (
+    <GlassButton
+      icon="chevron-back"
+      accessibilityLabel={t('a11y.back')}
+      onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')))}
+    />
+  );
 }
 
 /**

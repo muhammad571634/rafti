@@ -27,7 +27,7 @@ import { useFriendName } from '@/hooks/use-friend-name';
 import { haptic } from '@/lib/haptics';
 import { dateFromKey, dayKey } from '@/mock';
 import { useAppStore } from '@/store/use-app-store';
-import { bottomRoom, avatarGradients, colors, friendAccent, isDark, radius, shadows, space } from '@/theme';
+import { bottomRoom, avatarGradients, colors, friendAccent, radius, shadows, space } from '@/theme';
 import { ink } from '@/theme/ink';
 import type { Character, CharacterDiaryPage } from '@/types';
 
@@ -375,7 +375,7 @@ function CoverCard({
   return (
     <Animated.View style={[{ width, height }, focus]}>
       {/* At night a warm amber glow behind the mascot's own diary (owner's brief, 2026-11-11). */}
-      {isDark && card.kind === 'mine' ? <View pointerEvents="none" style={styles.mascotGlow} /> : null}
+      {card.kind === 'mine' ? <View pointerEvents="none" style={styles.mascotGlow} /> : null}
       <PressableScale
         style={[styles.card, isFront && styles.cardFront, shadows.raised]}
         scaleTo={0.97}

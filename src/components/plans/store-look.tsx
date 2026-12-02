@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
-import { bottomRoom, aurora, colors, gradients, isDark, space, storeColors, systemColors, systemGround, type Look } from '@/theme';
+import { bottomRoom, aurora, colors, gradients, space, storeColors, systemColors, systemGround, type Look } from '@/theme';
 import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 /** The Store's colours (`storeColors` in the theme) and the parts both tabs share. */
@@ -18,10 +18,10 @@ const PRO_STOPS = [0, 0.55, 1] as const;
 
 /** Android ignores the `shadow*` props, so it draws the same soft drop as a CSS box-shadow. */
 export const CARD_SHADOW = Platform.select<ViewStyle>({
-  android: { boxShadow: `0px 6px 10px ${aurora.shadow}${isDark ? '59' : '14'}` },
+  android: { boxShadow: `0px 6px 10px ${aurora.shadow}59` },
   default: {
     shadowColor: aurora.shadow,
-    shadowOpacity: isDark ? 0.35 : 0.08,
+    shadowOpacity: 0.35,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 6 },
   },
@@ -115,7 +115,7 @@ export function StoreBuyBar({
   return (
     <View style={[styles.bar, { paddingBottom: bottomRoom(insets.bottom, space.md) + 6 }]}>
       {Platform.OS === 'ios' ? (
-        <BlurView intensity={40} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
       ) : null}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: fill }]} />
       {children}
@@ -128,7 +128,7 @@ export function StoreBuyBar({
         style={[styles.cta, !look && !disabled && styles.ctaPeach, look && { backgroundColor: look.strong }, disabled && styles.ctaOff]}>
         {!look && !disabled ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
         {left}
-        <Txt style={[styles.ctaText, look && styles.ctaTextOnLook, disabled && styles.ctaTextOff]} lines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        <Txt style={[styles.ctaText, look && styles.ctaTextOnLook, disabled && styles.ctaTextOff]} lines={2}>
           {label}
         </Txt>
       </PressableScale>
@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
   },
   cta: {
     minHeight: 52,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     borderRadius: inkRadius.pill,
     overflow: 'hidden',
     flexDirection: 'row',
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   // iOS's disabled prominent button: a grey fill and a faint label, not a faded accent. Opaque, so
   // the rows scrolling under the bar never show through the button.
   ctaOff: { backgroundColor: systemGround.fillSolid },
-  ctaText: { flexShrink: 1, ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
+  ctaText: { flexShrink: 1, textAlign: 'center', ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
   ctaTextOnLook: { color: colors.white },
   ctaTextOff: { color: colors.textFaint },
   caption: { ...inkFace('footnote'), color: aurora.textMuted },

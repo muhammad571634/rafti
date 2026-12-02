@@ -1,10 +1,7 @@
-import { MoonStarsIcon } from 'phosphor-react-native/src/icons/MoonStars';
-import { PaperclipIcon } from 'phosphor-react-native/src/icons/Paperclip';
-import { HeartIcon } from 'phosphor-react-native/src/icons/Heart';
-import { StarIcon } from 'phosphor-react-native/src/icons/Star';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, Pattern, Rect } from 'react-native-svg';
 
+import { SFIcon } from '@/components/ui/symbol';
 import type { BoardStyleId } from '@/types';
 
 /**
@@ -186,26 +183,40 @@ export function Stationery({
         ) : null}
       </Svg>
 
-      {/* One ornament per paper, drawn with the app's icon set. */}
+      {/* One ornament per paper, drawn with SF Symbols (Ionicons fallback on Android). */}
       {id === 'cloud' ? (
         <>
-          <StarIcon size={icon} weight="fill" color="#C9C0F2" style={[styles.abs, { left: 2, top: 2 }]} />
-          <StarIcon size={icon * 1.4} weight="fill" color="#C9C0F2" style={[styles.abs, { left: 4, bottom: 0 }]} />
+          <View pointerEvents="none" style={[styles.abs, { left: 2, top: 2 }]}>
+            <SFIcon ios="star.fill" icon="star" size={icon} color="#C9C0F2" />
+          </View>
+          <View pointerEvents="none" style={[styles.abs, { left: 4, bottom: 0 }]}>
+            <SFIcon ios="star.fill" icon="star" size={icon * 1.4} color="#C9C0F2" />
+          </View>
         </>
       ) : null}
       {id === 'gingham' ? (
-        <HeartIcon size={icon * 1.4} weight="fill" color="#F6A9BA" style={[styles.abs, { right: 6, bottom: 4 }]} />
+        <View pointerEvents="none" style={[styles.abs, { right: 6, bottom: 4 }]}>
+          <SFIcon ios="heart.fill" icon="heart" size={icon * 1.4} color="#F6A9BA" />
+        </View>
       ) : null}
       {id === 'stripes' ? (
-        <MoonStarsIcon size={icon * 1.5} weight="duotone" color="#8DA4D6" style={[styles.abs, { alignSelf: 'center', top: -4, left: w / 2 - icon * 0.75 }]} />
+        <View pointerEvents="none" style={[styles.abs, { top: -4, left: w / 2 - icon * 0.75 }]}>
+          <SFIcon ios="moon.stars.fill" icon="moon" size={icon * 1.5} color="#8DA4D6" />
+        </View>
       ) : null}
       {id === 'kraft' ? (
-        <PaperclipIcon size={icon * 1.6} weight="bold" color="#B7B24A" style={[styles.abs, { left: w / 2 - icon * 0.8, top: -icon * 0.6 }]} />
+        <View pointerEvents="none" style={[styles.abs, { left: w / 2 - icon * 0.8, top: -icon * 0.6 }]}>
+          <SFIcon ios="paperclip" icon="attach" size={icon * 1.6} color="#B7B24A" />
+        </View>
       ) : null}
       {id === 'pinned' ? (
         <>
-          <PaperclipIcon size={icon * 1.4} weight="bold" color="#5B9BE6" style={[styles.abs, { left: w * 0.42, top: -icon * 0.4 }]} />
-          <PaperclipIcon size={icon * 1.4} weight="bold" color="#5B9BE6" style={[styles.abs, { left: w * 0.48, bottom: -icon * 0.3 }]} />
+          <View pointerEvents="none" style={[styles.abs, { left: w * 0.42, top: -icon * 0.4 }]}>
+            <SFIcon ios="paperclip" icon="attach" size={icon * 1.4} color="#5B9BE6" />
+          </View>
+          <View pointerEvents="none" style={[styles.abs, { left: w * 0.48, bottom: -icon * 0.3 }]}>
+            <SFIcon ios="paperclip" icon="attach" size={icon * 1.4} color="#5B9BE6" />
+          </View>
         </>
       ) : null}
 
