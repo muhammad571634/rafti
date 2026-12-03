@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sigmazam — Smart Today Widgets Prototype (11 Widgets · Apple HIG + Ink Night+)</title>
+<style>
+  :root {
+    --ground: #09090D;
+    --card: #16161E;
+    --elevated: #1F1F2B;
+    --raised: rgba(118, 118, 128, 0.24);
+    --edge: rgba(255, 255, 255, 0.09);
+    --top-sheen: rgba(255, 255, 255, 0.24);
+    --text: #FFFFFF;
+    --text2: rgba(235, 235, 245, 0.66);
+    --text3: rgba(235, 235, 245, 0.48);
+    --peach: #EBAD84;
+    --peach-ink: #2B1305;
+    --peach-rim: rgba(235, 173, 132, 0.52);
+    --green: #30D158;
+    --red: #FF453A;
+    --blue: #0A84FF;
+    --cyan: #64D2FF;
+    --violet: #A78BFA;
+    --rose: #FB7185;
+    --teal: #2DD4BF;
+    --pink: #F472B6;
+    --amber: #F5B971;
+    --radius-card: 28px;
+    --radius-pill: 999px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --font-serif: "New York", "Iowan Old Style", Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: radial-gradient(circle at 20% 0%, rgba(139, 92, 246, 0.12), transparent 42%),
+                radial-gradient(circle at 82% 10%, rgba(235, 173, 132, 0.10), transparent 40%),
+                #050508;
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    padding: 24px 20px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+
+  /* Header & Controls */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: rgba(22, 22, 30, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 22px;
+    backdrop-filter: blur(20px);
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .brand-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-title h1 .tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--peach);
+    background: rgba(235, 173, 132, 0.14);
+    border: 1px solid rgba(235, 173, 132, 0.34);
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.2px;
+  }
+  .brand-title p {
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: #0D0D13;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--peach);
+    box-shadow: inset 0 0 0 1px rgba(235, 173, 132, 0.40);
+  }
+
+  /* Scenario Bar */
+  .scenario-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: rgba(22, 22, 30, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+  }
+  .scenario-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-right: 4px;
+  }
+  .scen-btn {
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .scen-btn:hover { background: rgba(255, 255, 255, 0.11); }
+  .scen-btn.active {
+    background: var(--peach);
+    color: var(--peach-ink);
+    border-color: rgba(255, 228, 206, 0.5);
+  }
+
+  /* Main 2-column Stage */
+  .stage {
+    display: grid;
+    grid-template-columns: 396px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .stage { grid-template-columns: 1fr; justify-items: center; }
+  }
+
+  /* Left: Realistic iPhone Frame */
+  .phone-wrap {
+    position: sticky;
+    top: 20px;
+  }
+  .phone {
+    width: 390px;
+    background: var(--ground);
+    border-radius: 50px;
+    border: 6px solid #262630;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .status-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    padding: 12px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .dynamic-island {
+    width: 96px;
+    height: 26px;
+    background: #000;
+    border-radius: 999px;
+    position: absolute;
+    left: 50%;
+    top: 9px;
+    transform: translateX(-50%);
+  }
+
+  /* Today Hero */
+  .hero {
+    height: 248px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero img.bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 4%;
+  }
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(9,9,13,0.45) 0%, rgba(9,9,13,0.05) 38%, rgba(9,9,13,0.68) 74%, #09090D 100%);
+  }
+  .hero-top {
+    position: absolute;
+    top: 46px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    z-index: 10;
+  }
+  .glass-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(20, 20, 26, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    position: relative;
+  }
+  .glass-circle img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .hero-bottom {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 12px;
+    z-index: 10;
+  }
+  .hero-name {
+    font-family: var(--font-serif);
+    font-size: 31px;
+    line-height: 1.05;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+  }
+  .hero-quote-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-bubble {
+    flex: 1;
+    background: rgba(16, 16, 24, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+  }
+  .hero-chat-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(24, 24, 34, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .red-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    padding: 0 5px;
+    border: 1.5px solid #09090D;
+  }
+
+  /* Sealed Note Row */
+  .note-row {
+    margin: 6px 16px 14px;
+    background: var(--card);
+    border: 1px solid var(--edge);
+    border-radius: 20px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .note-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(235, 173, 132, 0.16);
+    border: 1px solid rgba(235, 173, 132, 0.30);
+    display: grid;
+    place-items: center;
+    color: #FFD60A;
+  }
+  .note-body { flex: 1; min-width: 0; }
+  .note-title { font-size: 14px; font-weight: 600; color: #fff; }
+  .note-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  /* 2x2 Smart Stack Grid inside Phone */
+  .grid-2x2 {
+    padding: 0 16px 86px;
+    display: grid;
+    grid-template-columns: repeat(2, 173px);
+    gap: 12px;
+  }
+
+  .stack-slot {
+    position: relative;
+    width: 173px;
+    height: 173px;
+    border-radius: var(--radius-card);
+  }
+  .stack-dots {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 15;
+    padding: 4px 2px;
+    cursor: pointer;
+  }
+  .s-dot {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.32);
+    transition: all 0.22s ease;
+    position: relative;
+  }
+  .s-dot.on {
+    height: 12px;
+    background: rgba(255, 255, 255, 0.94);
+  }
+  .s-dot.alert::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+
+  /* Bottom Liquid Glass Tab Bar */
+  .tabbar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    height: 58px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(40,40,50,0.92), rgba(20,20,28,0.96));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 5px;
+    z-index: 25;
+  }
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    position: relative;
+  }
+  .tab-item.on {
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.20);
+    color: var(--peach);
+  }
+
+  /* Right: 11-Widget Showcase Catalog */
+  .catalog-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .catalog-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .catalog-header span {
+    font-size: 12.5px;
+    color: var(--text2);
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+    gap: 18px;
+  }
+
+  .showcase-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .cell-meta {
+    width: 173px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .cell-arch {
+    color: var(--text2);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-pill {
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text2);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .score-pill.hot {
+    background: rgba(235, 173, 132, 0.16);
+    color: var(--peach);
+    border-color: rgba(235, 173, 132, 0.42);
+  }
+
+  /* =========================================================
+     CORE WIDGET CARD SURFACE (Ink Night+ 173x173 Squircle)
+     ========================================================= */
+  .widget {
+    width: 173px;
+    height: 173px;
+    border-radius: var(--radius-card);
+    position: relative;
+    overflow: hidden;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    user-select: none;
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+  .widget::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18px;
+    right: 18px;
+    height: 1px;
+    background: var(--top-sheen);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .widget:active { transform: scale(0.985); }
+
+  /* Module stained-glass themes (exact src/theme/colors.ts hues) */
+  .w-sleep   { background: linear-gradient(145deg, rgba(139,92,246,0.28), rgba(45,38,118,0.24) 55%, #121122 100%); border: 1px solid rgba(167,139,250,0.30); }
+  .w-date    { background: linear-gradient(145deg, rgba(244,63,94,0.26), rgba(112,20,52,0.22) 55%, #190F16 100%); border: 1px solid rgba(251,113,133,0.30); }
+  .w-calls   { background: linear-gradient(145deg, rgba(34,197,139,0.25), rgba(18,74,56,0.22) 55%, #0F1A17 100%); border: 1px solid rgba(52,211,153,0.30); }
+  .w-bond    { background: linear-gradient(145deg, rgba(20,184,166,0.26), rgba(17,86,82,0.22) 55%, #0E191A 100%); border: 1px solid rgba(45,212,191,0.30); }
+  .w-gifts   { background: linear-gradient(145deg, rgba(255,55,95,0.26), rgba(130,22,52,0.22) 55%, #191015 100%); border: 1px solid rgba(255,110,140,0.32); }
+  .w-store   { background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04) 55%, #13131A 100%); border: 1px solid rgba(235,173,132,0.36); }
+  .w-diary   { background: linear-gradient(145deg, rgba(194,106,74,0.28), rgba(92,42,28,0.24) 55%, #191210 100%); border: 1px solid rgba(235,173,132,0.30); }
+  .w-board   { background: linear-gradient(145deg, rgba(6,182,212,0.26), rgba(20,86,112,0.22) 55%, #0E181E 100%); border: 1px solid rgba(34,211,238,0.30); }
+  .w-radio   { background: linear-gradient(145deg, rgba(236,72,153,0.28), rgba(120,22,68,0.24) 55%, #1A1018 100%); border: 1px solid rgba(244,114,182,0.32); }
+  .w-photos  { background: #14141C; border: 1px solid rgba(96,165,250,0.32); padding: 0; }
+  .w-contacts{ background: linear-gradient(145deg, rgba(148,163,184,0.24), rgba(51,65,85,0.22) 55%, #13161E 100%); border: 1px solid rgba(203,213,225,0.26); }
+
+  /* Shared Widget Micro-Components */
+  .w-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 2;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+    min-width: 0;
+  }
+  .kicker span.txt {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kicker-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    white-space: nowrap;
+  }
+  .kicker-pill.violet { background: rgba(167,139,250,0.22); border-color: rgba(167,139,250,0.42); color: #E2D6FF; }
+  .kicker-pill.cyan   { background: rgba(100,210,255,0.20); border-color: rgba(100,210,255,0.42); color: #CCF1FF; }
+  .kicker-pill.peach  { background: rgba(235,173,132,0.20); border-color: rgba(235,173,132,0.45); color: var(--peach); }
+  .kicker-pill.green  { background: rgba(48,209,88,0.22); border-color: rgba(48,209,88,0.44); color: #A6F4B8; }
+  .kicker-pill.red    { background: rgba(255,69,58,0.24); border-color: rgba(255,69,58,0.48); color: #FFB3AE; }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+  }
+
+  .w-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .w-btn:hover { background: rgba(255, 255, 255, 0.22); }
+  .w-btn:active { transform: scale(0.88); }
+  .w-btn.peach { background: var(--peach); color: var(--peach-ink); border-color: rgba(255,228,206,0.5); }
+  .w-btn.go    { background: var(--green); color: #fff; border-color: rgba(255,255,255,0.34); }
+  .w-btn.glass { background: rgba(15, 15, 22, 0.54); border-color: rgba(255, 255, 255, 0.34); backdrop-filter: blur(8px); }
+
+  .ava {
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .ava-18 { width: 19px; height: 19px; border: 1px solid rgba(255,255,255,0.35); }
+  .ava-24 { width: 24px; height: 24px; border: 1.5px solid rgba(255,255,255,0.7); }
+  .ava-28 { width: 28px; height: 28px; border: 1.5px solid rgba(255,255,255,0.85); }
+  .ava-48 { width: 48px; height: 48px; border: 2px solid rgba(255,255,255,0.92); }
+
+  .foot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 2;
+  }
+  .who-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .who-txt {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(235, 235, 245, 0.80);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 1. SLEEP: Clock Archetype + Inline Toggle */
+  .toggle-pill {
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    flex-shrink: 0;
+  }
+  .toggle-pill.on {
+    background: var(--violet);
+    border-color: rgba(255, 255, 255, 0.35);
+    justify-content: flex-end;
+  }
+  .toggle-knob {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  }
+  .clock-hero {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    position: relative;
+    padding: 2px 0;
+  }
+  .clock-num {
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1.4px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #FFFFFF 20%, rgba(215, 200, 255, 0.88) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .clock-hero.dimmed .clock-num {
+    opacity: 0.42;
+  }
+  .clock-ampm {
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(235, 235, 245, 0.65);
+  }
+  .dot-bg-pattern {
+    position: absolute;
+    inset: 26px 10px 44px;
+    background-image: radial-gradient(rgba(167, 139, 250, 0.20) 1.2px, transparent 1.2px);
+    background-size: 7px 7px;
+    mask-image: radial-gradient(circle at 42% 50%, black 20%, transparent 78%);
+    pointer-events: none;
+  }
+  .week-strip {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .wk-d {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .wk-d.on {
+    color: #16102B;
+    background: #DDD0FF;
+  }
+  .cta-mini-pill {
+    width: 100%;
+    height: 32px;
+    border-radius: 999px;
+    border: none;
+    background: var(--peach);
+    color: var(--peach-ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .cta-mini-pill:active { transform: scale(0.95); }
+  .cta-mini-pill.done {
+    background: rgba(48, 209, 88, 0.20);
+    color: #98F5AE;
+    border: 1px solid rgba(48, 209, 88, 0.42);
+  }
+  .cta-mini-pill.ghost {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+  }
+
+  /* 2. DATE: Nested Wallet Ticket Archetype */
+  .mini-ticket {
+    border-radius: 16px;
+    padding: 10px 11px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  .mini-ticket.rooftop { background: linear-gradient(135deg, #3A4B96 0%, #1B2054 100%); }
+  .mini-ticket.rain    { background: linear-gradient(135deg, #4B7BE5 0%, #24489A 100%); }
+  .mini-ticket.festival{ background: linear-gradient(135deg, #F58642 0%, #C73832 100%); }
+  .ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .ticket-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.18;
+    color: #fff;
+    letter-spacing: -0.2px;
+  }
+  .ticket-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: rgba(9, 9, 13, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #fff;
+  }
+
+  /* 3. CALLS: Contact Action Archetype */
+  .contact-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .ava-ring-wrap {
+    position: relative;
+  }
+  .call-badge-dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid #0F1A17;
+    display: grid;
+    place-items: center;
+    color: #fff;
+  }
+  .call-badge-dot.missed { background: var(--red); }
+  .contact-name { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+  .contact-sub { font-size: 11.5px; font-weight: 600; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .contact-sub.missed { color: #FF8A80; }
+  .dual-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .act-pill {
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .act-pill:active { transform: scale(0.94); }
+  .act-pill.go { background: var(--green); border-color: rgba(255,255,255,0.3); color: #05220D; font-weight: 700; }
+
+  /* 4. BOND: Chunky Progress Pill Gauge (Pinterest DJI Neo) */
+  .bond-level-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .big-fig {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-unit {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(235, 235, 245, 0.72);
+  }
+  .chunky-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    padding: 2px;
+    overflow: hidden;
+    margin: 7px 0 5px;
+  }
+  .chunky-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2DD4BF, #7CF7DF);
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.55);
+    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bond-hint {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(235, 235, 245, 0.82);
+    line-height: 1.25;
+  }
+
+  /* 5. GIFTS: 7-Day Streak Capsules + Inline Claim */
+  .streak-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin: 6px 6px 8px 0;
+  }
+  .s-cap {
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+  }
+  .s-cap.done {
+    background: rgba(48, 209, 88, 0.24);
+    border-color: rgba(48, 209, 88, 0.52);
+    color: #98F5AE;
+  }
+  .s-cap.today {
+    background: rgba(235, 173, 132, 0.26);
+    border-color: var(--peach);
+    color: #FFF3EA;
+    box-shadow: 0 0 10px rgba(235, 173, 132, 0.35);
+  }
+
+  /* 6. STORE: Mini Wallet Card Metaphor (Pinterest Balance Card) */
+  .mini-wallet {
+    background: linear-gradient(135deg, rgba(235,173,132,0.28) 0%, rgba(235,173,132,0.10) 60%, rgba(255,255,255,0.06) 100%);
+    border: 1px solid rgba(235, 173, 132, 0.44);
+    border-radius: 16px;
+    padding: 9px 11px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px rgba(0, 0, 0, 0.28);
+  }
+  .wallet-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: rgba(255, 240, 228, 0.85);
+    margin-bottom: 3px;
+  }
+  .wallet-bal {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    color: #FFF7F0;
+  }
+  .wallet-sub {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--peach);
+    margin-top: 2px;
+  }
+
+  /* 7. DIARY & 8. BOARD: Editorial Quote Cards */
+  .serif-quote {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.28;
+    color: rgba(255, 250, 244, 0.94);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .board-quote {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.15px;
+    color: rgba(255, 255, 255, 0.92);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .board-quote em {
+    font-style: normal;
+    color: var(--cyan);
+  }
+
+  /* 9. RADIO: Mini Player Archetype (Pinterest Spotify) */
+  .radio-mid {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .radio-cover {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+  }
+  .radio-info { min-width: 0; flex: 1; }
+  .radio-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .radio-by { font-size: 11px; color: rgba(255, 225, 240, 0.72); margin-top: 2px; }
+  .player-dock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(9, 9, 13, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 4px 10px 4px 4px;
+  }
+  .play-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: #fff;
+    color: #1A0B14;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease;
+  }
+  .play-btn:active { transform: scale(0.88); }
+  .scrub-wrap { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .scrub-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+  .scrub-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--pink);
+    transition: width 0.25s linear;
+  }
+  .scrub-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  /* 10. PHOTOS: Full-Bleed Glass Card (Pinterest Suggested by AI) */
+  .photo-full {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 6%;
+  }
+  .photo-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(9,9,13,0.18) 0%, rgba(9,9,13,0.04) 45%, rgba(9,9,13,0.82) 100%);
+  }
+  .photo-inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .photo-pill {
+    align-self: flex-start;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(16, 16, 24, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(10px);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* 11. CONTACTS: Social Cluster + Pill Chips (Pinterest Hiroto_98) */
+  .ava-cluster {
+    display: flex;
+    align-items: center;
+  }
+  .ava-cluster img + img { margin-left: -9px; }
+  .chip-trio {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.90);
+  }
+
+  /* Toast feedback for inline widget actions */
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(28, 28, 38, 0.94);
+    border: 1px solid rgba(235, 173, 132, 0.45);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transition: all 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 100;
+    pointer-events: none;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* Icon helper */
+  svg.ico { width: 14px; height: 14px; flex-shrink: 0; }
+  svg.ico-sm { width: 12px; height: 12px; flex-shrink: 0; }
+  svg.ico-md { width: 16px; height: 16px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Top Control Bar -->
+  <header class="topbar">
+    <div class="brand-title">
+      <h1>Sigmazam · Smart Today Widgets <span class="tag">Phase 1 Interactive Prototype</span></h1>
+      <p id="subtitle">All 11 widgets · 6 Apple HIG archetypes · 0–100 Smart Stack relevance · Working inline toggles, Claim &amp; Play/Pause</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Widget data state">
+        <button id="mode-active" class="active" onclick="setMode('active')">⚡ Active / Live</button>
+        <button id="mode-empty" onclick="setMode('empty')">🌙 Empty / Off States</button>
+      </div>
+      <div class="seg" role="group" aria-label="Language">
+        <button id="lang-en" class="active" onclick="setLang('en')">EN</button>
+        <button id="lang-ru" onclick="setLang('ru')">RU</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Smart Stack Relevance Scenario Bar -->
+  <div class="scenario-bar">
+    <span class="scenario-label" id="scen-label">Smart Stack Simulator:</span>
+    <button class="scen-btn active" data-scen="evening" onclick="setScenario('evening')">🌙 Bedtime (22:30)</button>
+    <button class="scen-btn" data-scen="morning" onclick="setScenario('morning')">☀️ Morning (08:15)</button>
+    <button class="scen-btn" data-scen="plan" onclick="setScenario('plan')">📅 Plan in 45m</button>
+    <button class="scen-btn" data-scen="missed" onclick="setScenario('missed')">📞 Missed Call</button>
+    <button class="scen-btn" data-scen="dayAlarm" onclick="setScenario('dayAlarm')">⏰ Nap Alarm (14:30)</button>
+    <button class="scen-btn" data-scen="radio" onclick="setScenario('radio')">🎙 New Voice Gift</button>
+  </div>
+
+  <!-- Main Stage -->
+  <main class="stage">
+    <!-- Left: Authentic iPhone Today Preview -->
+    <section class="phone-wrap">
+      <div class="phone">
+        <div class="status-bar">
+          <span id="clock-status">22:30</span>
+          <div class="dynamic-island"></div>
+          <span>5G · 88%</span>
+        </div>
+
+        <!-- Today Hero -->
+        <div class="hero">
+          <img class="bg" src="../../assets/portraits/c_clara.jpg" alt="Clara" />
+          <div class="hero-scrim"></div>
+          <div class="hero-top">
+            <div class="glass-circle">
+              <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="red-badge">2</span>
+            </div>
+            <div class="glass-circle">
+              <img src="../../assets/avatars/c_ethan_avatar.jpg" alt="You" />
+            </div>
+          </div>
+          <div class="hero-bottom">
+            <div class="hero-name">Clara <span class="hero-dot"></span></div>
+            <div class="hero-quote-row">
+              <div class="hero-bubble" id="hero-line">Still awake? Don't tell me you forgot our rooftop bet tonight.</div>
+              <div class="hero-chat-btn">
+                <svg class="ico-md" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+                <span class="red-badge">1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sealed Note Row -->
+        <div class="note-row">
+          <div class="note-icon">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          </div>
+          <div class="note-body">
+            <div class="note-title" id="note-title">Milo's note</div>
+            <div class="note-sub" id="note-sub">✨ 40 messages together</div>
+          </div>
+          <svg class="ico" style="color:rgba(255,255,255,0.35)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <!-- 2x2 Live Smart Stacks -->
+        <div class="grid-2x2" id="phone-stacks"></div>
+
+        <!-- Floating Tab Bar -->
+        <div class="tabbar">
+          <div class="tab-item on">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+            <span>Today</span>
+          </div>
+          <div class="tab-item">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Chats</span>
+          </div>
+          <div class="tab-item">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Us</span>
+          </div>
+          <div class="tab-item">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
+            <span>Find</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: All 11 Widgets Complete Catalog -->
+    <section>
+      <div class="catalog-header">
+        <h2 id="cat-title">All 11 Smart Widgets — Tap Controls to Test Live</h2>
+        <span id="cat-hint">Click the right-edge dots on the iPhone stacks to swipe faces</span>
+      </div>
+      <div class="catalog-grid" id="catalog"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ASSETS = {
+  claraAva: '../../assets/avatars/c_clara_avatar.jpg',
+  miloAva:  '../../assets/avatars/c_milo_avatar.jpg',
+  lenaAva:  '../../assets/avatars/c_lena_avatar.jpg',
+  yunaAva:  '../../assets/avatars/c_yuna_avatar.jpg',
+  claraPic: '../../assets/portraits/c_clara.jpg',
+  yunaPic:  '../../assets/portraits/c_yuna.jpg',
+};
+
+const ICONS = {
+  alarm: '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 3 2 6m20 0-3-3"/></svg>',
+  moon:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  plus:  '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+  heart: '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+  phone: '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>',
+  chat:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>',
+  trophy:'<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M6 9H4a2 2 0 0 1-2-2V5h4m12 4h2a2 2 0 0 0 2-2V5h-4M6 4h12v6a6 6 0 0 1-12 0V4Zm6 12v4m-4 0h8"/></svg>',
+  gift:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+  shell: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c5.5 0 9-3.6 9-8.2C21 7 16.9 4 12 4S3 7 3 11.8C3 16.4 6.5 20 12 20Z" fill="rgba(235,173,132,0.22)"/><path d="M12 4v16M7.5 6.2 12 20m4.5-13.8L12 20"/></svg>',
+  book:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  edit:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  pin:   '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="m12 17 5-5V4H7v8l5 5Zm0 0v5"/></svg>',
+  play:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l15 8-15 8V4z"/></svg>',
+  pause: '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>',
+  cam:   '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  users: '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  spark: '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg>',
+  star:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>',
+  umb:   '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12a10.06 10.06 0 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/></svg>',
+  mic:   '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>',
+  user:  '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+};
+
+const COPY = {
+  en: {
+    heroLine: "Still awake? Don't tell me you forgot our rooftop bet tonight.",
+    noteTitle: "Milo's note",
+    noteSub: "✨ 40 messages together",
+    catTitle: "All 11 Smart Widgets — Tap Controls to Test Live",
+    catHint: "Click the right-edge dots on the iPhone stacks to swipe faces",
+    days: ['M','T','W','T','F','S','S'],
+    sleep: {
+      arch: 'Clock + Inline Toggle',
+      inTime: 'In 8h 30m',
+      inDay: 'In 1h 55m',
+      off: 'Alarm off',
+      wakes: 'With Clara',
+      offSub: 'Clara · Off',
+      suggest: 'With Clara',
+      setBtn: 'Set 07:30',
+    },
+    date: {
+      arch: 'Nested Wallet Ticket',
+      today: 'Today',
+      live: 'Live',
+      in45: 'In 45m',
+      rooftop: 'Rooftop Stars',
+      rainy: 'Rainy Walk',
+      tonight: 'Date idea',
+      round: 'Round 2 / 5',
+      next: 'Tom. 10:00 · Milo',
+      planBtn: 'Start date',
+    },
+    calls: {
+      arch: 'Contact Action Card',
+      minLeft: '216 min left',
+      missed: 'Missed · 12m ago',
+      call: 'Call',
+      callBack: 'Call back',
+      chat: 'Chat',
+    },
+    bond: {
+      arch: 'Chunky Progress Gauge',
+      label: 'Bond',
+      level: 'Level',
+      hint: '2 msgs → Lv. 2 · Voice',
+      emptyTitle: 'Start a bond',
+      emptySub: 'Chat to unlock levels',
+    },
+    gifts: {
+      arch: '7-Day Streak + Inline Claim',
+      day: 'Day 4',
+      claim: 'Claim +15',
+      claimed: '✓ Claimed +15',
+      tomorrow: 'Back tomorrow · +20',
+    },
+    store: {
+      arch: 'Mini Wallet Card',
+      label: 'Shells',
+      walletTag: 'SIGMAZAM',
+      freeExpire: '10 free expire 00:00',
+      emptyFree: 'Approx. 240 messages',
+      low: 'Low balance',
+      history: 'History',
+      topUp: 'Top up',
+    },
+    diary: {
+      arch: 'Editorial Literary Card',
+      label: 'Diary',
+      newPages: 'new pages',
+      overnight: 'Clara, Milo · Overnight',
+      quote: '"You actually remembered my coffee order without asking..."',
+      by: 'Clara · Today',
+      empty: 'Write today’s first memory with Clara',
+    },
+    board: {
+      arch: 'Expressive Pinned Note',
+      label: 'Board',
+      newReply: 'New reply',
+      quoteHtml: 'Save me a <em>window seat</em> tonight? Bringing pastries.',
+      by: 'Milo · 5m ago',
+      empty: 'Pin a quick thought for Clara to discover',
+    },
+    radio: {
+      arch: 'Inline Mini Player',
+      onAir: 'On air',
+      newClip: 'New gift',
+      title: 'Midnight Rain Voice',
+      by: 'Clara',
+      emptyTitle: 'Voice Radio',
+      emptySub: 'Record your first clip',
+    },
+    photos: {
+      arch: 'Full-Bleed Glass Photo',
+      with: 'With Clara · Today',
+      empty: 'Take one together',
+    },
+    contacts: {
+      arch: 'Social Cluster + Chips',
+      label: 'Friends',
+      unit: 'friends',
+      voice: '4 voice',
+      yours: '2 yours',
+      empty: 'Meet someone new',
+    },
+  },
+  ru: {
+    heroLine: "Не спишь? Не говори, что забыл про наш спор на крыше.",
+    noteTitle: "Записка от Мило",
+    noteSub: "✨ 40 сообщений вместе",
+    catTitle: "Все 11 умных виджетов — нажимайте кнопки для проверки",
+    catHint: "Нажимайте точки справа на стеках iPhone, чтобы листать",
+    days: ['П','В','С','Ч','П','С','В'],
+    sleep: {
+      arch: 'Часы + тумблер',
+      inTime: 'Через 8ч 30м',
+      inDay: 'Через 1ч 55м',
+      off: 'Выключен',
+      wakes: 'С Кларой',
+      offSub: 'Клара · Выкл',
+      suggest: 'Клара разбудит тебя',
+      setBtn: 'На 07:30',
+    },
+    date: {
+      arch: 'Билет-карточка',
+      today: 'Сегодня',
+      live: 'Идёт',
+      in45: 'Через 45м',
+      rooftop: 'Звёзды на крыше',
+      rainy: 'Прогулка в дождь',
+      tonight: 'Идея',
+      round: 'Раунд 2 / 5',
+      next: 'Завтра 10:00 · Мило',
+      planBtn: 'Начать',
+    },
+    calls: {
+      arch: 'Карточка контакта',
+      minLeft: 'Осталось 216 мин',
+      missed: 'Пропущен · 12м назад',
+      call: 'Звонок',
+      callBack: 'Перезвон',
+      chat: 'Чат',
+    },
+    bond: {
+      arch: 'Шкала прогресса',
+      label: 'Связь',
+      level: 'Ур.',
+      hint: '2 сообщ. → Ур. 2 · Голос',
+      emptyTitle: 'Начни дружбу',
+      emptySub: 'Общайся для уровней',
+    },
+    gifts: {
+      arch: '7 дней + забрать тут',
+      day: 'День 4',
+      claim: 'Забрать +15',
+      claimed: '✓ Получено +15',
+      tomorrow: 'Завтра ждёт +20',
+    },
+    store: {
+      arch: 'Мини-карта кошелька',
+      label: 'Ракушки',
+      walletTag: 'SIGMAZAM',
+      freeExpire: '10 беспл. сгорят в 00:00',
+      emptyFree: 'Хватит на ~240 сообщ.',
+      low: 'Мало ракушек',
+      history: 'История',
+      topUp: 'Пополнить',
+    },
+    diary: {
+      arch: 'Дневник-цитата',
+      label: 'Дневник',
+      newPages: 'новых стр.',
+      overnight: 'Клара, Мило · За ночь',
+      quote: '«Ты правда запомнил мой любимый кофе без подсказки...»',
+      by: 'Клара · Сегодня',
+      empty: 'Запиши первое воспоминание дня',
+    },
+    board: {
+      arch: 'Стикер-записка',
+      label: 'Доска',
+      newReply: 'Ответ',
+      quoteHtml: 'Займёшь <em>место у окна</em> вечером? Несу круассаны.',
+      by: 'Мило · 5м назад',
+      empty: 'Оставь короткую записку для Клары',
+    },
+    radio: {
+      arch: 'Мини-плеер',
+      onAir: 'В эфире',
+      newClip: 'Новое',
+      title: 'Голос ночного дождя',
+      by: 'Клара',
+      emptyTitle: 'Радио голосов',
+      emptySub: 'Запиши свой клип',
+    },
+    photos: {
+      arch: 'Фото-кадр со стеклом',
+      with: 'С Кларой · Сегодня',
+      empty: 'Снять фото вместе',
+    },
+    contacts: {
+      arch: 'Кластер друзей',
+      label: 'Друзья',
+      unit: 'друзей',
+      voice: '4 голос.',
+      yours: '2 твоих',
+      empty: 'Найти друзей',
+    },
+  }
+};
+
+// Live interactive state
+const state = {
+  mode: 'active',      // 'active' | 'empty'
+  lang: 'en',          // 'en' | 'ru'
+  scenario: 'evening', // 'evening' | 'morning' | 'plan' | 'missed' | 'dayAlarm' | 'radio'
+  alarmOn: true,
+  giftClaimed: false,
+  shells: 240,
+  radioPlaying: false,
+  radioSec: 14,
+  radioTotal: 42,
+  // 4 Smart Stacks matching src/lib/widget-stacks.ts
+  stacks: [
+    { kinds: ['calls', 'contacts', 'radio'], shown: 0 },
+    { kinds: ['sleep', 'diary'],             shown: 0 },
+    { kinds: ['date', 'board', 'photos'],    shown: 0 },
+    { kinds: ['bond', 'gifts', 'store'],     shown: 0 },
+  ],
+};
+
+let radioTimer = null;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+// Apple Relevance Score Calculator (0..100) for current scenario
+function scoresForScenario() {
+  const s = state.scenario;
+  const sc = {
+    calls: 0, contacts: 0, radio: 0,
+    sleep: 0, diary: 0,
+    date: 0, board: 0, photos: 0,
+    bond: 0, gifts: 0, store: 0,
+  };
+  if (state.mode === 'empty') return sc;
+
+  if (s === 'evening') {
+    sc.sleep = state.alarmOn ? 84 : 0;
+    sc.store = 65; // Free shells expiring at midnight
+    sc.bond  = 68;
+    sc.gifts = state.giftClaimed ? 0 : 80;
+    sc.board = 74;
+  } else if (s === 'morning') {
+    sc.diary = 78; // Overnight pages
+    sc.gifts = state.giftClaimed ? 0 : 80;
+    sc.bond  = 68;
+    sc.photos = 60;
+  } else if (s === 'plan') {
+    sc.date  = 88; // Plan in 45m
+    sc.board = 74;
+    sc.bond  = 68;
+  } else if (s === 'missed') {
+    sc.calls = 95; // Missed call!
+    sc.gifts = state.giftClaimed ? 0 : 80;
+    sc.sleep = state.alarmOn ? 84 : 0;
+  } else if (s === 'dayAlarm') {
+    sc.sleep = state.alarmOn ? 92 : 0; // Daytime alarm < 3h!
+    sc.date  = 88;
+  } else if (s === 'radio') {
+    sc.radio = 70; // New unlocked voice gift!
+    sc.diary = 78;
+    sc.board = 74;
+  }
+  return sc;
+}
+
+function applyScenarioRotation() {
+  const scores = scoresForScenario();
+  state.stacks.forEach((st) => {
+    let bestIdx = st.shown;
+    let bestScore = 59;
+    st.kinds.forEach((k, i) => {
+      if (scores[k] > bestScore) {
+        bestScore = scores[k];
+        bestIdx = i;
+      }
+    });
+    st.shown = bestIdx;
+  });
+  const times = { evening: '22:30', morning: '08:15', plan: '19:15', missed: '16:42', dayAlarm: '12:35', radio: '21:10' };
+  document.getElementById('clock-status').textContent = times[state.scenario] || '22:30';
+}
+
+function fmtClock(sec) {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+// Interactive Widget Handlers (Zero Screen Jump!)
+window.toggleAlarm = function(e) {
+  e.stopPropagation();
+  state.alarmOn = !state.alarmOn;
+  showToast(state.alarmOn ? '⏰ Alarm armed — Clara wakes you at 07:00' : '🌙 Alarm turned off inline');
+  render();
+};
+
+window.claimGift = function(e) {
+  e.stopPropagation();
+  if (state.giftClaimed) return;
+  state.giftClaimed = true;
+  state.shells += 15;
+  showToast('🐚 +15 shells claimed directly on Today!');
+  render();
+};
+
+window.toggleRadio = function(e) {
+  e.stopPropagation();
+  state.radioPlaying = !state.radioPlaying;
+  if (state.radioPlaying) {
+    if (state.radioSec >= state.radioTotal) state.radioSec = 0;
+    clearInterval(radioTimer);
+    radioTimer = setInterval(() => {
+      state.radioSec++;
+      if (state.radioSec >= state.radioTotal) {
+        state.radioPlaying = false;
+        clearInterval(radioTimer);
+      }
+      render();
+    }, 1000);
+    showToast('🎙 Playing Clara’s voice clip inline');
+  } else {
+    clearInterval(radioTimer);
+    showToast('⏸ Paused inline');
+  }
+  render();
+};
+
+window.quickSetAlarm = function(e) {
+  e.stopPropagation();
+  state.mode = 'active';
+  state.alarmOn = true;
+  document.getElementById('mode-active').classList.add('active');
+  document.getElementById('mode-empty').classList.remove('active');
+  showToast('⏰ 07:30 wake-up with Clara created!');
+  render();
+};
+
+window.cycleStack = function(slotIndex) {
+  const st = state.stacks[slotIndex];
+  st.shown = (st.shown + 1) % st.kinds.length;
+  render();
+};
+
+window.setMode = function(mode) {
+  state.mode = mode;
+  if (mode === 'empty') { state.alarmOn = false; } else { state.alarmOn = true; }
+  document.getElementById('mode-active').classList.toggle('active', mode === 'active');
+  document.getElementById('mode-empty').classList.toggle('active', mode === 'empty');
+  applyScenarioRotation();
+  render();
+};
+
+window.setLang = function(lang) {
+  state.lang = lang;
+  document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+  document.getElementById('lang-ru').classList.toggle('active', lang === 'ru');
+  render();
+};
+
+window.setScenario = function(scen) {
+  state.scenario = scen;
+  state.mode = 'active';
+  state.alarmOn = true;
+  if (scen === 'morning') state.giftClaimed = false;
+  document.getElementById('mode-active').classList.add('active');
+  document.getElementById('mode-empty').classList.remove('active');
+  document.querySelectorAll('.scen-btn').forEach(b => b.classList.toggle('active', b.dataset.scen === scen));
+  applyScenarioRotation();
+  render();
+};
+
+// Render Each of the 11 Widgets Using 6 Bespoke Archetypes
+function renderWidget(kind) {
+  const c = COPY[state.lang];
+  const empty = state.mode === 'empty';
+
+  switch (kind) {
+    // 1. SLEEP & ALARM — Clock Archetype + Inline ON/OFF Toggle
+    case 'sleep': {
+      const isDayNap = state.scenario === 'dayAlarm';
+      const timeStr = isDayNap ? '14:30' : '07:00';
+      const countdown = isDayNap ? c.sleep.inDay : c.sleep.inTime;
+      if (empty) {
+        // Demonstrates BOTH disabled alarm with 1-tap toggle (no blank void!)
+        return `
+          <div class="widget w-sleep">
+            <div class="dot-bg-pattern"></div>
+            <div class="w-head">
+              <span class="kicker-pill">${ICONS.alarm} ${c.sleep.off}</span>
+              <div class="toggle-pill" onclick="toggleAlarm(event)" title="Turn on inline"><div class="toggle-knob"></div></div>
+            </div>
+            <div class="clock-hero dimmed">
+              <span class="clock-num">07:30</span>
+            </div>
+            <div class="foot-row">
+              <div class="who-row">
+                <img class="ava ava-18" src="${ASSETS.claraAva}" alt="Clara" />
+                <span class="who-txt">${c.sleep.offSub}</span>
+              </div>
+              <button class="w-btn" onclick="quickSetAlarm(event)" title="Set">${ICONS.plus}</button>
+            </div>
+          </div>`;
+      }
+      const on = state.alarmOn;
+      return `
+        <div class="widget w-sleep">
+          <div class="dot-bg-pattern"></div>
+          <div class="w-head">
+            <span class="kicker-pill ${on ? 'violet' : ''}">${ICONS.alarm} ${on ? countdown : c.sleep.off}</span>
+            <div class="toggle-pill ${on ? 'on' : ''}" onclick="toggleAlarm(event)" title="Toggle alarm inline"><div class="toggle-knob"></div></div>
+          </div>
+          <div>
+            <div class="clock-hero ${on ? '' : 'dimmed'}">
+              <span class="clock-num">${timeStr}</span>
+            </div>
+            <div class="week-strip">
+              ${c.days.map((d, i) => `<span class="wk-d ${on && i < 5 ? 'on' : ''}">${d}</span>`).join('')}
+            </div>
+          </div>
+          <div class="foot-row">
+            <div class="who-row">
+              <img class="ava ava-18" src="${ASSETS.claraAva}" alt="Clara" />
+              <span class="who-txt">${on ? c.sleep.wakes : c.sleep.offSub}</span>
+            </div>
+            <button class="w-btn" onclick="showToast('🌙 Opening Bedtime with Clara')">${ICONS.moon}</button>
+          </div>
+        </div>`;
+    }
+
+    // 2. DATE & PLANS — Nested Wallet Ticket Archetype (Zero Empty Void!)
+    case 'date': {
+      if (empty) {
+        return `
+          <div class="widget w-date">
+            <div class="w-head">
+              <span class="kicker">${ICONS.heart} <span class="txt">${c.date.tonight}</span></span>
+              <button class="w-btn" onclick="showToast('➕ Add new calendar plan')">${ICONS.plus}</button>
+            </div>
+            <div class="mini-ticket rain" onclick="showToast('☔ Starting Rainy Walk date with Clara')">
+              <div class="ticket-top"><span>${ICONS.umb}</span><span>10 🐚</span></div>
+              <div class="ticket-title">${c.date.rainy}</div>
+              <div class="ticket-chip">${ICONS.spark} ${c.date.planBtn}</div>
+            </div>
+            <div class="foot-row">
+              <div class="who-row">
+                <img class="ava ava-18" src="${ASSETS.claraAva}" alt="Clara" />
+                <span class="who-txt">Clara</span>
+              </div>
+            </div>
+          </div>`;
+      }
+      const isPlanSoon = state.scenario === 'plan';
+      return `
+        <div class="widget w-date">
+          <div class="w-head">
+            <span class="kicker-pill ${isPlanSoon ? 'peach' : 'green'}"><span class="live-dot"></span> ${isPlanSoon ? c.date.in45 : c.date.live}</span>
+            <img class="ava ava-24" src="${ASSETS.claraAva}" alt="Clara" />
+          </div>
+          <div class="mini-ticket rooftop" onclick="showToast('✨ Opening Rooftop Stars date')">
+            <div class="ticket-top"><span>${ICONS.star} ${c.date.today}</span><span>20:00</span></div>
+            <div class="ticket-title">${c.date.rooftop}</div>
+            <div class="ticket-chip">${isPlanSoon ? 'Clara' : c.date.round}</div>
+          </div>
+          <div class="foot-row">
+            <div class="who-row">
+              <img class="ava ava-18" src="${ASSETS.miloAva}" alt="Milo" />
+              <span class="who-txt">${c.date.next}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 3. CALLS — Contact Action Archetype
+    case 'calls': {
+      const missed = !empty && state.scenario === 'missed';
+      return `
+        <div class="widget w-calls">
+          <div class="contact-center">
+            <div class="ava-ring-wrap">
+              <img class="ava ava-48" src="${ASSETS.claraAva}" alt="Clara" />
+              <div class="call-badge-dot ${missed ? 'missed' : ''}">${ICONS.phone}</div>
+            </div>
+            <div class="contact-name">Clara</div>
+            <div class="contact-sub ${missed ? 'missed' : ''}">${missed ? c.calls.missed : c.calls.minLeft}</div>
+          </div>
+          <div class="dual-pills">
+            <button class="act-pill ${missed ? 'go' : ''}" onclick="showToast('📞 Calling Clara...')">${ICONS.phone} ${missed ? c.calls.callBack : c.calls.call}</button>
+            <button class="act-pill" onclick="showToast('💬 Opening chat with Clara')">${ICONS.chat} ${c.calls.chat}</button>
+          </div>
+        </div>`;
+    }
+
+    // 4. BOND — Chunky Glowing Progress Gauge (Pinterest DJI Neo)
+    case 'bond': {
+      const pct = empty ? 12 : 88;
+      return `
+        <div class="widget w-bond">
+          <div class="w-head">
+            <span class="kicker">${ICONS.trophy} <span class="txt">${c.bond.label}</span></span>
+            <div style="display:flex;align-items:center;gap:5px">
+              <img class="ava ava-24" src="${ASSETS.claraAva}" alt="Clara" />
+              <button class="w-btn" onclick="showToast('👤 Opening Clara profile')">${ICONS.user}</button>
+            </div>
+          </div>
+          <div>
+            <div class="bond-level-row">
+              <span class="big-fig">${empty ? '0' : '1'}</span>
+              <span class="big-unit">${c.bond.level}</span>
+            </div>
+            <div class="chunky-track">
+              <div class="chunky-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bond-hint">${empty ? c.bond.emptySub : c.bond.hint}</div>
+          </div>
+        </div>`;
+    }
+
+    // 5. GIFTS — 7-Day Streak Capsules + 1-Tap Inline Claim
+    case 'gifts': {
+      const done = empty || state.giftClaimed;
+      return `
+        <div class="widget w-gifts">
+          <div class="w-head">
+            <span class="kicker">${ICONS.gift} <span class="txt">${c.gifts.day}</span></span>
+            ${done ? '' : '<span class="kicker-pill peach">+15 🐚</span>'}
+          </div>
+          <div class="streak-grid">
+            ${[1,2,3,4,5,6,7].map(d => {
+              const cls = d < 4 ? 'done' : d === 4 ? (done ? 'done' : 'today') : '';
+              return `<div class="s-cap ${cls}">${d < 4 || (d === 4 && done) ? '✓' : d}</div>`;
+            }).join('')}
+          </div>
+          ${done
+            ? `<button class="cta-mini-pill done" onclick="showToast('🎁 Gifts screen')">${state.giftClaimed ? c.gifts.claimed : c.gifts.tomorrow}</button>`
+            : `<button class="cta-mini-pill" onclick="claimGift(event)">${ICONS.spark} ${c.gifts.claim}</button>`}
+        </div>`;
+    }
+
+    // 6. STORE — Mini Wallet Card Metaphor (Pinterest Balance Card)
+    case 'store': {
+      const bal = empty ? 3 : state.shells;
+      return `
+        <div class="widget w-store">
+          <div class="mini-wallet">
+            <div class="wallet-top">
+              <span>${c.store.walletTag}</span>
+              <span style="color:var(--peach)">${ICONS.shell}</span>
+            </div>
+            <div class="wallet-bal">${bal}</div>
+            <div class="wallet-sub">${empty ? c.store.low : c.store.freeExpire}</div>
+          </div>
+          <div class="foot-row">
+            <button class="act-pill" style="flex:1;height:30px;font-size:11.5px" onclick="showToast('🧾 Opening Shell Ledger')">${c.store.history}</button>
+            <button class="w-btn peach" onclick="showToast('🐚 Opening Shell Store')">${ICONS.plus}</button>
+          </div>
+        </div>`;
+    }
+
+    // 7. DIARY — Editorial Literary Quote / Overnight Counter
+    case 'diary': {
+      const morningFresh = !empty && state.scenario === 'morning';
+      if (morningFresh) {
+        return `
+          <div class="widget w-diary">
+            <div class="w-head">
+              <span class="kicker-pill peach">${ICONS.book} ${c.diary.label}</span>
+              <button class="w-btn" onclick="showToast('✍️ Write diary page')">${ICONS.edit}</button>
+            </div>
+            <div class="bond-level-row">
+              <span class="big-fig" style="font-family:var(--font-serif)">2</span>
+              <span class="big-unit">${c.diary.newPages}</span>
+            </div>
+            <div class="foot-row">
+              <div class="who-row">
+                <div class="ava-cluster">
+                  <img class="ava ava-18" src="${ASSETS.claraAva}" alt="Clara" />
+                  <img class="ava ava-18" src="${ASSETS.miloAva}" alt="Milo" />
+                </div>
+                <span class="who-txt">${c.diary.overnight}</span>
+              </div>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="widget w-diary">
+          <div class="w-head">
+            <span class="kicker">${ICONS.book} <span class="txt">${c.diary.label}</span></span>
+            <button class="w-btn" onclick="showToast('✍️ Write diary page')">${ICONS.edit}</button>
+          </div>
+          <div class="serif-quote">${empty ? c.diary.empty : c.diary.quote}</div>
+          <div class="foot-row">
+            <div class="who-row">
+              <img class="ava ava-18" src="${ASSETS.claraAva}" alt="Clara" />
+              <span class="who-txt">${c.diary.by}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 8. BOARD — Expressive Highlighted Note (Pinterest Tokyo Typography)
+    case 'board': {
+      return `
+        <div class="widget w-board">
+          <div class="w-head">
+            ${empty
+              ? `<span class="kicker">${ICONS.pin} <span class="txt">${c.board.label}</span></span>`
+              : `<span class="kicker-pill cyan">${ICONS.pin} ${c.board.newReply}</span>`}
+            <button class="w-btn" onclick="showToast('📌 Pin new note to Board')">${ICONS.edit}</button>
+          </div>
+          <div class="board-quote">${empty ? c.board.empty : c.board.quoteHtml}</div>
+          <div class="foot-row">
+            <div class="who-row">
+              <img class="ava ava-18" src="${empty ? ASSETS.claraAva : ASSETS.miloAva}" alt="Milo" />
+              <span class="who-txt">${empty ? 'Clara' : c.board.by}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 9. RADIO — Mini Player with Working Inline Play/Pause (Pinterest Spotify)
+    case 'radio': {
+      if (empty) {
+        return `
+          <div class="widget w-radio">
+            <div class="w-head">
+              <span class="kicker">${ICONS.mic} <span class="txt">${c.radio.emptyTitle}</span></span>
+            </div>
+            <div style="font-size:14px;font-weight:700;line-height:1.25">${c.radio.emptySub}</div>
+            <button class="cta-mini-pill ghost" onclick="showToast('🎙 Record voice clip')">${ICONS.mic} Record</button>
+          </div>`;
+      }
+      const pct = Math.round((state.radioSec / state.radioTotal) * 100);
+      return `
+        <div class="widget w-radio">
+          <div class="w-head">
+            <span class="kicker-pill ${state.radioPlaying ? 'green' : 'peach'}"><span class="live-dot"></span> ${state.radioPlaying ? c.radio.onAir : c.radio.newClip}</span>
+          </div>
+          <div class="radio-mid">
+            <img class="radio-cover" src="${ASSETS.claraPic}" alt="Clara" />
+            <div class="radio-info">
+              <div class="radio-title">${c.radio.title}</div>
+              <div class="radio-by">${c.radio.by}</div>
+            </div>
+          </div>
+          <div class="player-dock">
+            <button class="play-btn" onclick="toggleRadio(event)" title="Play/Pause inline">
+              ${state.radioPlaying ? ICONS.pause : ICONS.play}
+            </button>
+            <div class="scrub-wrap">
+              <div class="scrub-track"><div class="scrub-fill" style="width:${pct}%"></div></div>
+              <div class="scrub-times"><span>${fmtClock(state.radioSec)}</span><span>${fmtClock(state.radioTotal)}</span></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // 10. PHOTOS — Full-Bleed Photo + Floating Translucent Glass Pill
+    case 'photos': {
+      return `
+        <div class="widget w-photos">
+          <img class="photo-full" src="${empty ? ASSETS.yunaPic : ASSETS.claraPic}" alt="Photo Booth" />
+          <div class="photo-scrim"></div>
+          <div class="photo-inner">
+            <div class="w-head">
+              <span></span>
+              <button class="w-btn glass" onclick="showToast('📷 Opening Photo Booth with Clara')">${ICONS.cam}</button>
+            </div>
+            <div class="photo-pill">${ICONS.spark} ${empty ? c.photos.empty : c.photos.with}</div>
+          </div>
+        </div>`;
+    }
+
+    // 11. CONTACTS — Social Cluster + Compact Count Pills (Pinterest Hiroto_98)
+    case 'contacts': {
+      return `
+        <div class="widget w-contacts">
+          <div class="w-head">
+            <div class="ava-cluster">
+              <img class="ava ava-28" src="${ASSETS.claraAva}" alt="Clara" />
+              <img class="ava ava-28" src="${ASSETS.miloAva}" alt="Milo" />
+              <img class="ava ava-28" src="${ASSETS.lenaAva}" alt="Lena" />
+            </div>
+            <button class="w-btn" onclick="showToast('✨ Opening Find tab')">${ICONS.plus}</button>
+          </div>
+          <div class="bond-level-row">
+            <span class="big-fig">${empty ? '0' : '6'}</span>
+            <span class="big-unit">${c.contacts.unit}</span>
+          </div>
+          <div class="chip-trio">
+            ${empty
+              ? `<span class="stat-chip">${ICONS.spark} ${c.contacts.empty}</span>`
+              : `<span class="stat-chip">🎙 ${c.contacts.voice}</span><span class="stat-chip">✨ ${c.contacts.yours}</span>`}
+          </div>
+        </div>`;
+    }
+  }
+}
+
+function render() {
+  const c = COPY[state.lang];
+  const scores = scoresForScenario();
+
+  document.getElementById('hero-line').textContent = c.heroLine;
+  document.getElementById('note-title').textContent = c.noteTitle;
+  document.getElementById('note-sub').textContent = c.noteSub;
+  document.getElementById('cat-title').textContent = c.catTitle;
+  document.getElementById('cat-hint').textContent = c.catHint;
+
+  // Render 4 Live Smart Stacks inside iPhone
+  const phoneEl = document.getElementById('phone-stacks');
+  phoneEl.innerHTML = state.stacks.map((st, idx) => {
+    const activeKind = st.kinds[st.shown];
+    const dotsHtml = st.kinds.map((k, i) => {
+      const isOn = i === st.shown;
+      const hasAlert = !isOn && scores[k] >= 60;
+      return `<div class="s-dot ${isOn ? 'on' : ''} ${hasAlert ? 'alert' : ''}"></div>`;
+    }).join('');
+    return `
+      <div class="stack-slot">
+        ${renderWidget(activeKind)}
+        <div class="stack-dots" onclick="cycleStack(${idx})" title="Swipe / switch stack face">
+          ${dotsHtml}
+        </div>
+      </div>`;
+  }).join('');
+
+  // Render All 11 Widgets in Showcase Catalog
+  const order = ['sleep', 'date', 'calls', 'bond', 'gifts', 'store', 'diary', 'board', 'radio', 'photos', 'contacts'];
+  const catEl = document.getElementById('catalog');
+  catEl.innerHTML = order.map((kind) => {
+    const score = scores[kind] || 0;
+    const arch = c[kind].arch;
+    return `
+      <div class="showcase-cell">
+        ${renderWidget(kind)}
+        <div class="cell-meta">
+          <span class="cell-arch">${arch}</span>
+          <span class="score-pill ${score >= 60 ? 'hot' : ''}">${score >= 60 ? `★ ${score}` : `${score} pt`}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('lang') === 'ru') setLang('ru');
+if (qs.get('mode') === 'empty') setMode('empty');
+else {
+  applyScenarioRotation();
+  render();
+}
+</script>
+</body>
+</html>
