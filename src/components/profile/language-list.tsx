@@ -1,11 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
-import { InsetGroup, Txt } from '@/components/ui';
+import { InsetGroup, SFIcon, Txt } from '@/components/ui';
 import { SUPPORTED_LOCALES, phoneLanguage, phoneLanguageName, setLocale } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { useAppStore } from '@/store/use-app-store';
-import { space, themed, useThemed, useTokens } from '@/theme';
+import { space } from '@/theme';
+import { ink, inkFace } from '@/theme/ink';
 
 /**
  * Sets the screen language (null = the phone's) and the language the characters write in before
@@ -20,7 +21,7 @@ export async function pickLanguage(code: string | null) {
 /**
  * The language choice as iOS Settings → Language: "Automatic" (the phone's language) alone in the
  * first group, then every language under its own name with its name in the current language
- * beneath it ("Deutsch" / "German"). The chosen one has the accent ✓.
+ * beneath it ("Deutsch" / "German"). The chosen one wears the native SF Symbol checkmark.
  */
 export function LanguageList({
   value,
@@ -34,13 +35,16 @@ export function LanguageList({
   onPick: (code: string | null) => void;
   groupStyle?: StyleProp<ViewStyle>;
 }) {
-  const styles = useThemed(sheet);
   const { t } = useTranslation();
+  const select = (code: string | null) => {
+    if (code !== value) haptic.selection();
+    onPick(code);
+  };
   return (
     <>
       {showAuto ? (
         <InsetGroup style={groupStyle}>
-          <Row title={t('profile.languageAuto')} hint={phoneLanguageName()} on={!value} last onPress={() => onPick(null)} />
+          <Row title={t('profile.languageAuto')} hint={phoneLanguageName()} on={!value} last onPress={() => select(null)} />
         </InsetGroup>
       ) : null}
       <InsetGroup style={[groupStyle, showAuto && styles.gap]}>
@@ -53,7 +57,7 @@ export function LanguageList({
               hint={local && local !== locale.label ? local : undefined}
               on={value === locale.code}
               last={i === SUPPORTED_LOCALES.length - 1}
-              onPress={() => onPick(locale.code)}
+              onPress={() => select(locale.code)}
             />
           );
         })}
@@ -63,8 +67,6 @@ export function LanguageList({
 }
 
 function Row({ title, hint, on, last, onPress }: { title: string; hint?: string; on: boolean; last?: boolean; onPress: () => void }) {
-  const styles = useThemed(sheet);
-  const { colors } = useTokens();
   return (
     <Pressable
       onPress={onPress}
@@ -74,7 +76,7 @@ function Row({ title, hint, on, last, onPress }: { title: string; hint?: string;
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={[styles.body, !last && styles.line]}>
         <View style={styles.flex}>
-          <Txt style={styles.title} lines={1}>
+          <Txt style={[styles.title, on && styles.titleOn]} lines={2}>
             {title}
           </Txt>
           {hint ? (
@@ -83,21 +85,20 @@ function Row({ title, hint, on, last, onPress }: { title: string; hint?: string;
             </Txt>
           ) : null}
         </View>
-        {on ? <Ionicons name="checkmark" size={20} color={colors.brandText} /> : null}
+        {on ? <SFIcon icon="checkmark" weight="semibold" size={18} color={ink.accent} /> : null}
       </View>
     </Pressable>
   );
 }
 
-const sheet = themed(({ colors }) =>
-  StyleSheet.create({
-    gap: { marginTop: space.xl },
-    row: { paddingLeft: space.lg },
-    pressed: { backgroundColor: colors.surfaceAlt },
-    body: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg, paddingVertical: 8 },
-    line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-    flex: { flex: 1 },
-    title: { fontSize: 17, letterSpacing: -0.4, color: colors.text },
-    hint: { marginTop: 1, fontSize: 13, lineHeight: 17, color: colors.textSecondary },
-  }),
-);
+const styles = StyleSheet.create({
+  gap: { marginTop: space.lg },
+  row: { paddingLeft: 18 },
+  pressed: { backgroundColor: ink.raised },
+  body: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 18, paddingVertical: 10 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  flex: { flex: 1, minWidth: 0 },
+  title: { ...inkFace('body'), color: ink.text },
+  titleOn: { ...inkFace('bodyStrong'), color: ink.accent },
+  hint: { marginTop: 2, ...inkFace('footnote'), color: ink.text2 },
+});

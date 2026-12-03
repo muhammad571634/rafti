@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ChatSearch } from '@/components/chat/chat-search';
@@ -17,13 +18,14 @@ export default function GroupSearchScreen() {
   const characters = useAppStore((s) => s.characters);
   const relationships = useAppStore((s) => s.relationships);
   const user = useAppStore((s) => s.user);
+  const byId = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
 
   return (
     <ChatSearch
       messages={messages}
       who={(m) => {
         if (m.author === 'me') return { name: t('search.you'), avatar: <UserAvatar user={user} size={40} /> };
-        const member = characters.find((c) => c.id === m.characterId);
+        const member = m.characterId ? byId.get(m.characterId) : undefined;
         return member
           ? { name: displayName(member, relationships[member.id]), avatar: <CharacterAvatar character={member} size={40} /> }
           : { name: '', avatar: null };

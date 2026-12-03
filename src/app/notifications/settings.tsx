@@ -1,13 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkNavBar, InkText } from '@/components/ink';
 import { LockPreview } from '@/components/notifications/lock-preview';
 import { canRing } from '@/economy/plans';
-import { GlassBar, IconRow, InsetGroup, InsetRow, LargeTitle, PressableScale, Screen, Toggle, Txt, useScrolledPast } from '@/components/ui';
+import { IconRow, InsetGroup, InsetRow, PressableScale, Screen, Toggle, Txt, useScrolledPast } from '@/components/ui';
 import { usePushPermission } from '@/hooks/use-push-permission';
 import { clockTime } from '@/lib/format';
 import { createPushDaySelector } from '@/lib/scoped-selectors';
@@ -16,8 +17,8 @@ import { dayKey, morningGreetings } from '@/mock';
 import { hourClock } from '@/notifications/budget';
 import { requestPushPermission } from '@/notifications/sync';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { colors, moduleFills, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { moduleFills, space, systemColors } from '@/theme';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { AppSettings } from '@/types';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -129,15 +130,17 @@ export default function NotificationSettingsScreen() {
   );
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={t('notifications.settingsTitle')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={t('notifications.settingsTitle')} scrolled={scrolled} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{t('notifications.settingsTitle')}</LargeTitle>
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {t('notifications.settingsTitle')}
+        </InkText>
 
         {blocked ? (
           <InsetGroup style={styles.groupTop}>
@@ -230,16 +233,26 @@ export default function NotificationSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   groupTop: { marginTop: space.md },
   sectionLabel: {
     marginTop: 22,
     marginBottom: 6,
-    marginHorizontal: space.lg * 2,
+    marginHorizontal: inkGutter + 14,
     ...inkFace('caption'),
-    color: colors.textSecondary,
+    color: ink.text2,
     textTransform: 'uppercase',
   },
-  footer: { marginTop: space.sm, marginHorizontal: space.lg * 2, ...inkFace('footnote'), color: colors.textSecondary },
-  turnOn: { minHeight: 30, paddingHorizontal: 14, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: systemColors.fill },
-  turnOnText: { ...inkFace('subStrong'), color: colors.brandText },
+  footer: { marginTop: space.sm, marginHorizontal: inkGutter + 14, ...inkFace('footnote'), color: ink.text2 },
+  turnOn: {
+    minHeight: 32,
+    paddingHorizontal: 14,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+    backgroundColor: inkPeachGlass.flat,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.rim,
+  },
+  turnOnText: { ...inkFace('subStrong'), color: inkPeachGlass.text },
 });

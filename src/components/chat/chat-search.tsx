@@ -1,21 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, NO_RESULTS, PressableScale, Screen, Txt } from '@/components/ui';
+import { EmptyState, NO_RESULTS, PressableScale, Screen, SFIcon, Txt } from '@/components/ui';
 import { searchMessages } from '@/lib/chat-search';
 import { relativeStamp } from '@/lib/format';
-import { colors, space, systemGround } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
 import type { Message } from '@/types';
 
 /**
- * "Search History": find a line in a chat or a group, voice-note transcripts included. iOS
- * search in the four tabs' look (0z153): a white round field and Cancel on the white ground, results
- * in one white card; `onOpen` goes back to the chat at that message.
+ * "Search History": find a line in a chat or a group, voice-note transcripts included. Apple HIG
+ * Ink Night+ search field with native SF Symbols, peach match highlights, hairline-rimmed inset
+ * results card, and safe Cancel fallback.
  */
 export function ChatSearch({
   messages,
@@ -36,17 +35,19 @@ export function ChatSearch({
 
   // A voice reply is a note plus the same words as text: it shows once (`searchMessages`).
   const results = useMemo(() => searchMessages(messages, needle), [messages, needle]);
+  const handleCancel = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   return (
-    <Screen background={systemGround.ground}>
+    <Screen background={ink.ground}>
       <View style={styles.top}>
         <View style={styles.field}>
-          <Ionicons name="search" size={17} color={colors.textSecondary} />
+          <SFIcon icon="search" size={16} color={ink.text3} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder={t('search.placeholder')}
-            placeholderTextColor={colors.textSecondary}
+            placeholderTextColor={ink.placeholder}
+            selectionColor={ink.accent}
             style={styles.input}
             returnKeyType="search"
             autoCorrect={false}
@@ -54,15 +55,15 @@ export function ChatSearch({
           />
           {query.length > 0 ? (
             <Pressable onPress={() => setQuery('')} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('a11y.clearSearch')}>
-              <Ionicons name="close-circle" size={17} color={colors.textFaint} />
+              <SFIcon icon="close-circle" size={17} color={ink.text3} />
             </Pressable>
           ) : null}
         </View>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button">
-          <Txt style={styles.cancel} color={systemGround.label}>
+        <PressableScale onPress={handleCancel} scaleTo={0.95} hitSlop={8} accessibilityRole="button" style={styles.cancelBtn}>
+          <Txt style={styles.cancel} color={ink.accent} lines={1}>
             {t('common.cancel')}
           </Txt>
-        </Pressable>
+        </PressableScale>
       </View>
 
       {results.length === 0 ? (
@@ -95,7 +96,7 @@ export function ChatSearch({
   );
 }
 
-/** One hit: who said it and when, the line with the match in bold ink. */
+/** One hit: who said it and when, the line with the match highlighted in calm peach. */
 function ResultRow({
   message,
   query,
@@ -115,12 +116,12 @@ function ResultRow({
 }) {
   const text = message.text ?? message.transcript ?? '';
   const at = text.toLowerCase().indexOf(query.toLowerCase());
-  const before = text.slice(0, at);
-  const hit = text.slice(at, at + query.length);
-  const after = text.slice(at + query.length);
+  const before = at >= 0 ? text.slice(0, at) : text;
+  const hit = at >= 0 ? text.slice(at, at + query.length) : '';
+  const after = at >= 0 ? text.slice(at + query.length) : '';
 
   return (
-    // Rows share one white card: the first rounds its top, the last its bottom.
+    // Rows share one hairline-rimmed Ink card: the first rounds its top, the last its bottom.
     <PressableScale
       style={[styles.row, first && styles.rowFirst, last && styles.rowLast]}
       onPress={onPress}
@@ -133,12 +134,14 @@ function ResultRow({
           <Txt style={styles.name} lines={1}>
             {name}
           </Txt>
-          <Txt style={styles.when}>{relativeStamp(message.createdAt)}</Txt>
-          <Ionicons name="chevron-forward" size={13} color={colors.textFaint} />
+          <Txt style={styles.when} lines={1}>
+            {relativeStamp(message.createdAt)}
+          </Txt>
+          <SFIcon icon="chevron-forward" size={13} color={ink.text3} />
         </View>
         <Txt style={styles.snippet} lines={2}>
           {before.length > 40 ? `…${before.slice(-40)}` : before}
-          <Txt style={[styles.snippet, styles.hit]}>{hit}</Txt>
+          {hit ? <Txt style={[styles.snippet, styles.hit]}>{hit}</Txt> : null}
           {after}
         </Txt>
       </View>
@@ -147,36 +150,60 @@ function ResultRow({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: inkGutter, paddingTop: space.sm, paddingBottom: space.xs },
   field: {
     flex: 1,
-    height: 46,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
-    borderRadius: 23,
-    backgroundColor: systemGround.card,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
   },
-  input: { flex: 1, padding: 0, fontSize: 17, letterSpacing: -0.4, color: colors.text },
-  cancel: { ...inkFace('bodyStrong') },
-  count: { marginTop: 20, marginBottom: 8, marginHorizontal: space.lg + 6, ...inkFace('subStrong'), color: colors.textSecondary },
+  input: { flex: 1, padding: 0, ...inkFace('body'), color: ink.text },
+  cancelBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  cancel: { ...inkFace('subStrong') },
+  count: {
+    marginTop: 18,
+    marginBottom: 8,
+    marginHorizontal: inkGutter + 6,
+    ...inkFace('footnoteStrong'),
+    color: ink.text2,
+    fontVariant: ['tabular-nums'],
+  },
   row: {
-    marginHorizontal: space.lg,
+    marginHorizontal: inkGutter,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space.md,
     paddingLeft: 16,
     paddingTop: 14,
-    backgroundColor: systemGround.card,
+    backgroundColor: ink.card,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
   },
-  rowFirst: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  rowLast: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  body: { flex: 1, gap: 2, paddingRight: 18, paddingBottom: 14 },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
+  rowFirst: {
+    borderTopLeftRadius: inkRadius.card,
+    borderTopRightRadius: inkRadius.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderCurve: 'continuous',
+  },
+  rowLast: {
+    borderBottomLeftRadius: inkRadius.card,
+    borderBottomRightRadius: inkRadius.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderCurve: 'continuous',
+  },
+  body: { flex: 1, minWidth: 0, gap: 3, paddingRight: 16, paddingBottom: 14 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flex: 1, fontSize: 17, fontWeight: '600', letterSpacing: -0.4 },
-  when: { fontSize: 15, color: colors.textSecondary },
-  snippet: { fontSize: 15, lineHeight: 20, letterSpacing: -0.2, color: colors.textSecondary },
-  hit: { fontWeight: '600', color: colors.text },
+  name: { flex: 1, minWidth: 0, ...inkFace('bodyStrong'), color: ink.text },
+  when: { ...inkFace('footnote'), color: ink.text3, fontVariant: ['tabular-nums'] },
+  snippet: { ...inkFace('sub'), color: ink.text2 },
+  hit: { fontWeight: '600', color: ink.accent },
 });

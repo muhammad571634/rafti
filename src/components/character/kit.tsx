@@ -13,7 +13,7 @@ import { InkIconButton, InkNavBar, InkSegmented } from '@/components/ink';
 import { CharacterAvatar, PressableScale, SFIcon, Toggle, Txt } from '@/components/ui';
 import { gradients, gradientStops, hitSlop, space, themed, type Accent, useThemed, useTokens } from '@/theme';
 import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
-import { ink, inkFace, inkNav, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkNav, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 /**
@@ -21,7 +21,7 @@ import type { Character } from '@/types';
  * photo cards with bottom scrim and clear glass, hairline cards, quick actions, and peach capsule CTAs.
  */
 
-const SIDE = space.lg;
+const SIDE = inkGutter;
 const ROUND = 44;
 
 /**
@@ -48,8 +48,7 @@ export function TitleTop({ title, onBack, right }: { title: string; onBack?: () 
   return (
     <View style={styles.top}>
       <InkIconButton icon="chevron-back" size={21} accessibilityLabel={t('a11y.back')} onPress={handleBack} />
-      {/* A long title shrinks to fit rather than being cut. */}
-      <Txt style={styles.bigTitle} lines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+      <Txt style={styles.bigTitle} lines={2} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
         {title}
       </Txt>
       {right}
@@ -556,7 +555,9 @@ export function SwitchRow({
   return (
     <View style={[styles.row, !last && styles.rowLine, disabled && styles.off]}>
       {icon ? <RowIcon icon={icon} fill={fill} /> : null}
-      <Txt style={[styles.rowText, styles.grow]}>{label}</Txt>
+      <Txt style={[styles.rowText, styles.grow]} lines={2}>
+        {label}
+      </Txt>
       <Toggle value={value} disabled={disabled} onChange={onChange} accessibilityLabel={label} />
     </View>
   );
@@ -711,8 +712,8 @@ const sheet = themed(({ colors, ground: systemGround }) =>
     quickCenter: { justifyContent: 'center', gap: 36 },
     // Each takes its share of the row (a quarter of it with four), never wider than a pair needs.
     quick: { flex: 1, maxWidth: 112, alignItems: 'center', gap: 7 },
-    quickRound: { width: 60, height: 60, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: systemGround.card },
-    quickLabel: { ...inkFace('caption'), color: systemGround.label },
+    quickRound: { width: 60, height: 60, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.card, borderWidth: StyleSheet.hairlineWidth, borderColor: ink.edge },
+    quickLabel: { ...inkFace('caption'), color: ink.text },
     badge: {
       position: 'absolute',
       top: -2,
@@ -723,7 +724,7 @@ const sheet = themed(({ colors, ground: systemGround }) =>
       borderRadius: inkRadius.pill,
       backgroundColor: colors.primaryFill,
       borderWidth: 2,
-      borderColor: systemGround.ground,
+      borderColor: ink.ground,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -734,6 +735,7 @@ const sheet = themed(({ colors, ground: systemGround }) =>
       minHeight: 56,
       marginHorizontal: SIDE,
       borderRadius: inkRadius.pill,
+      borderCurve: 'continuous',
       overflow: 'hidden',
       borderWidth: 1,
       borderColor: inkPeachGlass.ctaRim,
@@ -744,39 +746,48 @@ const sheet = themed(({ colors, ground: systemGround }) =>
     },
     // System bold: the button's words come in every script.
     peachText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
-    group: { marginTop: 14, marginHorizontal: SIDE, borderRadius: inkRadius.card, borderCurve: 'continuous', backgroundColor: systemGround.card, overflow: 'hidden' },
+    group: {
+      marginTop: 14,
+      marginHorizontal: SIDE,
+      borderRadius: inkRadius.card,
+      borderCurve: 'continuous',
+      backgroundColor: ink.card,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: ink.edge,
+      overflow: 'hidden',
+    },
     groupHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 },
-    groupTitle: { ...inkFace('cardSmall'), color: systemGround.label },
+    groupTitle: { ...inkFace('cardSmall'), color: ink.text },
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 18, paddingVertical: 8 },
-    rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-    rowPressed: { backgroundColor: systemGround.fill },
+    rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+    rowPressed: { backgroundColor: ink.raised },
     // No colour here: Txt's `color` prop (red rows) must win, and ink is its default.
     rowText: inkFace('body'),
-    meta: { flexShrink: 1, maxWidth: '50%', color: colors.textSecondary },
-    rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    rowPill: { minHeight: 26, paddingHorizontal: 10, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: colors.primarySofter },
-    rowPillText: { ...inkFace('caption'), color: colors.brandText },
+    meta: { flexShrink: 1, maxWidth: '50%', color: ink.text2 },
+    rowIcon: { width: 34, height: 34, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+    rowPill: { minHeight: 26, paddingHorizontal: 10, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: inkPeachGlass.flat, borderWidth: StyleSheet.hairlineWidth, borderColor: inkPeachGlass.rim },
+    rowPillText: { ...inkFace('caption'), color: inkPeachGlass.text },
     progressHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 18, paddingRight: 14, paddingTop: 14 },
-    progressTitle: { ...inkFace('bodyStrong'), color: systemGround.label },
+    progressTitle: { ...inkFace('bodyStrong'), color: ink.text },
     progressFigureRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
-    progressFigure: { ...inkFace('figureThin'), color: systemGround.label },
-    progressUnit: { ...inkFace('figureThinUnit'), color: colors.textSecondary },
+    progressFigure: { ...inkFace('figureThin'), color: ink.text },
+    progressUnit: { ...inkFace('figureThinUnit'), color: ink.text2 },
     // A thin line under the light figure (the level bar keeps its 8 pt).
     progressTrack: { height: 4, marginTop: 10, marginBottom: 18 },
     trackTight: { marginBottom: 0 },
-    progressHint: { marginHorizontal: 18, marginTop: 10, marginBottom: 16, ...inkFace('footnote'), color: colors.textSecondary },
+    progressHint: { marginHorizontal: 18, marginTop: 10, marginBottom: 16, ...inkFace('footnote'), color: ink.text2 },
     faceRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 18, paddingVertical: 10 },
-    faceRowMeta: { marginTop: 1, ...inkFace('footnote'), color: colors.textSecondary },
-    faceGlyph: { width: 44, height: 44, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySofter },
-    pick: { width: 26, height: 26, borderRadius: inkRadius.pill, borderWidth: 1.5, borderColor: colors.borderStrong },
-    pickOn: { borderWidth: 0, backgroundColor: colors.primaryFill, alignItems: 'center', justifyContent: 'center' },
+    faceRowMeta: { marginTop: 1, ...inkFace('footnote'), color: ink.text2 },
+    faceGlyph: { width: 44, height: 44, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: inkPeachGlass.flat, borderWidth: StyleSheet.hairlineWidth, borderColor: inkPeachGlass.rim },
+    pick: { width: 26, height: 26, borderRadius: inkRadius.pill, borderWidth: 1.5, borderColor: ink.line },
+    pickOn: { borderWidth: 0, backgroundColor: inkPeachGlass.ctaSolid, alignItems: 'center', justifyContent: 'center' },
     choice: { gap: 10, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16 },
     bondHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 18, paddingRight: 14, paddingTop: 16 },
-    heart: { width: 40, height: 40, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySofter },
-    bondTitle: { ...inkFace('cardSmall'), color: systemGround.label },
-    bondLine: { ...inkFace('footnote'), color: colors.textSecondary },
-    track: { height: 8, marginHorizontal: 18, marginTop: 14, marginBottom: 16, borderRadius: inkRadius.pill, backgroundColor: systemGround.fill, overflow: 'hidden' },
-    fill: { height: '100%', borderRadius: inkRadius.pill, backgroundColor: colors.primaryFill },
-    cardRound: { width: 36, height: 36, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: systemGround.fill },
+    heart: { width: 40, height: 40, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: inkPeachGlass.flat },
+    bondTitle: { ...inkFace('cardSmall'), color: ink.text },
+    bondLine: { ...inkFace('footnote'), color: ink.text2 },
+    track: { height: 8, marginHorizontal: 18, marginTop: 14, marginBottom: 16, borderRadius: inkRadius.pill, backgroundColor: ink.hairlineFill, overflow: 'hidden' },
+    fill: { height: '100%', borderRadius: inkRadius.pill, backgroundColor: ink.accent },
+    cardRound: { width: 36, height: 36, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: ink.raised },
   }),
 );

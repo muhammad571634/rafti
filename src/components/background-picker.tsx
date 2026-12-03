@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
@@ -6,16 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InkSegmented } from '@/components/ink';
 import type { Picture } from '@/components/chat/chat-ground';
-import { TitleTop } from '@/components/character/kit';
-import { glassStyle, PressableScale, Screen, Txt } from '@/components/ui';
+import { InkNavBar, InkSegmented, InkText } from '@/components/ink';
+import { glassStyle, PressableScale, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
 import { backgroundsById, chatArtBackgrounds, chatArtBackgroundsById, chatBackgrounds, CREAM_BG, PORTRAIT_BG } from '@/mock';
 import { colors as phoneColors, gradients, gradientStops, night, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 
-// Always dark (appearance B, owner 2026-11-11): it dresses a chat, and every chat is dark.
-const { colors, playful } = night;
+// Always dark: it dresses a chat, and every chat is dark.
+const { colors } = night;
 
 type BackgroundCollection = 'classic' | 'art';
 type BackgroundOption = (typeof chatBackgrounds)[number] | (typeof chatArtBackgrounds)[number];
@@ -24,11 +23,9 @@ const COLUMNS = 3;
 const GAP = 10;
 
 /**
- * The chat background in the four tabs' look (0z153): a heavy title by a round back button, a
- * preview with the chat's own bubbles and glass field, a soft segmented switch, then tiles.
- * A tap picks the background (`onPick`); one-to-one chats and group chats both use it. A one-to-one
- * chat passes the character's `portrait`, its default: it sits on its own row above Classic and Art
- * (owner, 2026-11-03: their picture is not one of the wallpapers), the way back after trying one.
+ * Chat wallpaper picker in Apple HIG Ink Night+: sticky scroll-edge nav bar, editorial display
+ * title, live chat-bubble preview card, dedicated character portrait row, InkSegmented Classic/Art
+ * switch, and 3-column continuous-corner wallpaper tiles with native SF Symbol checkmarks.
  */
 export function BackgroundPicker({
   savedId,
@@ -45,8 +42,8 @@ export function BackgroundPicker({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  const { scrolled, onScroll } = useScrolledPast(44);
 
-  // Cream is every chat's ground (owner, 2026-11-08); their picture is a row of its own to pick.
   const fallback = CREAM_BG;
   const known = (id: string) => (id === PORTRAIT_BG ? !!portrait : !!(backgroundsById[id] || chatArtBackgroundsById[id]));
   const savedBackgroundId = savedId ?? fallback;
@@ -55,7 +52,7 @@ export function BackgroundPicker({
   const [collection, setCollection] = useState<BackgroundCollection>(() =>
     chatArtBackgroundsById[backgroundId] ? 'art' : 'classic',
   );
-  const tileWidth = (width - space.lg * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
+  const tileWidth = (width - inkGutter * 2 - GAP * (COLUMNS - 1)) / COLUMNS;
   const previewHeight = Math.min(200, Math.max(156, width * 0.45));
   const selectedArt = chatArtBackgroundsById[backgroundId];
   const selectedClassic = backgroundsById[backgroundId] ?? backgroundsById[CREAM_BG];
@@ -65,21 +62,32 @@ export function BackgroundPicker({
     { value: 'art', label: t('background.collections.art') },
   ];
 
+  const pick = (id: string) => {
+    haptic.selection();
+    onPick(id);
+  };
+
   return (
-    <Screen night background={playful.ground}>
-      <TitleTop title={t('background.title')} />
+    <Screen night background={ink.ground}>
+      <InkNavBar title={t('background.title')} scrolled={scrolled} />
       <FlatList
         key={collection}
         data={data}
         numColumns={COLUMNS}
         keyExtractor={(background) => background.id}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         columnWrapperStyle={styles.row}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.huge }]}
         showsVerticalScrollIndicator={false}
         initialNumToRender={COLUMNS * 3}
-        // The preview and the Classic / Art switch scroll away with the tiles.
+        // The title, preview and Classic / Art switch scroll away with the tiles.
         ListHeaderComponent={
           <View style={styles.head}>
+            <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+              {t('background.title')}
+            </InkText>
+
             <View style={[styles.preview, { height: previewHeight }]} accessibilityLabel={t('background.preview')}>
               {onPortrait ? (
                 <>
@@ -95,7 +103,6 @@ export function BackgroundPicker({
               ) : (
                 <LinearGradient colors={selectedClassic.colors} style={StyleSheet.absoluteFill} />
               )}
-              {/* Every chat is dark now (appearance B): the bubbles and field on any ground take the picture look. */}
               <View pointerEvents="none" style={[styles.previewBubble, styles.previewTheirs, styles.previewTheirsOnPicture]} />
               <View pointerEvents="none" style={[styles.previewBubble, styles.previewMine]} />
               <View pointerEvents="none" style={[glassStyle, styles.previewField, styles.previewFieldOnPicture]} />
@@ -105,14 +112,14 @@ export function BackgroundPicker({
               // Their own picture, the default: a row of its own, not a wallpaper tile.
               <PressableScale
                 scaleTo={0.98}
-                onPress={() => onPick(PORTRAIT_BG)}
+                onPress={() => pick(PORTRAIT_BG)}
                 accessibilityRole="button"
                 accessibilityLabel={[t('background.portrait'), name].filter(Boolean).join(', ')}
                 accessibilityState={{ selected: !!onPortrait }}
                 style={[styles.portraitRow, onPortrait && styles.portraitRowOn]}>
                 <Image source={portrait.source} contentFit="cover" contentPosition={portrait.position} style={styles.portraitThumb} />
                 <View style={styles.portraitCopy}>
-                  <Txt style={styles.portraitTitle} lines={1}>
+                  <Txt style={styles.portraitTitle} lines={2}>
                     {t('background.portrait')}
                   </Txt>
                   {name ? (
@@ -123,14 +130,21 @@ export function BackgroundPicker({
                 </View>
                 {onPortrait ? (
                   <View style={styles.portraitCheck}>
-                    <Ionicons name="checkmark" size={15} color={colors.textOnPrimary} />
+                    <SFIcon icon="checkmark" weight="bold" size={14} color={inkPeachGlass.ctaText} />
                   </View>
                 ) : null}
               </PressableScale>
             ) : null}
 
             <View style={styles.segment}>
-              <InkSegmented options={tabs} value={collection} onChange={setCollection} />
+              <InkSegmented
+                options={tabs}
+                value={collection}
+                onChange={(next) => {
+                  if (next !== collection) haptic.selection();
+                  setCollection(next);
+                }}
+              />
             </View>
           </View>
         }
@@ -146,7 +160,7 @@ export function BackgroundPicker({
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityState={{ selected }}
-              onPress={() => onPick(item.id)}>
+              onPress={() => pick(item.id)}>
               <View style={[styles.tile, { height: tileWidth * 1.4 }]}>
                 {art ? (
                   <Image source={item.image} contentFit="cover" style={StyleSheet.absoluteFill} />
@@ -156,11 +170,11 @@ export function BackgroundPicker({
                 <View pointerEvents="none" style={[styles.tileBorder, selected && styles.tileBorderSelected]} />
                 {selected ? (
                   <View style={styles.check}>
-                    <Ionicons name="checkmark" size={15} color={colors.textOnPrimary} />
+                    <SFIcon icon="checkmark" weight="bold" size={14} color={inkPeachGlass.ctaText} />
                   </View>
                 ) : null}
               </View>
-              <Txt style={styles.tileName} center lines={1}>
+              <Txt style={[styles.tileName, selected && styles.tileNameOn]} center lines={2}>
                 {label}
               </Txt>
             </PressableScale>
@@ -172,15 +186,16 @@ export function BackgroundPicker({
 }
 
 const styles = StyleSheet.create({
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   preview: {
-    marginTop: space.xs,
-    marginHorizontal: space.lg,
-    borderRadius: 24,
+    marginTop: space.md,
+    marginHorizontal: inkGutter,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: playful.chip,
-    // The cream wallpaper on the cream ground: a soft rim keeps the preview a card.
-    borderWidth: 1.5,
-    borderColor: playful.dash,
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
   },
   // The chat's own bubble colours and tails, so the preview reads like the chat.
   previewBubble: { position: 'absolute', height: 34, borderRadius: 17 },
@@ -195,44 +210,58 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    marginTop: space.lg,
-    marginHorizontal: space.lg,
+    marginTop: space.md,
+    marginHorizontal: inkGutter,
     padding: 10,
-    paddingRight: space.lg,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: playful.card,
+    paddingRight: 16,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+    backgroundColor: ink.card,
   },
-  portraitRowOn: { borderColor: colors.primary },
-  portraitThumb: { width: 46, height: 60, borderRadius: 14, backgroundColor: playful.chip },
-  portraitCopy: { flex: 1, gap: 2 },
-  portraitTitle: { ...inkFace('bodyStrong'), color: playful.ink },
-  portraitName: { fontSize: 13, color: colors.textSecondary },
-  portraitCheck: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  segment: { marginTop: space.lg, marginHorizontal: space.lg },
-  scroll: { paddingHorizontal: space.lg },
+  portraitRowOn: { borderWidth: 1.5, borderColor: ink.accent },
+  portraitThumb: { width: 46, height: 60, borderRadius: 14, borderCurve: 'continuous', backgroundColor: ink.raised },
+  portraitCopy: { flex: 1, minWidth: 0, gap: 2 },
+  portraitTitle: { ...inkFace('bodyStrong'), color: ink.text },
+  portraitName: { ...inkFace('footnote'), color: ink.text2 },
+  portraitCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: inkRadius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: inkPeachGlass.ctaSolid,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.ctaRim,
+  },
+  segment: { marginTop: space.md, marginHorizontal: inkGutter },
+  scroll: { paddingHorizontal: inkGutter },
   // The header spans the screen; the list's gutter is pulled back for it.
-  head: { marginHorizontal: -space.lg, marginBottom: space.lg },
+  head: { marginHorizontal: -inkGutter, marginBottom: space.lg },
   row: { gap: GAP, marginBottom: space.md },
-  tile: { borderRadius: 18, overflow: 'hidden', backgroundColor: playful.chip },
+  tile: { borderRadius: inkRadius.field, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: ink.card },
   tileBorder: {
     ...StyleSheet.absoluteFill,
-    borderRadius: 18,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    borderColor: ink.edge,
   },
-  tileBorderSelected: { borderWidth: 3, borderColor: colors.primary },
+  tileBorderSelected: { borderWidth: 2.5, borderColor: ink.accent },
   check: {
     position: 'absolute',
     right: space.sm,
     bottom: space.sm,
     width: 24,
     height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
+    borderRadius: inkRadius.pill,
+    backgroundColor: inkPeachGlass.ctaSolid,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.ctaRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileName: { marginTop: 6, ...inkFace('caption'), color: colors.textSecondary },
+  tileName: { marginTop: 6, ...inkFace('caption'), color: ink.text2 },
+  tileNameOn: { color: ink.accent },
 });

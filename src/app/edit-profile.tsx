@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,9 +5,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AgeConfirmSheet } from '@/components/age-confirm-sheet';
-import { Group, LinkRow, ProgressCard, TitleTop } from '@/components/character/kit';
+import { Group, LinkRow, ProgressCard } from '@/components/character/kit';
+import { InkNavBar, InkText } from '@/components/ink';
 import { BirthdaySheet, InterestsSheet, OptionSheet, TextFieldSheet } from '@/components/profile/field-sheets';
-import { PressableScale, Screen, Txt, UserAvatar } from '@/components/ui';
+import { PressableScale, Screen, SFIcon, Txt, UserAvatar, useScrolledPast } from '@/components/ui';
 import {
   ABOUT_MAX,
   JOB_MAX,
@@ -20,8 +20,8 @@ import {
 import { phrase } from '@/i18n';
 import { ageDoubt } from '@/lib/age-check';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors, systemGround } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { space, systemColors } from '@/theme';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { Pronouns } from '@/types';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -40,13 +40,14 @@ const FILL = {
 type Field = 'name' | 'pronouns' | 'birthday' | 'job' | 'interests' | 'about';
 
 /**
- * What the characters know about the user, in the merged look (0z156): Apple's white ground, a heavy title,
- * the photo, how full the profile is, then white cards. Every row saves on its own sheet, so there
- * is no "Save changes" to forget.
+ * What the characters know about the user, in Apple HIG Ink Night+: sticky scroll-edge nav bar,
+ * editorial display title, photo with peach camera badge, completion meter, hairline-rimmed inset
+ * cards with coloured iOS icon tiles, and instant-save field sheets.
  */
 export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
+  const { scrolled, onScroll } = useScrolledPast(44);
   const user = useAppStore((s) => s.user);
   const updateProfile = useAppStore((s) => s.updateProfile);
 
@@ -76,17 +77,25 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <Screen background={systemGround.ground}>
-      <TitleTop title={t('editProfile.title')} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={t('editProfile.title')} scrolled={scrolled} />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: space.xs, paddingBottom: insets.bottom + space.huge }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {t('editProfile.title')}
+        </InkText>
+
         <View style={styles.hero}>
           <PressableScale onPress={() => void pickPhoto()} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={t('editProfile.photo')}>
             <View style={styles.ring}>
               <UserAvatar user={user} size={AVATAR} />
             </View>
             <View style={styles.camera} pointerEvents="none">
-              <Ionicons name="camera" size={17} color={colors.textOnPrimary} />
+              <SFIcon icon="camera" size={16} color={inkPeachGlass.ctaText} />
             </View>
           </PressableScale>
           {photoError ? <Txt style={styles.error}>{t('editProfile.photoTooLarge')}</Txt> : null}
@@ -141,7 +150,7 @@ export default function EditProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={interestsTitle}
                 style={[styles.chip, styles.add]}>
-                <Ionicons name="add" size={20} color={colors.brandText} />
+                <SFIcon icon="add" size={18} color={ink.accent} />
               </PressableScale>
             ) : null}
           </View>
@@ -157,7 +166,7 @@ export default function EditProfileScreen() {
               <Txt style={styles.aboutText}>{user.about}</Txt>
             ) : (
               <View style={[styles.chip, styles.add]}>
-                <Ionicons name="add" size={20} color={colors.brandText} />
+                <SFIcon icon="add" size={18} color={ink.accent} />
               </View>
             )}
           </Pressable>
@@ -218,9 +227,15 @@ export default function EditProfileScreen() {
 const CAMERA = 34;
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: space.sm, paddingTop: space.xs, paddingBottom: space.xs },
-  // A white ring lifts the photo off the ground.
-  ring: { padding: 4, borderRadius: inkRadius.pill, backgroundColor: systemGround.card },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
+  hero: { alignItems: 'center', gap: space.sm, paddingTop: space.md, paddingBottom: space.xs },
+  ring: {
+    padding: 4,
+    borderRadius: inkRadius.pill,
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
   camera: {
     position: 'absolute',
     right: 0,
@@ -230,17 +245,32 @@ const styles = StyleSheet.create({
     borderRadius: inkRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryFill,
+    backgroundColor: inkPeachGlass.ctaSolid,
     borderWidth: 3,
-    borderColor: systemGround.ground,
+    borderColor: ink.ground,
   },
-  error: { ...inkFace('footnote'), color: colors.danger },
+  error: { ...inkFace('footnote'), color: ink.danger },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 18 },
-  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: systemGround.fill },
-  chipPressed: { opacity: 0.7 },
-  chipText: { ...inkFace('subStrong'), color: systemGround.label },
-  add: { width: 52, alignItems: 'center', paddingHorizontal: 0, backgroundColor: colors.primarySofter },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+    backgroundColor: ink.raised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
+  chipPressed: { opacity: 0.72 },
+  chipText: { ...inkFace('subStrong'), color: ink.text },
+  add: {
+    width: 52,
+    alignItems: 'center',
+    paddingHorizontal: 0,
+    backgroundColor: inkPeachGlass.flat,
+    borderColor: inkPeachGlass.rim,
+  },
   about: { minHeight: 54, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 18, justifyContent: 'center', alignItems: 'flex-start' },
-  aboutPressed: { backgroundColor: systemGround.fill },
-  aboutText: { ...inkFace('body'), color: colors.text },
+  aboutPressed: { backgroundColor: ink.raised },
+  aboutText: { ...inkFace('body'), color: ink.text },
 });

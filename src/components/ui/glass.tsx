@@ -17,7 +17,7 @@ import { InkIconButton, InkNavBar } from '@/components/ink/ink-nav-bar';
 import { titleFit } from '@/lib/title-fit';
 import { shadows, space, themed, useThemed, useTokens } from '@/theme';
 import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
-import { ink, inkFace, inkNav } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkNav, inkRadius } from '@/theme/ink';
 
 import { PressableScale } from './pressable-scale';
 import { SFIcon } from './symbol';
@@ -138,7 +138,7 @@ export function GlassBar({ right, title, scrolled }: { right?: React.ReactNode; 
   return <InkNavBar title={title} scrolled={scrolled} right={right} />;
 }
 
-/** iOS inset grouped list: a card 16 pt in, with hairlines between its rows. */
+/** Apple HIG Ink Night+ inset grouped list: obsidian card on the 20 pt Ink gutter with hairline rim. */
 export function InsetGroup({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const styles = useThemed(sheet);
   return <View style={[styles.group, style]}>{children}</View>;
@@ -161,7 +161,6 @@ export function InsetRow({
   onPress?: () => void;
 }) {
   const styles = useThemed(sheet);
-  const { colors } = useTokens();
   return (
     <Pressable
       onPress={onPress}
@@ -169,11 +168,15 @@ export function InsetRow({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={meta ? `${label}, ${meta}` : label}
       style={({ pressed }) => [styles.row, !last && styles.rowLine, pressed && styles.rowPressed]}>
-      <Txt style={[styles.rowText, styles.flex]} color={danger ? colors.danger : colors.text}>
+      <Txt style={[styles.rowText, styles.flex]} color={danger ? ink.danger : ink.text} lines={2}>
         {label}
       </Txt>
-      {meta ? <Txt style={[styles.rowText, styles.meta]}>{meta}</Txt> : null}
-      {chevron ? <SFIcon icon="chevron-forward" size={14} color={colors.textFaint} /> : null}
+      {meta ? (
+        <Txt style={[styles.rowText, styles.meta]} lines={1}>
+          {meta}
+        </Txt>
+      ) : null}
+      {chevron ? <SFIcon icon="chevron-forward" size={14} color={ink.text3} /> : null}
     </Pressable>
   );
 }
@@ -230,7 +233,7 @@ export function IconRow({
             {meta}
           </Txt>
         ) : null}
-        {right ?? (onPress ? <SFIcon icon="chevron-forward" size={14} color={colors.textFaint} /> : null)}
+        {right ?? (onPress ? <SFIcon icon="chevron-forward" size={14} color={ink.text3} /> : null)}
       </View>
     </Pressable>
   );
@@ -243,15 +246,14 @@ export function IconRow({
  */
 export function AddRow({ label, count, locked, onPress }: { label: string; count?: string; locked?: boolean; onPress: () => void }) {
   const styles = useThemed(sheet);
-  const { colors } = useTokens();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={count ? `${label}, ${count}` : label}
       style={({ pressed }) => [styles.addRow, pressed && styles.rowPressed]}>
-      <SFIcon icon={locked ? 'lock-closed' : 'add-circle'} size={locked ? 19 : 23} color={locked ? colors.textSecondary : colors.primary} />
-      <Txt style={[styles.rowText, styles.flex]} color={locked ? colors.text : colors.primary} lines={1}>
+      <SFIcon icon={locked ? 'lock-closed' : 'add-circle'} size={locked ? 19 : 22} color={locked ? ink.text2 : ink.accent} />
+      <Txt style={[styles.rowText, styles.flex]} color={locked ? ink.text : ink.accent} lines={2}>
         {label}
       </Txt>
       {count ? <Txt style={styles.addCount}>{count}</Txt> : null}
@@ -259,7 +261,7 @@ export function AddRow({ label, count, locked, onPress }: { label: string; count
   );
 }
 
-/** Large left-aligned title under the top bar (34 pt, iOS large title). */
+/** Large left-aligned title under the top bar (34 pt, iOS large title on the 20 pt Ink gutter). */
 export function LargeTitle({ children }: { children: string }) {
   const styles = useThemed(sheet);
   return (
@@ -269,7 +271,7 @@ export function LargeTitle({ children }: { children: string }) {
   );
 }
 
-const sheet = themed(({ colors }) =>
+const sheet = themed(() =>
   StyleSheet.create({
     glass: {
       backgroundColor: ink.raised,
@@ -284,27 +286,35 @@ const sheet = themed(({ colors }) =>
     pill: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
     back: { marginLeft: -2 },
     label: { ...inkFace('subStrong'), color: ink.text },
-    group: { marginHorizontal: space.lg, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.surface, overflow: 'hidden' },
-    row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg },
-    rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-    rowPressed: { backgroundColor: colors.surfaceAlt },
-    rowText: { ...inkFace('body') },
-    meta: { color: colors.textSecondary },
-    flex: { flex: 1 },
+    group: {
+      marginHorizontal: inkGutter,
+      borderRadius: inkRadius.field,
+      borderCurve: 'continuous',
+      backgroundColor: ink.card,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: ink.edge,
+      overflow: 'hidden',
+    },
+    row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8 },
+    rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+    rowPressed: { backgroundColor: ink.raised },
+    rowText: { ...inkFace('body'), color: ink.text },
+    meta: { color: ink.text2, fontVariant: ['tabular-nums'] },
+    flex: { flex: 1, minWidth: 0 },
     titleRoom: { minWidth: '45%' },
-    iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
+    iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 18 },
     iconTile: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-    iconBody: { flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 14, paddingVertical: 6 },
+    iconBody: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 16, paddingVertical: 8 },
     iconMeta: { maxWidth: '50%' },
-    hint: { ...inkFace('footnote'), marginTop: 1, color: colors.textSecondary },
+    hint: { ...inkFace('footnote'), marginTop: 1, color: ink.text2 },
     resting: { opacity: 0.4 },
-    addRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
-    addCount: { ...inkFace('sub'), color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+    addRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 18, paddingVertical: 8 },
+    addCount: { ...inkFace('sub'), color: ink.text2, fontVariant: ['tabular-nums'] },
     largeTitle: {
       ...inkFace('display'),
-      marginTop: 10,
-      marginHorizontal: space.lg,
-      color: colors.text,
+      marginTop: 8,
+      marginHorizontal: inkGutter,
+      color: ink.text,
     },
   }),
 );

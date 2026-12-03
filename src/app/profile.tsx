@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ import {
   ListRow,
   PressableScale,
   Screen,
+  SFIcon,
   ShellIcon,
   Sheet,
   Toggle,
@@ -44,8 +46,8 @@ import { syncMemories } from '@/store/memory-sync';
 import { flushMessages, messagesInDb, restoreFromServer, syncMessages } from '@/store/message-sync';
 import { DEPTH_EVERY, myMessageCount } from '@/lib/daily-note';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, moduleFills, space, storeColors, systemColors, systemGround } from '@/theme';
-import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { colors, moduleFills, space, storeColors, systemColors } from '@/theme';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -107,7 +109,10 @@ export default function ProfileScreen() {
   const blockedIds = useAppStore((s) => s.blockedIds);
   const characters = useAppStore((s) => s.characters);
   const unblockCharacter = useAppStore((s) => s.unblockCharacter);
-  const blocked = characters.filter((c) => blockedIds.includes(c.id));
+  const blocked = useMemo(
+    () => characters.filter((c) => blockedIds.includes(c.id)),
+    [characters, blockedIds],
+  );
 
   // Development: see the moments without waiting for them. The level-up plays over the newest chat
   // at its friend's current level; the check-in sheet comes up on Today with the day's last amount.
@@ -228,6 +233,7 @@ export default function ProfileScreen() {
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const confirmDelete = async () => {
+    if (deleting) return;
     setDeleting(true);
     const result = await deleteServerAccount();
     setDeleting(false);
@@ -303,8 +309,16 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <Screen background={systemGround.ground}>
-      <ProfileTop title={user.displayName} showTitle={scrolled} onBack={() => router.back()} />
+    <Screen background={ink.ground}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${ink.accent}20`, `${ink.accent}00`]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.ambient}
+      />
+
+      <ProfileTop title={user.displayName} showTitle={scrolled} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -321,11 +335,11 @@ export default function ProfileScreen() {
               <UserAvatar user={user} size={AVATAR} />
             </View>
             <View style={styles.camera} pointerEvents="none">
-              <Ionicons name="camera-outline" size={17} color={systemGround.label} />
+              <SFIcon icon="camera-outline" size={16} color={ink.text} />
             </View>
           </PressableScale>
           {/* The whole name here; Today shows only the first six letters. */}
-          <Txt style={styles.name} lines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} accessibilityRole="header">
+          <Txt style={styles.name} lines={2} maxFontSizeMultiplier={1.2} accessibilityRole="header">
             {user.displayName}
           </Txt>
           <Txt style={styles.handle} lines={1}>
@@ -362,7 +376,7 @@ export default function ProfileScreen() {
             style={styles.tile}
             onPress={() => router.push(plan ? '/my-plan' : '/store/shell?tab=plans')}>
             <View style={styles.tileHead}>
-              <Ionicons name="diamond" size={15} color={FILL.plan} />
+              <SFIcon icon="diamond" size={15} color={FILL.plan} />
               <Txt style={styles.tileLabel} lines={1}>
                 {t('profile.myPlan')}
               </Txt>
@@ -502,7 +516,7 @@ export default function ProfileScreen() {
         title={t('profile.deleteTitle')}
         center
       >
-        <Txt variant="body" color={deleteFailed ? colors.danger : colors.textSecondary} center style={styles.deleteBody}>
+        <Txt variant="body" color={deleteFailed ? colors.danger : ink.text2} center style={styles.deleteBody}>
           {t(deleteFailed ? 'profile.deleteFailed' : 'profile.deleteBody')}
         </Txt>
         <View style={styles.deleteActions}>
@@ -550,9 +564,15 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  ambient: { position: 'absolute', top: 0, left: 0, right: 0, height: 260 },
   hero: { alignItems: 'center', paddingHorizontal: space.xl, paddingTop: space.xs },
-  // A white ring lifts the photo off the ground.
-  ring: { padding: 4, borderRadius: inkRadius.pill, backgroundColor: systemGround.card },
+  ring: {
+    padding: 4,
+    borderRadius: inkRadius.pill,
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
   camera: {
     position: 'absolute',
     right: 0,
@@ -562,19 +582,41 @@ const styles = StyleSheet.create({
     borderRadius: inkRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: systemGround.card,
+    backgroundColor: ink.elevated,
     borderWidth: 3,
-    borderColor: systemGround.ground,
+    borderColor: ink.ground,
   },
-  name: { marginTop: 14, ...inkFace('display'), textAlign: 'center', color: systemGround.label },
-  handle: { marginTop: 2, ...inkFace('sub'), color: colors.textSecondary },
-  tiles: { flexDirection: 'row', gap: space.md, marginHorizontal: space.lg, marginTop: 22 },
-  tile: { flex: 1, minWidth: 0, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 4, borderRadius: inkRadius.card, borderCurve: 'continuous', backgroundColor: systemGround.card },
+  name: { marginTop: 14, ...inkFace('display'), textAlign: 'center', color: ink.text },
+  handle: { marginTop: 2, ...inkFace('sub'), color: ink.text2 },
+  tiles: { flexDirection: 'row', gap: space.md, marginHorizontal: inkGutter, marginTop: 22 },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 4,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tileLabel: { flexShrink: 1, ...inkFace('caption'), color: colors.textSecondary },
-  tileValue: { ...inkFace('figure'), color: systemGround.label },
-  tilePill: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 28, marginTop: 4, paddingHorizontal: 12, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: systemGround.fill },
-  tilePillText: { ...inkFace('caption'), color: systemGround.label },
+  tileLabel: { flexShrink: 1, ...inkFace('caption'), color: ink.text2 },
+  tileValue: { ...inkFace('figure'), color: ink.text },
+  tilePill: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    minHeight: 28,
+    marginTop: 4,
+    paddingHorizontal: 12,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+    backgroundColor: ink.raised,
+  },
+  tilePillText: { ...inkFace('caption'), color: ink.text },
   peachPill: { backgroundColor: inkPeachGlass.flat, borderWidth: StyleSheet.hairlineWidth, borderColor: inkPeachGlass.rim },
   peachInk: { color: inkPeachGlass.text },
   violetPill: { backgroundColor: storeColors.violetSoft },

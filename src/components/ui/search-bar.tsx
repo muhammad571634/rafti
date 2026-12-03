@@ -1,10 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, StyleSheet, TextInput, View, ViewStyle, type TextInputInstance } from 'react-native';
 
-import { colors, radius, space, type } from '@/theme';
+import { space } from '@/theme';
+import { ink, inkFace, inkRadius } from '@/theme/ink';
 
 import { PressableScale } from './pressable-scale';
+import { SFIcon } from './symbol';
 
 export interface SearchBarProps {
   value: string;
@@ -15,7 +16,7 @@ export interface SearchBarProps {
   autoFocus?: boolean;
   onFocus?: () => void;
   inputRef?: React.Ref<TextInputInstance>;
-  /** `light`: white field with a hairline border. */
+  /** `light`: obsidian card field with a hairline rim (matches Ink Night+ cards). */
   tone?: 'filled' | 'light';
 }
 
@@ -31,18 +32,18 @@ export function SearchBar({
   tone = 'filled',
 }: SearchBarProps) {
   const { t } = useTranslation();
-  const faint = colors.textFaint;
 
   return (
     <View style={[styles.base, tone === 'light' && styles.light, style]}>
-      <Ionicons name="search" size={17} color={faint} />
+      <SFIcon icon="search" size={16} color={ink.text3} />
       <TextInput
         ref={inputRef}
         onFocus={onFocus}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={faint}
+        placeholderTextColor={ink.placeholder}
+        selectionColor={ink.accent}
         style={styles.input}
         returnKeyType="search"
         onSubmitEditing={onSubmit}
@@ -54,8 +55,9 @@ export function SearchBar({
           onPress={() => onChangeText('')}
           scaleTo={0.85}
           hitSlop={14}
+          accessibilityRole="button"
           accessibilityLabel={t('a11y.clearSearch')}>
-          <Ionicons name="close-circle" size={17} color={faint} />
+          <SFIcon icon="close-circle" size={17} color={ink.text3} />
         </PressableScale>
       ) : null}
     </View>
@@ -68,20 +70,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     height: 44,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 14,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    backgroundColor: ink.raised,
   },
   light: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+    borderRadius: inkRadius.field,
   },
   input: {
     flex: 1,
     padding: 0,
-    color: colors.text,
-    ...type.body,
+    color: ink.text,
+    ...inkFace('body'),
   },
 });

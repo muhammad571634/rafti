@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { CharacterAvatar, Txt } from '@/components/ui';
 import { colors, space } from '@/theme';
-import { ink } from '@/theme/ink';
+import { ink, inkGutter, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 /** A soft dusk wallpaper so the white clock always reads. */
@@ -72,9 +72,12 @@ const INK = colors.text;
 
 const styles = StyleSheet.create({
   screen: {
-    marginHorizontal: space.lg,
-    marginTop: space.sm,
-    borderRadius: 22,
+    marginHorizontal: inkGutter,
+    marginTop: space.md,
+    borderRadius: inkRadius.card,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     overflow: 'hidden',
     paddingTop: space.lg,
     paddingBottom: space.md,

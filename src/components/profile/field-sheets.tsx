@@ -4,9 +4,10 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, Chip, PressableScale, Sheet, Txt } from '@/components/ui';
 import { phrase } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { INTEREST_OPTIONS, MAX_INTERESTS, birthdayKey, daysInMonth, monthNames } from '@/lib/profile';
-import { colors, radius, space, type } from '@/theme';
-import { inkPeachGlass, inkRadius } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 /** One text field and Save. Cleared to the saved value each time it opens. */
 export function TextFieldSheet({
@@ -45,11 +46,13 @@ export function TextFieldSheet({
         onChangeText={setDraft}
         maxLength={max}
         multiline={multiline}
-        placeholderTextColor={colors.textFaint}
+        autoFocus={visible}
+        placeholderTextColor={ink.placeholder}
+        selectionColor={ink.accent}
         style={[styles.input, multiline && styles.multiline]}
         accessibilityLabel={title}
       />
-      <Txt variant="caption" color={colors.textMuted} style={styles.count}>
+      <Txt variant="caption" color={ink.text3} style={styles.count}>
         {draft.length}/{max}
       </Txt>
       <Button
@@ -92,6 +95,7 @@ export function OptionSheet<T extends string>({
             active={option.value === value}
             style={styles.option}
             onPress={() => {
+              haptic.selection();
               onPick(option.value);
               onClose();
             }}
@@ -140,6 +144,7 @@ export function BirthdaySheet({
             active={month === i + 1}
             style={styles.month}
             onPress={() => {
+              haptic.selection();
               setMonth(i + 1);
               if (day && day > daysInMonth(i + 1)) setDay(null);
             }}
@@ -153,11 +158,15 @@ export function BirthdaySheet({
             <PressableScale
               key={d}
               scaleTo={0.9}
-              onPress={() => setDay(d)}
+              onPress={() => {
+                haptic.selection();
+                setDay(d);
+              }}
+              accessibilityRole="button"
               accessibilityState={{ selected: on }}
               style={styles.dayCell}>
               <View collapsable={false} style={[styles.day, on && styles.dayOn]}>
-                <Txt variant="smallStrong" color={on ? inkPeachGlass.ctaText : colors.text}>
+                <Txt variant="smallStrong" color={on ? inkPeachGlass.ctaText : ink.text} style={styles.tabular}>
                   {d}
                 </Txt>
               </View>
@@ -199,7 +208,8 @@ export function InterestsSheet({
     if (visible) setPicked(value);
   }, [visible, value]);
 
-  const toggle = (interest: string) =>
+  const toggle = (interest: string) => {
+    haptic.selection();
     setPicked((prev) =>
       prev.includes(interest)
         ? prev.filter((i) => i !== interest)
@@ -207,6 +217,7 @@ export function InterestsSheet({
           ? [...prev, interest]
           : prev,
     );
+  };
 
   return (
     <Sheet
@@ -240,19 +251,21 @@ export function InterestsSheet({
 const DAY = 38;
 
 const styles = StyleSheet.create({
+  tabular: { fontVariant: ['tabular-nums'] },
   input: {
     minHeight: 52,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    ...type.title,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+    backgroundColor: ink.elevatedCard,
+    color: ink.text,
+    ...inkFace('body'),
   },
-  multiline: { minHeight: 110, textAlignVertical: 'top' },
-  count: { alignSelf: 'flex-end', marginTop: space.xs, marginBottom: space.md },
+  multiline: { minHeight: 118, textAlignVertical: 'top' },
+  count: { alignSelf: 'flex-end', marginTop: space.xs, marginBottom: space.md, fontVariant: ['tabular-nums'] },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   option: { height: 44 },
   months: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
