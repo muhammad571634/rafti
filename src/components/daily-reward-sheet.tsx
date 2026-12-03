@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
@@ -17,8 +16,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkIconButton } from '@/components/ink';
 import { LiveMascot, MiniMascot } from '@/components/mascot/live-mascot';
-import { PressableScale, ShellIcon, Txt } from '@/components/ui';
+import { ShellIcon, Txt } from '@/components/ui';
 import { useOverflowScroll } from '@/hooks/use-overflow-scroll';
 import { count } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -247,11 +247,7 @@ export function DailyRewardSheet() {
             </View>
             <Txt style={styles.walletText}>{count(wallet)}</Txt>
           </Animated.View>
-          <PressableScale scaleTo={0.9} accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={close} hitSlop={8}>
-            <View style={styles.round}>
-              <Ionicons name="close" size={22} color={ink.text} />
-            </View>
-          </PressableScale>
+          <InkIconButton icon="close" size={20} accessibilityLabel={t('common.close')} onPress={close} />
         </View>
 
         <ScrollView
@@ -413,7 +409,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18 },
   wallet: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 10, paddingRight: 14, borderRadius: inkRadius.pill, backgroundColor: ink.raised },
   walletText: { ...inkFace('bodyStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
-  round: { width: 40, height: 40, borderRadius: inkRadius.pill, backgroundColor: ink.raised, alignItems: 'center', justifyContent: 'center' },
   scrollFill: { flexGrow: 1, justifyContent: 'space-between', paddingTop: 18, gap: 12 },
   heading: { alignItems: 'center', paddingHorizontal: 24 },
   date: { ...inkFace('subStrong'), color: ink.text2 },
@@ -453,6 +448,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: inkPeachGlass.ctaRim,

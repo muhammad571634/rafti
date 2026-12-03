@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -219,7 +219,7 @@ export default function MyPlanScreen() {
             <View style={styles.cta}>
               <PressableScale scaleTo={0.97} accessibilityRole="button" onPress={startTrial} style={styles.ctaButton}>
                 <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-                <Txt style={styles.ctaText} lines={1}>
+                <Txt style={styles.ctaText} lines={2} center>
                   {wallet.trialUsed
                     ? t('plans.get', { plan: t('plans.name.proAnnual'), price: PLANS.proAnnual.price })
                     : t('plans.tryTrial', { count: TRIAL.days })}
@@ -273,7 +273,7 @@ export default function MyPlanScreen() {
                 <SFIcon ios={link.ios} icon={link.icon} size={17} color={colors.white} />
               </IconTile>
               <Txt style={styles.rowTitle}>{link.title}</Txt>
-              <Ionicons name="chevron-forward" size={15} color={systemGround.secondaryLabel} />
+              <SFIcon icon="chevron-forward" size={14} color={systemGround.secondaryLabel} />
             </PressableScale>
           ))}
         </View>
@@ -408,8 +408,19 @@ const styles = StyleSheet.create({
   buyText: { ...inkFace('subStrong'), color: STORE.peachInk, fontVariant: ['tabular-nums'] },
   footnote: { marginTop: 8, marginHorizontal: space.lg * 2, ...inkFace('footnote'), color: systemGround.secondaryLabel },
   cta: { gap: space.sm, marginTop: 22, marginHorizontal: space.lg },
-  ctaButton: { height: 52, borderRadius: inkRadius.pill, overflow: 'hidden', borderWidth: 1, borderColor: inkPeachGlass.ctaRim, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
+  ctaButton: {
+    minHeight: 54,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: inkPeachGlass.ctaRim,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText, flexShrink: 1 },
   ctaCaption: { ...inkFace('footnote'), textAlign: 'center', color: systemGround.secondaryLabel },
   done: { alignItems: 'center', gap: space.lg },
 });

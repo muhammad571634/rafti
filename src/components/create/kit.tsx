@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InkNavBar } from '@/components/ink';
-import { PressableScale, Txt } from '@/components/ui';
+import { PressableScale, SFIcon, Txt } from '@/components/ui';
 import type { CoachLevel, CoachResult } from '@/lib/greeting-coach';
 import { bottomRoom, space, systemColors } from '@/theme';
 import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
@@ -33,7 +33,7 @@ export function CreateHead({
   scrolled = true,
 }: {
   title: string;
-  onBack: () => void;
+  onBack?: () => void;
   right?: ReactNode;
   scrolled?: boolean;
 }) {
@@ -171,7 +171,7 @@ export function Card({
       ) : null}
       {problem ? (
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.problem}>
-          <Ionicons name="alert-circle" size={16} color={systemColors.red} />
+          <SFIcon icon="alert-circle" size={16} color={systemColors.red} />
           <Txt style={styles.problemText}>{problem}</Txt>
         </Animated.View>
       ) : null}
@@ -321,7 +321,7 @@ export function Rewrite({ label, busy, disabled, onPress }: { label: string; bus
       accessibilityLabel={label}
       accessibilityState={{ busy, disabled: !!disabled }}
       style={({ pressed }) => [styles.rewrite, pressed && styles.pressed, disabled && styles.off]}>
-      {busy ? <ActivityIndicator size="small" color={ink.accent} /> : <Ionicons name="sparkles" size={15} color={ink.accent} />}
+      {busy ? <ActivityIndicator size="small" color={ink.accent} /> : <SFIcon icon="sparkles" size={15} color={ink.accent} />}
     </Pressable>
   );
 }
@@ -345,7 +345,7 @@ export function SmallRound({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.rewrite, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={16} color={color} />
+      <SFIcon icon={icon} size={15} color={color} />
     </Pressable>
   );
 }
@@ -359,13 +359,13 @@ export function Disclosure({ label, open, onPress }: { label: string; open: bool
       accessibilityState={{ expanded: open }}
       style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}>
       <Txt style={[styles.disclosureText, styles.grow]}>{label}</Txt>
-      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={ink.text2} />
+      <SFIcon icon={open ? 'chevron-up' : 'chevron-down'} size={16} color={ink.text2} />
     </Pressable>
   );
 }
 
 /**
- * Anchored obsidian dock: crisp white primary PillButton CTA, error slot above, and clean
+ * Anchored obsidian dock: warm brand-peach capsule CTA, error slot above, and clean
  * caption + inline peach secondary action (e.g. "3 of 3 left today" | "Fill in myself") below.
  */
 export function BottomBar({
@@ -406,7 +406,7 @@ export function BottomBar({
         style={[styles.cta, disabled && !busy && styles.ctaOff]}>
         {!disabled || busy ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
         {busy ? <ActivityIndicator color={inkPeachGlass.ctaText} /> : left}
-        <Txt style={[styles.ctaText, disabled && !busy && styles.ctaTextOff]} maxFontSizeMultiplier={1.2}>
+        <Txt style={[styles.ctaText, disabled && !busy && styles.ctaTextOff]} lines={2} center maxFontSizeMultiplier={1.2}>
           {label}
         </Txt>
       </PressableScale>
@@ -560,8 +560,10 @@ const styles = StyleSheet.create({
     borderTopColor: ink.edge,
   },
   cta: {
-    height: 52,
-    borderRadius: 26,
+    minHeight: 52,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     overflow: 'hidden',
     flexDirection: 'row',
@@ -572,7 +574,7 @@ const styles = StyleSheet.create({
     borderColor: inkPeachGlass.ctaRim,
   },
   ctaOff: { backgroundColor: ink.raised, borderColor: 'transparent' },
-  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
+  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText, flexShrink: 1 },
   ctaTextOff: { color: ink.text3 },
   footRow: {
     flexDirection: 'row',

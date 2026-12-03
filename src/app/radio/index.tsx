@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -130,7 +130,7 @@ export default function RadioScreen() {
                   {t('radio.makeHint')}
                 </InkText>
               </View>
-              <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.65)" />
+              <SFIcon icon="chevron-forward" size={15} color="rgba(255,255,255,0.65)" />
             </PressableScale>
 
             {gifts.length ? (
@@ -232,7 +232,7 @@ export default function RadioScreen() {
               })}
               onPress={toggleMini}
               style={styles.miniBtn}>
-              <Ionicons name={player.playing ? 'pause' : 'play'} size={15} color={ink.text} style={!player.playing && styles.playNudge} />
+              <SFIcon icon={player.playing ? 'pause' : 'play'} size={15} color={ink.text} fallbackStyle={!player.playing ? styles.playNudge : undefined} />
             </PressableScale>
           </View>
           <View style={styles.miniTrack}>
@@ -270,7 +270,7 @@ function ClipRow({ clip, line }: { clip: ClipView; line: boolean }) {
           </Txt>
         </View>
         <View style={styles.lockDot}>
-          <Ionicons name="lock-closed" size={14} color={ink.text2} />
+          <SFIcon icon="lock-closed" size={14} color={ink.text2} />
         </View>
         {line ? <View style={styles.line} /> : null}
       </View>
@@ -323,7 +323,7 @@ function ClipRow({ clip, line }: { clip: ClipView; line: boolean }) {
 function PlayDot({ on }: { on: boolean }) {
   return (
     <View style={[styles.play, on && styles.playOn]}>
-      <Ionicons name={on ? 'pause' : 'play'} size={15} color={on ? colors.white : RADIO_TINT} style={!on && styles.playNudge} />
+      <SFIcon icon={on ? 'pause' : 'play'} size={15} color={on ? colors.white : RADIO_TINT} fallbackStyle={!on ? styles.playNudge : undefined} />
     </View>
   );
 }

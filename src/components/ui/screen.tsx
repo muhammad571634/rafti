@@ -1,16 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useIsFocused, useRouter } from 'expo-router';
-import { useTranslation } from 'react-i18next';
+import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, HEADER_HEIGHT, night as nightTokens, NightScope, space, useNight, useTokens } from '@/theme';
+import { InkNavBar } from '@/components/ink/ink-nav-bar';
+import { colors, night as nightTokens, NightScope, useNight } from '@/theme';
 
 import { AuroraBackground } from './aurora';
 import { ScreenFocusContext } from './focus-context';
-import { GlassButton } from './glass';
-import { Txt } from './text';
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -71,7 +69,7 @@ export function Screen({
 export interface HeaderProps {
   title?: string;
   subtitle?: string;
-  /** Shows the chevron-back control. Defaults to true when the stack can go back. */
+  /** Shows the chevron-back control. Defaults to true. */
   back?: boolean;
   onBack?: () => void;
   right?: React.ReactNode;
@@ -79,10 +77,11 @@ export interface HeaderProps {
   center?: boolean;
   tint?: string;
   style?: StyleProp<ViewStyle>;
-  /** Big left-aligned title, like the Find screen. */
+  /** Kept for caller compatibility. */
   large?: boolean;
 }
 
+/** Delegates to canonical `InkNavBar` so fallback and compact screens share the exact Apple top bar. */
 export function Header({
   title,
   subtitle,
@@ -90,48 +89,19 @@ export function Header({
   onBack,
   right,
   left,
-  center = false,
-  tint,
   style,
-  large,
 }: HeaderProps) {
-  const router = useRouter();
-  const { t } = useTranslation();
-  const tokens = useTokens();
-  const ink = tint ?? tokens.colors.text;
-
-  const goBack = () => {
-    if (onBack) return onBack();
-    // Opened cold from a push or a link there is nothing behind it: go home rather than nowhere.
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
-
   return (
-    <View style={[styles.header, large && styles.headerLarge, style]}>
-      <View style={styles.headerSide}>
-        {back ? (
-          <GlassButton icon="chevron-back" onPress={goBack} accessibilityLabel={t('a11y.back')} />
-        ) : (
-          left
-        )}
-      </View>
-
-      <View style={[styles.headerCenter, !center && styles.headerCenterStart]}>
-        {title ? (
-          <Txt variant={large ? 'h1' : 'h3'} color={ink} center={center} lines={1}>
-            {title}
-          </Txt>
-        ) : null}
-        {subtitle ? (
-          <Txt variant="caption" color={tokens.colors.textMuted} center={center} lines={1}>
-            {subtitle}
-          </Txt>
-        ) : null}
-      </View>
-
-      <View style={[styles.headerSide, styles.headerRight]}>{right}</View>
-    </View>
+    <InkNavBar
+      back={back}
+      left={left}
+      onBack={onBack}
+      title={title}
+      subtitle={subtitle}
+      alwaysShowTitle={Boolean(title)}
+      right={right}
+      style={style}
+    />
   );
 }
 
@@ -139,22 +109,4 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   nightRoot: { backgroundColor: nightTokens.colors.bg },
   content: { flex: 1 },
-  header: {
-    minHeight: HEADER_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: space.sm,
-  },
-  headerLarge: {
-    minHeight: 64,
-    paddingHorizontal: space.md,
-  },
-  headerSide: {
-    minWidth: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerRight: { justifyContent: 'flex-end' },
-  headerCenter: { flex: 1, justifyContent: 'center' },
-  headerCenterStart: { alignItems: 'flex-start' },
 });

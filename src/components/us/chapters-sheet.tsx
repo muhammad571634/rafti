@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -173,7 +172,7 @@ export function ChaptersSheet({
           <InkText variant="subStrong" style={styles.grow}>
             {full}
           </InkText>
-          <Ionicons name="chevron-forward" size={16} color={ink.text3} />
+          <SFIcon icon="chevron-forward" size={16} color={ink.text3} />
         </PressableScale>
       ) : null}
     </Sheet>

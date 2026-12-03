@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient as Gradient } from 'expo-linear-gradient';
 import { type Href, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useMemo } from 'react';
@@ -183,7 +183,7 @@ export function OurMoments({
             <InkText variant="footnoteStrong" color={ink.text2} lines={1}>
               {t('common.seeAll')}
             </InkText>
-            <Ionicons name="chevron-forward" size={14} color={ink.text3} />
+            <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
           </PressableScale>
         ) : null}
       </View>

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -252,7 +251,7 @@ export function ChatInput({
         accessibilityRole="button"
         accessibilityLabel={t('common.delete')}
         style={[...surface, styles.plus]}>
-        <Ionicons name="trash-outline" size={24} color={systemColors.red} />
+        <SFIcon icon="trash-outline" size={24} color={systemColors.red} />
       </PressableScale>
     ) : (
       <PressableScale
@@ -262,7 +261,7 @@ export function ChatInput({
         accessibilityLabel={editing || attachOpen ? t('common.close') : t('a11y.attach')}
         accessibilityState={{ expanded: !!attachOpen }}
         style={[...surface, styles.plus]}>
-        <Ionicons name={editing || attachOpen ? 'close' : 'add'} size={editing || attachOpen ? 27 : 31} color={ink} />
+        <SFIcon icon={editing || attachOpen ? 'close' : 'add'} size={editing || attachOpen ? 27 : 31} color={ink} />
       </PressableScale>
     );
 
@@ -289,8 +288,8 @@ export function ChatInput({
         {/* While a hold records: slide up to here to lock it and let go (WhatsApp). */}
         {recording && !handsFree ? (
           <View pointerEvents="none" style={[styles.lock, { bottom: barBottom + FIELD + space.sm }]}>
-            <Ionicons name="lock-closed-outline" size={19} color={ink} />
-            <Ionicons name="chevron-up" size={15} color={onPhoto ? colors.onMediaMuted : colors.textSecondary} />
+            <SFIcon icon="lock-closed-outline" size={19} color={ink} />
+            <SFIcon icon="chevron-up" size={15} color={onPhoto ? colors.onMediaMuted : colors.textSecondary} />
           </View>
         ) : null}
 
@@ -422,11 +421,11 @@ export function ChatInput({
                     accessibilityRole="button"
                     accessibilityLabel={voice.reviewPlaying ? t('bedtime.pause') : t('bedtime.resume')}
                     style={styles.reviewPlayBtn}>
-                    <Ionicons
-                      name={voice.reviewPlaying ? 'pause' : 'play'}
+                    <SFIcon
+                      icon={voice.reviewPlaying ? 'pause' : 'play'}
                       size={16}
                       color={inkTokens.accent}
-                      style={voice.reviewPlaying ? undefined : styles.playGlyph}
+                      fallbackStyle={voice.reviewPlaying ? undefined : styles.playGlyph}
                     />
                   </PressableScale>
                   <LiveVoiceWave bars={voice.reviewLevels} progress={voice.reviewProgress} />

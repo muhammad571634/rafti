@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FACE_AT, portraitOf, stretchLeft } from '@/components/chat/chat-ground';
 import { InkText, PhotoGlassPill } from '@/components/ink';
-import { CharacterAvatar, PressableScale, Toggle, Txt } from '@/components/ui';
+import { CharacterAvatar, PressableScale, SFIcon, Toggle, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { colors, friendColor, hitSlop, systemColors, type Accent } from '@/theme';
 import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius, inkSettings } from '@/theme/ink';
@@ -139,7 +139,7 @@ export function SettingsQuickTile({
       accessibilityLabel={badge ? `${label}, ${badge}` : label}
       onPress={onPress}
       style={styles.quickTile}>
-      <Ionicons name={icon} size={20} color={iconColor} />
+      <SFIcon icon={icon} size={20} color={iconColor} />
       <Txt
         style={styles.quickLabel}
         center
@@ -202,7 +202,7 @@ export function SettingsClosenessCard({
       <View style={styles.closenessBody}>
         <View style={styles.closenessHead}>
           <View style={[styles.heartRing, { backgroundColor: `${accent.strong}24`, borderColor: `${accent.strong}55` }]}>
-            <Ionicons name="heart" size={18} color={accent.strong} />
+            <SFIcon icon="heart" size={17} color={accent.strong} />
           </View>
           <View style={styles.flex}>
             <InkText variant="cardSmall" style={styles.stageTitle} lines={2}>
@@ -219,7 +219,7 @@ export function SettingsClosenessCard({
             accessibilityLabel={infoLabel}
             onPress={onInfo}
             style={styles.infoBtn}>
-            <Ionicons name="information" size={17} color={ink.text2} />
+            <SFIcon icon="information" size={16} color={ink.text2} />
           </PressableScale>
         </View>
 
@@ -242,7 +242,7 @@ export function SettingsClosenessCard({
               {relationshipValue}
             </Txt>
           </View>
-          <Ionicons name="chevron-forward" size={15} color={ink.text3} />
+          <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
         </View>
       </Pressable>
     </View>
@@ -270,7 +270,7 @@ export function SettingsSwitchRow({
   return (
     <View style={[styles.row, !last && styles.rowBorder, disabled && styles.disabled]}>
       <View style={[styles.iconTile, { backgroundColor: fill }]}>
-        <Ionicons name={icon} size={17} color={colors.white} />
+        <SFIcon icon={icon} size={16} color={colors.white} />
       </View>
       <Txt style={styles.rowTitle} maxFontSizeMultiplier={1.6}>
         {label}
@@ -355,7 +355,7 @@ export function SettingsLinkRow({
       accessibilityLabel={meta ? `${label}, ${meta}` : label}
       style={({ pressed }) => [styles.row, !last && styles.rowBorder, pressed && styles.rowPressed]}>
       <View style={[styles.iconTile, { backgroundColor: fill }]}>
-        <Ionicons name={icon} size={17} color={colors.white} />
+        <SFIcon icon={icon} size={16} color={colors.white} />
       </View>
       <Txt style={styles.rowTitle} maxFontSizeMultiplier={1.6}>
         {label}
@@ -366,7 +366,7 @@ export function SettingsLinkRow({
             {meta}
           </Txt>
         ) : null}
-        <Ionicons name="chevron-forward" size={15} color={ink.text3} />
+        <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
       </View>
     </Pressable>
   );
@@ -390,7 +390,7 @@ export function SettingsDangerRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.dangerRow, !last && styles.rowBorder, pressed && styles.rowPressed]}>
-      <Ionicons name={icon} size={18} color={ink.danger} style={styles.dangerIcon} />
+      <SFIcon icon={icon} size={17} color={ink.danger} style={styles.dangerIcon} />
       <Txt style={styles.dangerLabel} maxFontSizeMultiplier={1.6}>
         {label}
       </Txt>
@@ -444,12 +444,12 @@ export function SettingsSheetOption({
         ) : null}
       </View>
       {link ? (
-        <Ionicons name="chevron-forward" size={15} color={ink.text3} />
+        <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
       ) : locked ? (
-        <Ionicons name="lock-closed" size={15} color={ink.text3} />
+        <SFIcon icon="lock-closed" size={14} color={ink.text3} />
       ) : selected ? (
         <View style={[styles.checkCircle, { backgroundColor: checkColor }]}>
-          <Ionicons name="checkmark" size={13} color={checkInk} />
+          <SFIcon icon="checkmark" size={12} color={checkInk} />
         </View>
       ) : (
         <View style={styles.radioOff} />

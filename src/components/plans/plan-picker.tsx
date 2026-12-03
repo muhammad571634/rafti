@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -169,7 +169,7 @@ export function PlanPicker({
           </View>
           <Txt style={styles.proHeadline}>{t('plans.proHeadline')}</Txt>
           <View style={styles.proTrustPill}>
-            <Ionicons name="shield-checkmark" size={13} color={ink.text} />
+            <SFIcon icon="shield-checkmark" size={13} color={ink.text} />
             <Txt style={styles.proTrustText} maxFontSizeMultiplier={1.3}>
               {t('plans.shellsNeverExpire')}
             </Txt>
@@ -261,13 +261,13 @@ export function PlanPicker({
 
         <View style={styles.trustRow}>
           <View style={styles.trustItem}>
-            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <SFIcon icon="checkmark-circle" size={14} color={ink.accent} />
             <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
               {t('plans.shellsNeverExpire')}
             </Txt>
           </View>
           <View style={styles.trustItem}>
-            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <SFIcon icon="checkmark-circle" size={14} color={ink.accent} />
             <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
               {t('plans.sameAi')}
             </Txt>
@@ -305,11 +305,11 @@ function CellView({ cell, plan, pro = false }: { cell: Cell; plan: string; pro?:
         </Txt>
       ) : cell ? (
         <View accessible accessibilityLabel={t('plans.included', { plan })}>
-          <Ionicons name="checkmark" size={19} color={ink} />
+          <SFIcon icon="checkmark" size={19} color={ink} />
         </View>
       ) : (
         <View accessible accessibilityLabel={t('plans.notIncluded', { plan })}>
-          <Ionicons name="lock-closed" size={15} color={STORE.faint} />
+          <SFIcon icon="lock-closed" size={15} color={STORE.faint} />
         </View>
       )}
     </View>

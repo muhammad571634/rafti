@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,18 +9,16 @@ import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 
 import { FACE_AT, portraitOf, stretchLeft } from '@/components/chat/chat-ground';
 import { GroupAvatar } from '@/components/group-avatar';
-import { InkSegmented } from '@/components/ink';
-import { CharacterAvatar, PressableScale, Toggle, Txt } from '@/components/ui';
+import { InkIconButton, InkNavBar, InkSegmented } from '@/components/ink';
+import { CharacterAvatar, PressableScale, SFIcon, Toggle, Txt } from '@/components/ui';
 import { gradients, gradientStops, hitSlop, space, themed, type Accent, useThemed, useTokens } from '@/theme';
 import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
-import { ink, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkNav, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 /**
- * A friend's profile and chat settings in the four tabs' look (design-style §10, 0z152): the ground
- * ground, round head buttons, their picture as Find's photo card (radius 30, bottom scrim, white
- * serif name, clear glass), white radius-24 cards with heavy titles, big round quick actions and
- * one peach button. Switches stay the app's `Toggle`, choices a soft segmented control.
+ * A friend's profile and chat settings in the Ink Night+ look: unified 44 pt dark-glass top bars,
+ * photo cards with bottom scrim and clear glass, hairline cards, quick actions, and peach capsule CTAs.
  */
 
 const SIDE = space.lg;
@@ -36,43 +34,20 @@ export const FriendAccent = AccentContext.Provider;
 export const useFriendAccent = () => useContext(AccentContext);
 const SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)'] as const;
 
-/** The top row: a round back button, the name once the face card has scrolled away, and a right button. */
+/** The top row: delegates to canonical `InkNavBar` so profile screens match the whole app. */
 export function ProfileTop({ title, showTitle, onBack, right }: { title: string; showTitle: boolean; onBack?: () => void; right?: ReactNode }) {
-  const styles = useThemed(sheet);
-  const { ground: systemGround } = useTokens();
-  const { t } = useTranslation();
-  const router = useRouter();
-  const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
-  return (
-    <View style={styles.top}>
-      <PressableScale onPress={handleBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
-        <Ionicons name="chevron-back" size={24} color={systemGround.label} style={styles.backGlyph} />
-      </PressableScale>
-      <Txt
-        style={[styles.topTitle, !showTitle && styles.hidden]}
-        lines={1}
-        maxFontSizeMultiplier={1.2}
-        accessibilityElementsHidden={!showTitle}
-        importantForAccessibility={showTitle ? 'auto' : 'no-hide-descendants'}>
-        {title}
-      </Txt>
-      {right ?? <View style={styles.roundSpace} />}
-    </View>
-  );
+  return <InkNavBar title={title} scrolled={showTitle} onBack={onBack} right={right} />;
 }
 
-/** A tool screen's top (Memories, Background): a round back button, a heavy title and a right button. */
+/** A tool screen's top (Edit Profile, Background): unified 44 pt dark-glass back button + inline large title. */
 export function TitleTop({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const styles = useThemed(sheet);
-  const { ground: systemGround } = useTokens();
   const { t } = useTranslation();
   const router = useRouter();
   const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
   return (
     <View style={styles.top}>
-      <PressableScale onPress={handleBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
-        <Ionicons name="chevron-back" size={24} color={systemGround.label} style={styles.backGlyph} />
-      </PressableScale>
+      <InkIconButton icon="chevron-back" size={21} accessibilityLabel={t('a11y.back')} onPress={handleBack} />
       {/* A long title shrinks to fit rather than being cut. */}
       <Txt style={styles.bigTitle} lines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
         {title}
@@ -104,7 +79,7 @@ export function TopButton({
   const styles = useThemed(sheet);
   const { colors, ground: systemGround } = useTokens();
   const on = peach && !disabled;
-  const ink = disabled ? colors.textFaint : on ? inkPeachGlass.ctaText : systemGround.label;
+  const fg = disabled ? colors.textFaint : on ? inkPeachGlass.ctaText : systemGround.label;
   return (
     <PressableScale
       onPress={onPress}
@@ -115,9 +90,9 @@ export function TopButton({
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel}
       style={[styles.round, label ? styles.pill : null, on && styles.pillPeach]}>
-      {icon ? <Ionicons name={icon} size={22} color={ink} /> : null}
+      {icon ? <SFIcon icon={icon} size={20} color={fg} /> : null}
       {label ? (
-        <Txt style={[styles.pillText, { color: ink }]} maxFontSizeMultiplier={1.2}>
+        <Txt style={[styles.pillText, { color: fg }]} maxFontSizeMultiplier={1.2}>
           {label}
         </Txt>
       ) : null}
@@ -298,7 +273,7 @@ export function QuickAction({
       accessibilityLabel={accessibilityLabel ?? (badge ? `${label}, ${badge}` : label)}
       style={[styles.quick, disabled && styles.off]}>
       <View style={[styles.quickRound, accent && { backgroundColor: accent.soft }]}>
-        <Ionicons name={icon} size={25} color={accent?.strong ?? systemGround.label} />
+        <SFIcon icon={icon} size={24} color={accent?.strong ?? systemGround.label} />
         {badge ? (
           <View style={[styles.badge, accent && { backgroundColor: accent.strong }]}>
             <Txt style={[styles.badgeText, accent && styles.badgeTextOnAccent]} maxFontSizeMultiplier={1.2}>
@@ -329,14 +304,14 @@ export function QuickRow({ center, children }: { center?: boolean; children: Rea
   return <View style={[styles.quickRow, center && styles.quickCenter]}>{children}</View>;
 }
 
-/** The screen's one peach button. */
+/** The screen's one peach capsule button. */
 export function PeachButton({ label, icon, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void }) {
   const styles = useThemed(sheet);
   return (
     <PressableScale onPress={onPress} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={label} style={styles.peach}>
       <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <Ionicons name={icon} size={20} color={inkPeachGlass.ctaText} />
-      <Txt style={styles.peachText} lines={1} maxFontSizeMultiplier={1.2}>
+      <SFIcon icon={icon} size={19} color={inkPeachGlass.ctaText} />
+      <Txt style={styles.peachText} lines={2} maxFontSizeMultiplier={1.2}>
         {label}
       </Txt>
     </PressableScale>
@@ -367,7 +342,7 @@ export function Group({ title, right, children }: { title?: string; right?: Reac
 
 /**
  * A row's coloured tile (iOS Settings, owner 2026-11-08: the plain ink glyphs read colourless): a
- * rounded square in its own colour with a white glyph.
+ * rounded square in its own colour with a white SF Symbol glyph.
  */
 function RowIcon({ icon, fill }: { icon: keyof typeof Ionicons.glyphMap; fill?: string }) {
   const styles = useThemed(sheet);
@@ -375,7 +350,7 @@ function RowIcon({ icon, fill }: { icon: keyof typeof Ionicons.glyphMap; fill?: 
   const accent = useContext(AccentContext);
   return (
     <View style={[styles.rowIcon, { backgroundColor: fill ?? accent?.strong ?? systemColors.gray }]}>
-      <Ionicons name={icon} size={19} color={colors.white} />
+      <SFIcon icon={icon} size={18} color={colors.white} />
     </View>
   );
 }
@@ -431,7 +406,7 @@ export function LinkRow({
           {meta}
         </Txt>
       ) : null}
-      {end ?? (onPress ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : null)}
+      {end ?? (onPress ? <SFIcon icon="chevron-forward" size={14} color={colors.textFaint} /> : null)}
     </Pressable>
   );
 }
@@ -458,7 +433,7 @@ export function ProgressCard({ title, percent, hint, onPress }: { title: string;
             %
           </Txt>
         </View>
-        {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : null}
+        {onPress ? <SFIcon icon="chevron-forward" size={14} color={colors.textFaint} /> : null}
       </View>
       <View style={[styles.track, styles.progressTrack, hint ? styles.trackTight : null]}>
         <View style={[styles.fill, { width: `${value}%` }]} />
@@ -530,7 +505,7 @@ export function FaceRow({
           </Txt>
         ) : null}
       </View>
-      {end === undefined ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : end}
+      {end === undefined ? <SFIcon icon="chevron-forward" size={14} color={colors.textFaint} /> : end}
     </Pressable>
   );
 }
@@ -541,7 +516,7 @@ export function FaceGlyph({ icon }: { icon: keyof typeof Ionicons.glyphMap }) {
   const { colors } = useTokens();
   return (
     <View style={styles.faceGlyph}>
-      <Ionicons name={icon} size={22} color={colors.brandText} />
+      <SFIcon icon={icon} size={20} color={colors.brandText} />
     </View>
   );
 }
@@ -552,7 +527,7 @@ export function PickMark({ on }: { on: boolean }) {
   const { colors } = useTokens();
   return on ? (
     <View style={[styles.pick, styles.pickOn]}>
-      <Ionicons name="checkmark" size={16} color={colors.textOnPrimary} />
+      <SFIcon icon="checkmark" size={14} color={colors.textOnPrimary} />
     </View>
   ) : (
     <View style={styles.pick} />
@@ -631,7 +606,7 @@ export function BondHead({ title, line, heart, end }: { title: string; line: str
   return (
     <View style={styles.bondHead}>
       <View style={[styles.heart, accent && { backgroundColor: accent.soft }]}>
-        {heart ?? <Ionicons name="heart" size={18} color={accent?.strong ?? colors.brandText} />}
+        {heart ?? <SFIcon icon="heart" size={17} color={accent?.strong ?? colors.brandText} />}
       </View>
       <View style={styles.grow}>
         <Txt style={styles.bondTitle} lines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>
@@ -661,7 +636,7 @@ export function CardRound({ icon, accessibilityLabel, onPress }: { icon: keyof t
   const { ground: systemGround } = useTokens();
   return (
     <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [styles.cardRound, pressed && styles.rowPressed]}>
-      <Ionicons name={icon} size={19} color={systemGround.label} />
+      <SFIcon icon={icon} size={18} color={systemGround.label} />
     </Pressable>
   );
 }
@@ -684,15 +659,21 @@ const sheet = themed(({ colors, ground: systemGround }) =>
   StyleSheet.create({
     grow: { flex: 1, minWidth: 0 },
     top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: SIDE, paddingTop: space.xs, paddingBottom: space.sm },
-    round: { minWidth: ROUND, height: ROUND, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: systemGround.fill },
-    roundSpace: { width: ROUND },
+    round: {
+      minWidth: ROUND,
+      height: ROUND,
+      borderRadius: inkRadius.pill,
+      borderCurve: 'continuous',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: ink.raised,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: inkNav.glassRim,
+    },
     pill: { paddingHorizontal: 16 },
     pillText: { ...inkFace('subStrong'), color: systemGround.label },
     pillPeach: { backgroundColor: inkPeachGlass.ctaSolid, borderWidth: 1, borderColor: inkPeachGlass.ctaRim },
-    backGlyph: { marginLeft: -2 },
     bigTitle: { flex: 1, minWidth: 0, ...inkFace('title'), color: systemGround.label },
-    topTitle: { flex: 1, textAlign: 'center', ...inkFace('bodyStrong'), color: systemGround.label },
-    hidden: { opacity: 0 },
     face: { marginHorizontal: SIDE, borderRadius: inkRadius.card, borderCurve: 'continuous', overflow: 'hidden' },
     groupFace: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 26, paddingBottom: 22 },
     groupName: { marginTop: 14, textAlign: 'center' },

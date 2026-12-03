@@ -1,10 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PressableScale, Txt } from '@/components/ui';
+import { PressableScale, SFIcon, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { bottomRoom, aurora, colors, gradients, space, storeColors, systemColors, systemGround, type Look } from '@/theme';
 import { useReduceTransparency } from '@/theme/a11y';
@@ -45,7 +44,7 @@ export function ProGradient({ style, children }: { style?: StyleProp<ViewStyle>;
  */
 export function Radio({ on, fill = 'tint' }: { on: boolean; fill?: 'tint' | 'pro' | 'grey' }) {
   if (!on) return <View style={[styles.radio, styles.radioOff]} />;
-  const check = <Ionicons name="checkmark" size={15} color={fill === 'tint' ? STORE.onTint : colors.white} />;
+  const check = <SFIcon icon="checkmark" size={14} color={fill === 'tint' ? STORE.onTint : colors.white} />;
   if (fill === 'pro') return <ProGradient style={styles.radio}>{check}</ProGradient>;
   return <View style={[styles.radio, { backgroundColor: fill === 'grey' ? systemColors.gray : STORE.tint }]}>{check}</View>;
 }
@@ -67,7 +66,7 @@ export function ProPill({ onPress, label }: { onPress?: () => void; label?: stri
       <Txt style={styles.proPillText} lines={1} maxFontSizeMultiplier={1.2}>
         Pro
       </Txt>
-      {onPress ? <Ionicons name="chevron-forward" size={11} color={STORE.violetInk} /> : null}
+      {onPress ? <SFIcon icon="chevron-forward" size={10} color={STORE.violetInk} /> : null}
     </View>
   );
   if (!onPress) return pill;

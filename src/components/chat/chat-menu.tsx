@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { useBackToClose } from '@/components/chat/message-menu';
-import { Txt } from '@/components/ui';
+import { SFIcon, Txt } from '@/components/ui';
 import { previewFor } from '@/store/use-app-store';
 import { colors, shadows, space } from '@/theme';
 import { useReduceTransparency } from '@/theme/a11y';
@@ -144,7 +144,7 @@ function MenuRow({
       <Txt style={styles.rowText} color={tint} lines={2}>
         {label}
       </Txt>
-      <Ionicons name={icon} size={20} color={tint} />
+      <SFIcon icon={icon} size={19} color={tint} />
     </Pressable>
   );
 }

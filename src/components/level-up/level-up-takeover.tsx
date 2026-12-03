@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Canvas, Circle, LinearGradient as SkiaGradient, Path, RadialGradient, Skia, vec } from '@shopify/react-native-skia';
 import { createAudioPlayer } from 'expo-audio';
 import { Image } from 'expo-image';
@@ -23,6 +22,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { characterImage } from '@/components/ui/avatar';
 import { PressableScale } from '@/components/ui/pressable-scale';
+import { SFIcon } from '@/components/ui/symbol';
 import { phrase } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { createHeartbeatSound } from '@/lib/heartbeat-sound';
@@ -294,7 +294,7 @@ function Moment({ event, character, characterName, onClose }: LevelUpTakeoverPro
             </Animated.View>
             {note ? (
               <Animated.View style={[styles.noteRow, noteStyle]}>
-                <Ionicons name={chapter ? 'book-outline' : 'heart-outline'} size={16} color={colors.textSecondary} />
+                <SFIcon icon={chapter ? 'book-outline' : 'heart-outline'} size={15} color={colors.textSecondary} />
                 <Text style={styles.note} numberOfLines={2} maxFontSizeMultiplier={1.4}>
                   {note}
                 </Text>
@@ -305,7 +305,7 @@ function Moment({ event, character, characterName, onClose }: LevelUpTakeoverPro
           <Animated.View style={[styles.foot, { paddingBottom: insets.bottom + 20 }, ctaStyle]}>
             <PressableScale onPress={close} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={cta} style={styles.cta}>
               <ExpoLinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-              <Text style={styles.ctaLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              <Text style={styles.ctaLabel} numberOfLines={2} maxFontSizeMultiplier={1.3}>
                 {cta}
               </Text>
             </PressableScale>
@@ -359,13 +359,16 @@ const styles = StyleSheet.create({
   note: { flexShrink: 1, fontSize: 14, lineHeight: 19, color: 'rgba(235,235,245,0.62)' },
   foot: { paddingHorizontal: MARGIN, paddingTop: 12 },
   cta: {
-    height: CTA_HEIGHT,
+    minHeight: CTA_HEIGHT,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     borderRadius: CTA_HEIGHT / 2,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: inkPeachGlass.ctaRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaLabel: { fontSize: 16, lineHeight: 20, fontWeight: '600', color: inkPeachGlass.ctaText },
+  ctaLabel: { fontSize: 16, lineHeight: 20, fontWeight: '600', color: inkPeachGlass.ctaText, textAlign: 'center' },
 });

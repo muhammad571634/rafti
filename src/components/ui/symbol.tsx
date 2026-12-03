@@ -3,9 +3,13 @@ import { type AnimationSpec, SymbolView, type SymbolWeight } from 'expo-symbols'
 import { Platform, type StyleProp, type TextStyle, View, type ViewStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
+import { sfSymbolFor } from '@/lib/sf-symbol-map';
+
 /**
  * An SF Symbol on iPhone (drawn by the system, as Apple's licence allows), the matching
- * Ionicon everywhere else. `animation` plays SF Symbols' own effects (bounce, pulse) on iOS.
+ * Ionicon everywhere else. When `ios` is omitted, resolves from the shared `SF_SYMBOL_MAP`
+ * so shared primitives render native SF Symbols automatically on iOS. `animation` plays
+ * SF Symbols' own effects (bounce, pulse) on iOS.
  */
 export function SFIcon({
   ios,
@@ -17,7 +21,7 @@ export function SFIcon({
   style,
   fallbackStyle,
 }: {
-  ios: SFSymbol;
+  ios?: SFSymbol;
   icon: keyof typeof Ionicons.glyphMap;
   size?: number;
   color: string;
@@ -33,10 +37,11 @@ export function SFIcon({
   ) : (
     glyph
   );
-  if (Platform.OS !== 'ios') return fallback;
+  const resolvedIos = ios ?? sfSymbolFor(icon);
+  if (Platform.OS !== 'ios' || !resolvedIos) return fallback;
   return (
     <SymbolView
-      name={ios}
+      name={resolvedIos}
       size={size}
       tintColor={color}
       animationSpec={animation}

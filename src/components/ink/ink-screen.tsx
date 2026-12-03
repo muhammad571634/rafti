@@ -1,10 +1,11 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassBar, useScrolledPast } from '@/components/ui/glass';
+import { useScrolledPast } from '@/components/ui/glass';
 import { Screen } from '@/components/ui/screen';
 import { ink, inkGutter } from '@/theme/ink';
 
+import { InkNavBar } from './ink-nav-bar';
 import { InkText } from './ink-text';
 
 export interface InkScreenProps {
@@ -34,7 +35,7 @@ export function InkScreen({ title, subtitle, right, footer, overlays, children }
   const { scrolled, onScroll } = useScrolledPast(44);
   return (
     <Screen background={ink.ground}>
-      <GlassBar title={title} scrolled={scrolled} right={right} />
+      <InkNavBar title={title} scrolled={scrolled} right={right} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}

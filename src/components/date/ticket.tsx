@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
@@ -84,7 +84,7 @@ export function DateTicket({
     <LinearGradient colors={look.colors} start={START} end={END} style={styles.ticket}>
       {locked ? <View style={styles.mute} pointerEvents="none" /> : null}
       <View style={styles.art} pointerEvents="none">
-        <Ionicons name={look.icon} size={190} color="#FFFFFF" />
+        <SFIcon ios={look.sf} icon={look.icon} size={190} color="#FFFFFF" />
       </View>
       <View style={styles.head}>
         <SFIcon ios={look.sf} icon={look.icon} size={24} color="#FFFFFF" />
@@ -94,7 +94,7 @@ export function DateTicket({
         <View style={styles.headField}>
           <Txt style={styles.label}>{headLabel}</Txt>
           <View style={styles.headValueRow}>
-            {locked ? <Ionicons name="lock-closed" size={13} color="#FFFFFF" /> : null}
+            {locked ? <SFIcon icon="lock-closed" size={13} color="#FFFFFF" /> : null}
             <Txt style={styles.headValue}>{headValue}</Txt>
           </View>
         </View>

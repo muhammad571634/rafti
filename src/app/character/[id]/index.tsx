@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
@@ -123,7 +122,7 @@ export default function CharacterProfileScreen() {
                 onPress={openChat}
                 style={styles.primaryPill}>
                 <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-                <Ionicons name={isFriend ? 'chatbubble' : locked ? 'lock-closed' : 'person-add'} size={18} color={inkPeachGlass.ctaText} />
+                <SFIcon icon={isFriend ? 'chatbubble' : locked ? 'lock-closed' : 'person-add'} size={18} color={inkPeachGlass.ctaText} />
                 <InkText variant="bodyStrong" color={inkPeachGlass.ctaText} lines={2} style={styles.shrink}>
                   {isFriend ? t('us.messageFriend', { name: first }) : t('characterProfile.addFriend')}
                 </InkText>
@@ -139,7 +138,7 @@ export default function CharacterProfileScreen() {
                     accessibilityState={{ disabled: !voiceReady }}
                     onPress={() => router.push(`/call/${character.id}`)}
                     style={[styles.circleAction, !voiceReady && styles.disabled]}>
-                    <Ionicons name="call-outline" size={21} color={systemColors.green} />
+                    <SFIcon icon="call-outline" size={20} color={systemColors.green} />
                   </PressableScale>
                   <PressableScale
                     scaleTo={0.92}
@@ -147,7 +146,7 @@ export default function CharacterProfileScreen() {
                     accessibilityLabel={t('characterProfile.secretNote')}
                     onPress={() => router.push(`/secret-note/${character.id}`)}
                     style={styles.circleAction}>
-                    <Ionicons name="mail-outline" size={21} color={ink.accent} />
+                    <SFIcon icon="mail-outline" size={20} color={ink.accent} />
                   </PressableScale>
                 </>
               ) : null}
@@ -202,7 +201,7 @@ export default function CharacterProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('a11y.back')}
             style={styles.stickyBack}>
-            <Ionicons name="chevron-back" size={22} color={ink.text} style={styles.backGlyph} />
+            <SFIcon icon="chevron-back" size={21} color={ink.text} weight="semibold" fallbackStyle={styles.backGlyph} />
           </PressableScale>
           <InkText variant="cardSmall" lines={1} center style={styles.grow}>
             {name}
@@ -278,7 +277,7 @@ function BondStrip({
           <InkText variant="footnoteStrong" color={ink.accent} style={styles.tabular}>
             {memoryCount > 0 ? `${t('characterProfile.memories')} · ${memoryCount}` : t('characterProfile.memories')}
           </InkText>
-          <Ionicons name="chevron-forward" size={14} color={ink.accent} />
+          <SFIcon icon="chevron-forward" size={13} color={ink.accent} />
         </PressableScale>
       </View>
     </View>

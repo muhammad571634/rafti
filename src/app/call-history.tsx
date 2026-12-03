@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +142,7 @@ export default function CallHistoryScreen() {
         }
         ListEmptyComponent={
           <View style={styles.noMissed}>
-            <Ionicons name="checkmark" size={28} color={colors.textSecondary} />
+            <SFIcon icon="checkmark" size={26} color={colors.textSecondary} />
             <Txt style={styles.noMissedText}>{t('callHistory.noMissed')}</Txt>
           </View>
         }
@@ -240,14 +239,14 @@ function CallRow({
               {title}
             </Txt>
             <View style={styles.meta}>
-              <Ionicons name={incoming ? 'arrow-down' : 'arrow-up'} size={12} color={tint} style={styles.arrow} />
+              <SFIcon ios={incoming ? 'arrow.down.left' : 'arrow.up.right'} icon={incoming ? 'arrow-down' : 'arrow-up'} size={12} color={tint} fallbackStyle={styles.arrow} />
               <Txt style={styles.metaText} lines={1}>
                 {line}
               </Txt>
             </View>
           </View>
           <Txt style={styles.when}>{stamp(call)}</Txt>
-          {many ? <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.textSecondary} /> : null}
+          {many ? <SFIcon icon={open ? 'chevron-up' : 'chevron-down'} size={13} color={colors.textSecondary} /> : null}
         </Pressable>
         <PressableScale scaleTo={0.88} onPress={onCall} accessibilityRole="button" accessibilityLabel={t('a11y.callBack')} style={styles.callBack}>
           <SFIcon ios="phone.fill" icon="call" size={17} color={systemColors.green} />

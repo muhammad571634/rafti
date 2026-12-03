@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -95,7 +94,7 @@ export function DailyCallsSheet({
                     <CharacterAvatar character={c} size={56} />
                     {on ? (
                       <View style={styles.tick}>
-                        <Ionicons name="checkmark" size={12} color={colors.white} />
+                        <SFIcon icon="checkmark" size={12} color={colors.white} />
                       </View>
                     ) : null}
                   </View>

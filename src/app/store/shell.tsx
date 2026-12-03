@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -255,7 +255,7 @@ function ShellsTab({
               router.push('/gifts');
             }}
             style={styles.freePill}>
-            <Ionicons name="gift-outline" size={16} color={signature.shells.heroInk} />
+            <SFIcon icon="gift-outline" size={15} color={signature.shells.heroInk} />
             <Txt style={styles.freeText} lines={1} maxFontSizeMultiplier={1.25}>
               {t('common.free')}
             </Txt>
@@ -281,13 +281,13 @@ function ShellsTab({
 
         <View style={styles.trustRow}>
           <View style={styles.trustItem}>
-            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <SFIcon icon="checkmark-circle" size={14} color={ink.accent} />
             <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
               {t('plans.shellsNeverExpire')}
             </Txt>
           </View>
           <View style={styles.trustItem}>
-            <Ionicons name="checkmark-circle" size={14} color={ink.accent} />
+            <SFIcon icon="checkmark-circle" size={14} color={ink.accent} />
             <Txt style={styles.trustLabel} maxFontSizeMultiplier={1.35}>
               {t('plans.sameAi')}
             </Txt>

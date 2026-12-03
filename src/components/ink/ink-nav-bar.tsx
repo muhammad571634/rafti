@@ -1,9 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { CharacterAvatar, PressableScale } from '@/components/ui';
+import { CharacterAvatar } from '@/components/ui/avatar';
+import { PressableScale } from '@/components/ui/pressable-scale';
+import { SFIcon } from '@/components/ui/symbol';
 import { hitSlop } from '@/theme';
 import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
 import { ink, inkGutter, inkNav, inkRadius } from '@/theme/ink';
@@ -11,10 +16,13 @@ import type { Character } from '@/types';
 
 import { InkText } from './ink-text';
 
-const BTN = 40;
+/** Apple HIG 44×44 pt minimum hit target for top-bar circular controls. */
+const BTN = 44;
 
 export interface InkIconButtonProps {
   icon: keyof typeof Ionicons.glyphMap;
+  /** Optional explicit SF Symbol override on iOS; defaults to `sfSymbolFor(icon)`. */
+  ios?: SFSymbol;
   accessibilityLabel: string;
   onPress: () => void;
   size?: number;
@@ -22,9 +30,10 @@ export interface InkIconButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Unified 40 pt dark-glass circle button for Ink Night+ top bars (zero live blur for 60 fps on A51). */
+/** Unified 44 pt dark-glass circle button for Ink Night+ top bars (native SF Symbol on iOS, zero live blur for 60 fps on A51). */
 export function InkIconButton({
   icon,
+  ios,
   accessibilityLabel,
   onPress,
   size = 20,
@@ -41,7 +50,14 @@ export function InkIconButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={[styles.circle, solid && styles.solidSurface, style]}>
-      <Ionicons name={icon} size={size} color={glyphColor} style={icon === 'chevron-back' && styles.backNudge} />
+      <SFIcon
+        ios={ios}
+        icon={icon}
+        size={size}
+        color={glyphColor}
+        weight={icon === 'chevron-back' ? 'semibold' : undefined}
+        fallbackStyle={icon === 'chevron-back' ? styles.backNudge : undefined}
+      />
     </PressableScale>
   );
 }
@@ -49,16 +65,18 @@ export function InkIconButton({
 export interface InkGlassPillProps {
   label: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  ios?: SFSymbol;
   iconColor?: string;
   onPress: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/** Quiet 36 pt dark-glass action capsule (e.g. "Surprise me", "New question", "Edit"). */
+/** Quiet 38 pt dark-glass action capsule (e.g. "Surprise me", "New question", "Edit"). */
 export function InkGlassPill({
   label,
   icon,
+  ios,
   iconColor = ink.accent,
   onPress,
   accessibilityLabel,
@@ -73,7 +91,7 @@ export function InkGlassPill({
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       style={[styles.pill, solid && styles.solidSurface, style]}>
-      {icon ? <Ionicons name={icon} size={14} color={iconColor} /> : null}
+      {icon ? <SFIcon ios={ios} icon={icon} size={14} color={iconColor} /> : null}
       <InkText variant="footnoteStrong" color={ink.accent} lines={1} maxFontSizeMultiplier={1.3} style={styles.pillText}>
         {label}
       </InkText>
@@ -125,25 +143,77 @@ export function InkFriendPill({ character, name, ringColor, onPress, accessibili
 }
 
 export interface InkNavBarProps {
-  backLabel: string;
-  onBack: () => void;
-  /** Fades in at the centre once scrolled past the large title. */
+  /** Accessibility label for the leading back button (defaults to `a11y.back`). */
+  backLabel?: string;
+  /** Leading back handler (defaults to safe `canGoBack() ? back() : replace('/(tabs)')`). */
+  onBack?: () => void;
+  /** Set `false` to omit the back button and optionally render `left` instead. */
+  back?: boolean;
+  left?: ReactNode;
+  /** Fades in at the centre once scrolled past the large title (or immediately when `alwaysShowTitle`). */
   title?: string;
+  /** Optional secondary line under `title`. */
+  subtitle?: string;
+  /** Always show `title` in the bar without requiring `scrolled`. */
+  alwaysShowTitle?: boolean;
   /** Always-visible centre content (e.g. friend identity pill); takes precedence over `title`. */
   center?: ReactNode;
   right?: ReactNode;
   scrolled?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
 /**
- * Pinned Apple HIG navigation bar for Ink Night+ screens: 40 pt dark-glass back button on the left,
+ * Canonical pinned Apple HIG navigation bar for Sigmazam Ink Night+: 44 pt dark-glass back button
+ * on the leading edge (with safe deep-link fallback and native iOS `chevron.left` SF Symbol),
  * optional centre identity capsule or scroll-edge serif title, and trailing slot on the right.
  */
-export function InkNavBar({ backLabel, onBack, title, center, right, scrolled }: InkNavBarProps) {
+export function InkNavBar({
+  backLabel,
+  onBack,
+  back = true,
+  left,
+  title,
+  subtitle,
+  alwaysShowTitle,
+  center,
+  right,
+  scrolled,
+  style,
+}: InkNavBarProps) {
+  const router = useRouter();
+  const { t } = useTranslation();
   const solid = useReduceTransparency();
+  const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
+  const showTitle = Boolean(title && (scrolled || alwaysShowTitle));
+
+  const titleNode = showTitle ? (
+    <>
+      <InkText variant="cardSmall" color={ink.text} lines={1} style={styles.centerTitle}>
+        {title}
+      </InkText>
+      {subtitle ? (
+        <InkText variant="caption" color={ink.text2} lines={1} style={styles.centerSub}>
+          {subtitle}
+        </InkText>
+      ) : null}
+    </>
+  ) : null;
+
   return (
-    <View style={[styles.bar, scrolled && (solid ? styles.barScrolledSolid : styles.barScrolled)]}>
-      <InkIconButton icon="chevron-back" size={22} accessibilityLabel={backLabel} onPress={onBack} />
+    <View style={[styles.bar, scrolled && (solid ? styles.barScrolledSolid : styles.barScrolled), style]}>
+      <View style={styles.leftSlot}>
+        {back ? (
+          <InkIconButton
+            icon="chevron-back"
+            size={21}
+            accessibilityLabel={backLabel ?? t('a11y.back')}
+            onPress={handleBack}
+          />
+        ) : (
+          left ?? <View style={styles.spacer} />
+        )}
+      </View>
 
       {center ? (
         <View pointerEvents="box-none" style={styles.centerFlex}>
@@ -151,12 +221,14 @@ export function InkNavBar({ backLabel, onBack, title, center, right, scrolled }:
         </View>
       ) : (
         <View pointerEvents="none" style={styles.centerFlex}>
-          {title && scrolled ? (
-            <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)}>
-              <InkText variant="cardSmall" color={ink.text} lines={1} style={styles.centerTitle}>
-                {title}
-              </InkText>
-            </Animated.View>
+          {titleNode ? (
+            alwaysShowTitle ? (
+              titleNode
+            ) : (
+              <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.centerInner}>
+                {titleNode}
+              </Animated.View>
+            )
           ) : null}
         </View>
       )}
@@ -168,10 +240,10 @@ export function InkNavBar({ backLabel, onBack, title, center, right, scrolled }:
 
 const styles = StyleSheet.create({
   bar: {
-    minHeight: 52,
+    minHeight: 54,
     paddingHorizontal: inkGutter,
     paddingTop: 4,
-    paddingBottom: 8,
+    paddingBottom: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -202,6 +274,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backNudge: { marginLeft: -2 },
+  leftSlot: {
+    minWidth: BTN,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
   centerFlex: {
     flex: 1,
     minWidth: 0,
@@ -209,7 +286,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  centerInner: { alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
   centerTitle: { textAlign: 'center', fontSize: 17, lineHeight: 22 },
+  centerSub: { textAlign: 'center', marginTop: 1 },
   rightSlot: {
     minWidth: BTN,
     alignItems: 'flex-end',
@@ -217,9 +296,9 @@ const styles = StyleSheet.create({
   },
   spacer: { width: BTN, height: BTN },
   pill: {
-    minHeight: 36,
-    paddingHorizontal: 13,
-    paddingVertical: 5,
+    minHeight: 38,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     backgroundColor: ink.raised,
@@ -232,7 +311,7 @@ const styles = StyleSheet.create({
   },
   pillText: { flexShrink: 1 },
   friendPill: {
-    minHeight: 34,
+    minHeight: 36,
     maxWidth: '100%',
     paddingLeft: 4,
     paddingRight: 11,

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -172,7 +171,7 @@ export default function WorldScreen() {
 
         <View style={styles.meta}>
           <View style={styles.count} accessible accessibilityLabel={`${people.length}`}>
-            <Ionicons name="people" size={14} color={ink.text2} />
+            <SFIcon icon="people" size={14} color={ink.text2} />
             <Txt style={styles.countText}>{people.length}</Txt>
           </View>
           {shown.length > 0 ? (
@@ -280,7 +279,7 @@ function SeasonCard({ season, joinedAt }: { season: WorldStory['season']; joined
               {season.title}
             </Txt>
           </View>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={ink.text2} />
+          <SFIcon icon={open ? 'chevron-up' : 'chevron-down'} size={16} color={ink.text2} />
         </View>
         <View style={styles.seasonBars}>
           {season.chapters.map((chapter, i) => (
@@ -333,7 +332,7 @@ function WorldFoot({ world, people, canGroup, onGroup }: { world: World; people:
           <PressableScale scaleTo={0.99} accessibilityRole="button" onPress={onGroup} style={styles.groupRow}>
             <SFIcon ios="person.2.fill" icon="people" size={20} color={ink.accent} />
             <Txt style={[styles.groupLabel, styles.flex]}>{t('world.crew')}</Txt>
-            <Ionicons name="chevron-forward" size={16} color={ink.text2} />
+            <SFIcon icon="chevron-forward" size={14} color={ink.text2} />
           </PressableScale>
         </View>
       ) : null}

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
@@ -49,7 +49,7 @@ export function IconTile({
         style,
       ]}>
       {typeof icon === 'string' ? (
-        <Ionicons name={icon} size={glyph} color={color} />
+        <SFIcon icon={icon} size={glyph} color={color} />
       ) : (
         <SFIcon ios={icon.ios} icon={icon.icon} size={glyph} color={color} />
       )}

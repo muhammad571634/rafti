@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { REACTS, type React as ReactionName } from '@/ai/react';
 import { type BubbleAnchor, HeldBubble } from '@/components/chat/message-bubble';
 import { ReactionGlyph } from '@/components/ink';
-import { PressableScale, Txt } from '@/components/ui';
+import { PressableScale, SFIcon, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { dockIndexFromX, dockWaveTransform } from '@/lib/reaction-motion';
 import { sharedReactionSound } from '@/lib/reaction-sound';
@@ -415,7 +415,7 @@ function MenuRow({
       <Txt style={styles.rowText} color={tint} lines={2}>
         {label}
       </Txt>
-      <Ionicons name={icon} size={19} color={tint} />
+      <SFIcon icon={icon} size={18} color={tint} />
     </Pressable>
   );
 }

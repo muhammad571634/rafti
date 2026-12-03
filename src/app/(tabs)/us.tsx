@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -254,7 +254,7 @@ export default function UsScreen() {
             <InkText variant="sub" color={ink.text} lines={2} style={styles.grow}>
               {alarm.label || t('alarms.defaultLabel')}
             </InkText>
-            <Ionicons name="alarm-outline" size={17} color={ink.text3} />
+            <SFIcon icon="alarm-outline" size={17} color={ink.text3} />
           </View>
         </PressableScale>
       ))}
@@ -265,7 +265,7 @@ export default function UsScreen() {
             {t('us.nothingPlanned')}
           </InkText>
           <PressableScale style={styles.planPill} scaleTo={0.94} accessibilityRole="button" onPress={() => setPlanOpen(true)}>
-            <Ionicons name="add" size={15} color={ink.accent} />
+            <SFIcon icon="add" size={15} color={ink.accent} />
             <InkText variant="footnoteStrong" color={ink.accent}>
               {t('us.plan')}
             </InkText>
@@ -283,20 +283,20 @@ export default function UsScreen() {
                 </InkText>
                 {pending ? (
                   <View style={styles.remind}>
-                    <Ionicons name="notifications-outline" size={12} color={ink.text3} />
+                    <SFIcon icon="notifications-outline" size={12} color={ink.text3} />
                     <InkText variant="footnote" color={ink.text3} style={styles.tabular}>
                       {clock(reminderAt(item))}
                     </InkText>
                   </View>
                 ) : item.followedUp ? (
-                  <Ionicons name="checkmark-circle" size={17} color={colors.success} />
+                  <SFIcon icon="checkmark-circle" size={17} color={colors.success} />
                 ) : null}
                 <PressableScale
                   hitSlop={hitSlop}
                   scaleTo={0.85}
                   accessibilityLabel={t('a11y.removePlan')}
                   onPress={() => removeSchedule(item.id)}>
-                  <Ionicons name="close-circle" size={19} color={ink.text3} />
+                  <SFIcon icon="close-circle" size={19} color={ink.text3} />
                 </PressableScale>
               </View>
             </View>

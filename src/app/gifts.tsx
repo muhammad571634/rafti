@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -334,7 +334,7 @@ export default function GiftsScreen() {
                           accessible
                           accessibilityLabel={t('gifts.firstSteps.done')}
                           style={styles.stepDone}>
-                          <Ionicons name="checkmark-circle" size={24} color={systemColors.green} />
+                          <SFIcon icon="checkmark-circle" size={23} color={systemColors.green} />
                         </Animated.View>
                       ) : state === 'ready' ? (
                         <StepPill kind="peach" label={t('gifts.firstSteps.claim')} onPress={() => claimStep(step.key, step.reward)} />
@@ -376,7 +376,7 @@ export default function GiftsScreen() {
             accessibilityLabel={t('gifts.inviteRulesTitle')}
             style={styles.info}
             onPress={() => setRulesOpen(true)}>
-            <Ionicons name="information-circle-outline" size={19} color={ink.text2} />
+            <SFIcon icon="information-circle-outline" size={19} color={ink.text2} />
           </PressableScale>
         </View>
         <View style={styles.inkCard}>
@@ -418,7 +418,7 @@ export default function GiftsScreen() {
             accessibilityLabel={t('gifts.copyCode')}
             style={styles.copy}
             onPress={() => void copyCode()}>
-            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={copied ? systemColors.green : ink.accent} />
+            <SFIcon icon={copied ? 'checkmark' : 'copy-outline'} size={16} color={copied ? systemColors.green : ink.accent} />
           </PressableScale>
         </View>
 

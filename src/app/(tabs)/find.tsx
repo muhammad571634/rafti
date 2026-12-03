@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter, useScrollToTop } from 'expo-router';
@@ -350,7 +349,7 @@ export default function FindScreen() {
             <InkText variant="footnoteStrong" color={who !== 'everyone' ? ink.accent : ink.text} lines={1}>
               {t(`find.who.${who}`)}
             </InkText>
-            <Ionicons name="chevron-down" size={13} color={who !== 'everyone' ? ink.accent : ink.text2} />
+            <SFIcon icon="chevron-down" size={13} color={who !== 'everyone' ? ink.accent : ink.text2} />
           </PressableScale>
 
           <PressableScale
@@ -359,7 +358,7 @@ export default function FindScreen() {
             accessibilityLabel={t('a11y.createCharacter')}
             onPress={() => router.push('/create-character')}
             style={styles.createPill}>
-            <Ionicons name="add" size={16} color={ink.accent} />
+            <SFIcon icon="add" size={16} color={ink.accent} />
             <InkText variant="footnoteStrong" color={ink.accent} lines={1}>
               {t('find.createShort')}
             </InkText>
@@ -593,12 +592,12 @@ export default function FindScreen() {
                 onPress={() => router.push('/create-character')}
                 style={[styles.createCard, userCreations.length > 0 && styles.createCardSpaced]}>
                 <View style={styles.createCardIcon}>
-                  <Ionicons name="add" size={20} color={inkPeachGlass.ctaText} />
+                  <SFIcon icon="add" size={20} color={inkPeachGlass.ctaText} />
                 </View>
                 <InkText variant="bodyStrong" color={ink.text} style={styles.flex}>
                   {t('find.createCharacter')}
                 </InkText>
-                <Ionicons name="chevron-forward" size={18} color={ink.text3} />
+                <SFIcon icon="chevron-forward" size={18} color={ink.text3} />
               </PressableScale>
             </>
           ) : (
@@ -709,7 +708,7 @@ export default function FindScreen() {
                 <InkText variant="bodyStrong" color={active ? ink.accent : ink.text}>
                   {t(`find.who.${option}`)}
                 </InkText>
-                {active ? <Ionicons name="checkmark" size={20} color={ink.accent} /> : null}
+                {active ? <SFIcon icon="checkmark" size={20} color={ink.accent} /> : null}
               </PressableScale>
             );
           })}
@@ -994,7 +993,7 @@ function Recent({
                 accessibilityLabel={term}
                 onPress={() => onSearch(term)}
                 style={styles.chip}>
-                <Ionicons name="search" size={13} color={ink.text} />
+                <SFIcon icon="search" size={13} color={ink.text} />
                 <InkText variant="sub" color={ink.text} lines={1} style={styles.chipText}>
                   {term}
                 </InkText>

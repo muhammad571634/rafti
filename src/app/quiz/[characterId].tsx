@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -221,7 +220,7 @@ export default function QuizScreen() {
                   {won ? t('quizHome.worldWon') : t('quizHome.worldHost', { name })}
                 </InkText>
               </View>
-              <Ionicons name="chevron-forward" size={15} color={ink.text3} />
+              <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
             </PressableScale>
           ) : null}
 
@@ -250,7 +249,7 @@ export default function QuizScreen() {
                     </InkText>
                   </View>
                 ) : null}
-                <Ionicons name="chevron-forward" size={15} color={ink.text3} />
+                <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
               </PressableScale>
             ))}
           </View>

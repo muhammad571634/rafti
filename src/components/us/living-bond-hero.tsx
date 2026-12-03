@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
@@ -139,7 +138,7 @@ export function LivingBondHero({
           {`· ${openBeats}/${beats.length}`}
         </InkText>
       ) : null}
-      {onOpenChapters ? <Ionicons name="chevron-forward" size={12} color={accent.strong} /> : null}
+      {onOpenChapters ? <SFIcon icon="chevron-forward" size={12} color={accent.strong} /> : null}
     </>
   );
 

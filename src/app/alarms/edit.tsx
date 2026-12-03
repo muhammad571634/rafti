@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,7 +14,7 @@ import { FACE, FACE_ON, NightFace as Face, NightRound as RoundButton, untilText 
 import { TimeWheel } from '@/components/alarms/time-wheel';
 import { useRadioClips } from '@/components/radio/use-clips';
 import { PaywallSheet } from '@/components/paywall-sheet';
-import { CharacterAvatar, PressableScale, ShellIcon, Txt } from '@/components/ui';
+import { CharacterAvatar, PressableScale, SFIcon, ShellIcon, Txt } from '@/components/ui';
 import { useFriendName } from '@/hooks/use-friend-name';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
 import { ALARM_STEP_MIN, skyPhaseForMinutes } from '@/lib/alarm-ruler';
@@ -199,19 +199,19 @@ export default function AlarmEditScreen() {
             <View>
               <CharacterAvatar character={friend} size={148} />
               <View style={styles.momentBadge}>
-                <Ionicons name="alarm" size={22} color={night.textOnPrimary} />
+                <SFIcon icon="alarm" size={21} color={night.textOnPrimary} />
               </View>
             </View>
           ) : (
             <View style={styles.momentBell}>
-              <Ionicons name="alarm" size={64} color={night.textOnPrimary} />
+              <SFIcon icon="alarm" size={62} color={night.textOnPrimary} />
             </View>
           )}
           <Txt style={styles.momentTime} maxFontSizeMultiplier={1.2}>
             {clock}
           </Txt>
           <View style={styles.until}>
-            <Ionicons name="moon" size={15} color={night.primary} />
+            <SFIcon icon="moon" size={14} color={night.primary} />
             <Txt variant="body" color={night.textSecondary}>
               {until}
             </Txt>
@@ -261,7 +261,7 @@ export default function AlarmEditScreen() {
               {melodyChoice ? (
                 <Face name={t('alarms.melodyOnly')} on={melody} size={melody ? FACE_ON : FACE} onPress={() => pick(undefined)}>
                   <View style={[styles.bell, melody ? styles.bellOn : null]}>
-                    <Ionicons name="musical-notes" size={melody ? 34 : 24} color={melody ? inkPeachGlass.text : night.textSecondary} />
+                    <SFIcon icon="musical-notes" size={melody ? 32 : 23} color={melody ? inkPeachGlass.text : night.textSecondary} />
                   </View>
                 </Face>
               ) : null}
@@ -307,7 +307,7 @@ export default function AlarmEditScreen() {
               />
               {wheel ? <TimeWheel hour={draft.hour} minute={draft.minute} h12={h12} tone={NIGHT_WHEEL} onChange={(hour, minute) => set({ hour, minute })} /> : null}
               <View style={styles.until}>
-                <Ionicons name={skyPhase === 'dawn' || skyPhase === 'day' ? 'sunny' : 'moon'} size={15} color={skyTint} />
+                <SFIcon icon={skyPhase === 'dawn' || skyPhase === 'day' ? 'sunny' : 'moon'} size={14} color={skyTint} />
                 <Txt variant="body" color={night.textSecondary}>
                   {until}
                 </Txt>
@@ -346,7 +346,7 @@ export default function AlarmEditScreen() {
                   accessibilityState={{ checked: tile.on, disabled: tile.off }}
                   accessibilityLabel={tile.label}
                   style={[styles.tile, tile.on && styles.tileOn, tile.off && styles.tileOff]}>
-                  <Ionicons name={tile.on ? tile.icon : (`${tile.icon}-outline` as typeof tile.icon)} size={26} color={tile.on ? inkPeachGlass.text : night.textSecondary} />
+                  <SFIcon icon={tile.on ? tile.icon : (`${tile.icon}-outline` as typeof tile.icon)} size={25} color={tile.on ? inkPeachGlass.text : night.textSecondary} />
                   <Txt style={[styles.tileText, tile.on && styles.tileTextOn]} lines={1} maxFontSizeMultiplier={1.2}>
                     {tile.label}
                   </Txt>
@@ -406,7 +406,7 @@ export default function AlarmEditScreen() {
                     <CheckCell
                       key={clip.id}
                       label={clip.title}
-                      lead={<Ionicons name="radio" size={20} color={night.primary} />}
+                      lead={<SFIcon icon="radio" size={19} color={night.primary} />}
                       checked={wakeClip?.id === clip.id}
                       last={i === friendClips.length - 1}
                       onPress={() => set({ voice: true, clipId: clip.id })}
@@ -441,7 +441,7 @@ export default function AlarmEditScreen() {
             accessibilityLabel={cost ? `${cta}, ${cost} ${t('common.shells')}` : cta}
             style={styles.cta}>
             <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-            <Txt style={styles.ctaText} maxFontSizeMultiplier={1.2}>
+            <Txt style={styles.ctaText} lines={2} center maxFontSizeMultiplier={1.2}>
               {cta}
             </Txt>
             {cost ? (
@@ -461,7 +461,7 @@ export default function AlarmEditScreen() {
 function NavButton({ label, onPress, strong, chevron }: { label: string; onPress: () => void; strong?: boolean; chevron?: boolean }) {
   return (
     <Pressable onPress={onPress} hitSlop={10} style={styles.navButton} accessibilityRole="button">
-      {chevron ? <Ionicons name="chevron-back" size={20} color={night.primary} /> : null}
+      {chevron ? <SFIcon icon="chevron-back" size={19} color={night.primary} weight="semibold" /> : null}
       <Txt variant={strong ? 'bodyStrong' : 'body'} color={night.primary}>
         {label}
       </Txt>
@@ -481,7 +481,7 @@ function Cell({ label, value, onPress }: { label: string; value: string; onPress
         <Txt variant="body" color={night.textMuted} lines={1} style={styles.valueText}>
           {value}
         </Txt>
-        <Ionicons name="chevron-forward" size={16} color={night.textFaint} />
+        <SFIcon icon="chevron-forward" size={14} color={night.textFaint} />
       </View>
     </Pressable>
   );
@@ -510,7 +510,7 @@ function CheckCell({
         {lead}
         <Txt variant="body" color={night.text}>{label}</Txt>
       </View>
-      {checked ? <Ionicons name="checkmark" size={20} color={night.primary} /> : null}
+      {checked ? <SFIcon icon="checkmark" size={18} color={night.primary} /> : null}
     </Pressable>
   );
 }
@@ -566,9 +566,9 @@ const styles = StyleSheet.create({
   labelInput: { flex: 1, textAlign: 'right', color: night.textMuted, paddingVertical: space.sm, ...type.body },
   lead: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1 },
   footer: { paddingHorizontal: space.lg, paddingTop: space.sm },
-  cta: { height: 56, borderRadius: inkRadius.pill, overflow: 'hidden', borderWidth: 1, borderColor: inkPeachGlass.ctaRim, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  cta: { minHeight: 56, paddingVertical: 10, paddingHorizontal: 18, borderRadius: inkRadius.pill, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: inkPeachGlass.ctaRim, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   // System bold: the button's words come in every script.
-  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText },
+  ctaText: { ...inkFace('bodyStrong'), color: inkPeachGlass.ctaText, flexShrink: 1 },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: space.sm + 2, paddingVertical: 4, borderRadius: 14, backgroundColor: ink.tintFill },
   priceText: { ...inkFace('subStrong'), color: inkPeachGlass.ctaText },
   moment: { alignItems: 'center', justifyContent: 'center' },
