@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,7 +12,7 @@ import { LedgerRow, NocturnalCard, NocturnalDivider, NocturnalKicker } from '@/c
 import { RulerScrubber } from '@/components/alarms/ruler-scrubber';
 import { InkNavBar, InkText, PillButton } from '@/components/ink';
 import { CallPaywallSheet } from '@/components/plans/call-paywall-sheet';
-import { Anim, CharacterAvatar, DotMatrix, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { Anim, CharacterAvatar, DotMatrix, PressableScale, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import { hasPro } from '@/economy/plans';
 import { useFriendName } from '@/hooks/use-friend-name';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
@@ -143,7 +142,7 @@ export default function BedtimeScreen() {
 
       <InkNavBar
         backLabel={t('common.back')}
-        onBack={() => (running ? stop() : router.back())}
+        onBack={() => (running ? stop() : router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
         title={t('bedtime.title')}
         scrolled={!running && scrolled}
         right={
@@ -204,7 +203,7 @@ export default function BedtimeScreen() {
               accessibilityRole="button"
               accessibilityLabel={paused ? t('bedtime.resume') : t('bedtime.pause')}>
               <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" />
-              <Ionicons name={paused ? 'play' : 'pause'} size={28} color={inkPeachGlass.ctaText} />
+              <SFIcon icon={paused ? 'play' : 'pause'} size={28} color={inkPeachGlass.ctaText} />
             </PressableScale>
           </View>
 
@@ -289,7 +288,7 @@ export default function BedtimeScreen() {
                 accessibilityLabel={`${t('bedtime.wakeUp')}, ${wake.time}, ${wakeLine}`}>
                 <NocturnalCard style={styles.wakeCard}>
                   <View style={styles.wakeTile}>
-                    <Ionicons name="alarm" size={20} color={ink.text} />
+                    <SFIcon icon="alarm" size={20} color={ink.text} />
                   </View>
                   <View style={styles.flex}>
                     <NocturnalKicker style={styles.wakeKicker}>{t('alarms.next')}</NocturnalKicker>
@@ -303,7 +302,7 @@ export default function BedtimeScreen() {
                       <CharacterAvatar character={wake.who} size={32} />
                     </View>
                   ) : null}
-                  <Ionicons name="chevron-forward" size={16} color={ink.text3} />
+                  <SFIcon icon="chevron-forward" size={16} color={ink.text3} />
                 </NocturnalCard>
               </PressableScale>
             ) : (
@@ -314,13 +313,13 @@ export default function BedtimeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('home.widget.setWake')}>
                 <View style={[styles.wakeTile, styles.wakeTileSoft]}>
-                  <Ionicons name="alarm-outline" size={21} color={systemColors.green} />
+                  <SFIcon icon="alarm-outline" size={21} color={systemColors.green} />
                 </View>
                 <Txt style={[styles.flex, styles.wakeSet]} lines={1}>
                   {t('home.widget.setWake')}
                 </Txt>
                 <View style={styles.plus}>
-                  <Ionicons name="add" size={20} color={ink.accent} />
+                  <SFIcon icon="add" size={20} color={ink.accent} />
                 </View>
               </PressableScale>
             )}

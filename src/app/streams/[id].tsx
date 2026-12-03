@@ -9,9 +9,10 @@ import { ChatGroundProvider } from '@/components/chat/chat-ground';
 import { useFollowNewest } from '@/components/chat/follow-newest';
 import { runOf } from '@/components/chat/runs';
 import { GroupAvatar } from '@/components/group-avatar';
+import { InkGlassPill, InkIconButton, InkNavBar } from '@/components/ink';
 import { PaywallSheet } from '@/components/paywall-sheet';
 import { BUY_BAR_SPACE, StoreBuyBar } from '@/components/plans/store-look';
-import { GlassBar, GlassButton, Header, Screen, Txt } from '@/components/ui';
+import { Screen, Txt } from '@/components/ui';
 import { freeRoundsLeft, STREAM_SHELLS } from '@/economy/streams';
 import { confirmAction } from '@/lib/confirm';
 import { shortName } from '@/lib/format';
@@ -20,12 +21,9 @@ import { haptic } from '@/lib/haptics';
 import { isPaused, isPlaying, lineMessage, nextTarget } from '@/lib/streams';
 import { todayKey } from '@/mock/time';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { night, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace } from '@/theme/ink';
 import type { Character, Message } from '@/types';
-
-// Always dark (appearance B, owner 2026-11-11): a live stream is a moment with them.
-const { colors } = night;
 
 /**
  * Watching a stream: the two talk in bubbles as in a group chat, the one writing shows as typing,
@@ -108,8 +106,8 @@ export default function StreamScreen() {
 
   if (!stream || pair.length < 2) {
     return (
-      <Screen night background={colors.bgPlain}>
-        <Header title={t('errors.notFound')} />
+      <Screen night background={ink.ground}>
+        <InkNavBar title={t('errors.notFound')} alwaysShowTitle />
       </Screen>
     );
   }
@@ -141,7 +139,8 @@ export default function StreamScreen() {
       cancel: t('common.cancel'),
       onConfirm: () => {
         deleteStream(stream.id);
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace('/streams');
       },
     });
 
@@ -161,17 +160,17 @@ export default function StreamScreen() {
   );
 
   return (
-    <Screen night background={colors.bgPlain}>
+    <Screen night background={ink.ground}>
       {/* Dark glass bubbles and white notes, as a chat on a picture (`chat-ground.tsx`). */}
       <ChatGroundProvider value>
-      <GlassBar
+      <InkNavBar
         title={names}
         scrolled={scrolled}
         right={
           playing ? (
-            <GlassButton label={t('streams.stop')} accessibilityLabel={t('streams.stop')} onPress={() => pauseStream(stream.id)} />
+            <InkGlassPill label={t('streams.stop')} accessibilityLabel={t('streams.stop')} onPress={() => pauseStream(stream.id)} />
           ) : (
-            <GlassButton icon="trash-outline" accessibilityLabel={t('streams.delete')} onPress={remove} />
+            <InkIconButton icon="trash-outline" size={20} accessibilityLabel={t('streams.delete')} onPress={remove} />
           )
         }
       />
@@ -195,7 +194,7 @@ export default function StreamScreen() {
         }
         ListFooterComponent={
           <View style={styles.head}>
-            <GroupAvatar members={pair} size={64} ringColor={colors.bgPlain} />
+            <GroupAvatar members={pair} size={64} ringColor={ink.ground} />
             <Txt style={styles.names}>{names}</Txt>
             <Txt style={styles.topic}>{`“${stream.topic}”`}</Txt>
             <Txt style={styles.note}>{t('streams.aiNote')}</Txt>
@@ -212,9 +211,9 @@ export default function StreamScreen() {
 const styles = StyleSheet.create({
   list: { paddingHorizontal: space.md },
   head: { alignItems: 'center', gap: 6, paddingTop: space.md, paddingBottom: space.xl, paddingHorizontal: space.lg },
-  names: { marginTop: space.sm, ...inkFace('card'), color: colors.text, textAlign: 'center' },
-  topic: { ...inkFace('sub'), color: colors.text, textAlign: 'center' },
-  note: { ...inkFace('footnote'), color: colors.textSecondary, textAlign: 'center' },
+  names: { marginTop: space.sm, ...inkFace('card'), color: ink.text, textAlign: 'center' },
+  topic: { ...inkFace('sub'), color: ink.text, textAlign: 'center' },
+  note: { ...inkFace('footnote'), color: ink.text2, textAlign: 'center' },
   link: { alignSelf: 'center', paddingVertical: 4 },
-  linkText: { ...inkFace('subStrong'), color: colors.brandText },
+  linkText: { ...inkFace('subStrong'), color: ink.accent },
 });

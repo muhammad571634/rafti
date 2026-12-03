@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
@@ -7,11 +7,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { HEROES } from '@/assets/heroes/registry';
 import { InkIconButton } from '@/components/ink';
-import { CharacterAvatar, characterImage, Sheet, Txt } from '@/components/ui';
+import { CharacterAvatar, characterImage, SFIcon, Sheet, Txt } from '@/components/ui';
 import { shortName } from '@/lib/format';
 import { useAppStore } from '@/store/use-app-store';
 import { colors, space, systemColors } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { ink, inkFace } from '@/theme/ink';
 import type { Character, LoreEntry, LoreKind, Lorebook } from '@/types';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -52,7 +52,7 @@ export function servesLine(book: Lorebook, characters: Character[], t: TFunction
 function Tile({ icon, fill }: { icon: IconName; fill: string }) {
   return (
     <View style={[styles.tile, { backgroundColor: fill }]}>
-      <Ionicons name={icon} size={17} color={colors.white} />
+      <SFIcon icon={icon} size={16} color={colors.white} />
     </View>
   );
 }
@@ -95,14 +95,14 @@ export function BookRow({
         {art ? <Image source={art} style={styles.art} contentFit="cover" transition={150} /> : <Tile {...look} />}
         <View style={[styles.body, art ? styles.artBody : null, !last && styles.line]}>
           <View style={styles.flex}>
-            <Txt style={styles.title} lines={1}>
+            <Txt style={styles.title} lines={2}>
               {name}
             </Txt>
             <Txt style={styles.hint} lines={1}>
               {line}
             </Txt>
           </View>
-          {right ? null : <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />}
+          {right ? null : <SFIcon icon="chevron-forward" size={14} color={ink.text3} />}
         </View>
       </Pressable>
       {right ? <View style={[styles.side, !last && styles.line]}>{right}</View> : null}
@@ -133,7 +133,7 @@ export function EntryRow({ entry, note, last, onPress }: { entry: LoreEntry; not
       </View>
       <View style={[styles.body, styles.entryBody, !last && styles.line]}>
         <View style={styles.flex}>
-          <Txt style={styles.title} lines={1}>
+          <Txt style={styles.title} lines={2}>
             {entry.name}
           </Txt>
           <Txt style={styles.text} lines={onPress ? 2 : undefined}>
@@ -145,7 +145,7 @@ export function EntryRow({ entry, note, last, onPress }: { entry: LoreEntry; not
             </Txt>
           ) : null}
         </View>
-        {onPress ? <Ionicons name="chevron-forward" size={15} color={colors.textFaint} /> : null}
+        {onPress ? <SFIcon icon="chevron-forward" size={14} color={ink.text3} /> : null}
       </View>
     </Pressable>
   );
@@ -182,26 +182,26 @@ export function LoreInfoButton() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  wrap: { flexDirection: 'row', backgroundColor: colors.surface },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, backgroundColor: colors.surface },
+  flex: { flex: 1, minWidth: 0 },
+  wrap: { flexDirection: 'row', backgroundColor: ink.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 18, backgroundColor: ink.card },
   // Beside a link mark, inside the row-direction wrap; a row straight in a group must not flex.
-  grow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   top: { alignItems: 'flex-start' },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  tile: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  pressed: { backgroundColor: ink.raised },
+  tile: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   tileTop: { paddingTop: 11 },
-  body: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 14, paddingVertical: 8 },
+  body: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 16, paddingVertical: 8 },
   entryBody: { paddingVertical: 10 },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-  title: { ...inkFace('body'), color: colors.text },
-  text: { ...inkFace('sub'), marginTop: 2, color: colors.text },
-  hint: { ...inkFace('footnote'), marginTop: 3, color: colors.textSecondary },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  title: { ...inkFace('body'), color: ink.text },
+  text: { ...inkFace('sub'), marginTop: 2, color: ink.text },
+  hint: { ...inkFace('footnote'), marginTop: 3, color: ink.text2, fontVariant: ['tabular-nums'] },
   side: { width: 56, alignItems: 'center', justifyContent: 'center' },
-  art: { width: 44, height: 44, borderRadius: 10 },
+  art: { width: 44, height: 44, borderRadius: 10, borderCurve: 'continuous' },
   artBody: { minHeight: 64 },
   info: { gap: space.lg, paddingBottom: space.sm },
   point: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  pointTitle: { ...inkFace('bodyStrong'), color: colors.text },
-  pointText: { ...inkFace('sub'), marginTop: 2, color: colors.textSecondary },
+  pointTitle: { ...inkFace('bodyStrong'), color: ink.text },
+  pointText: { ...inkFace('sub'), marginTop: 2, color: ink.text2 },
 });

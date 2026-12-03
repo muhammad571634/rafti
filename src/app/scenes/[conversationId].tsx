@@ -1,13 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkNavBar, InkText } from '@/components/ink';
 import { GroupLabel } from '@/components/plans/store-look';
 import { sceneLook } from '@/components/scenes/scene-look';
-import { AddRow, GlassBar, InsetGroup, LargeTitle, Screen, SymbolTile, Txt, useScrolledPast } from '@/components/ui';
+import { AddRow, InsetGroup, Screen, SFIcon, SymbolTile, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit, PERKS, planWouldAllowMore } from '@/economy/perks';
 import { haptic } from '@/lib/haptics';
 import { localized } from '@/i18n/content';
@@ -15,8 +15,8 @@ import { officialScenes } from '@/mock/scenes';
 import { currentMoments } from '@/lib/friend-moments';
 import { weekKey } from '@/lib/quiz';
 import { askFriendMoments, displayName, useAppStore } from '@/store/use-app-store';
-import { colors, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 import type { Scene } from '@/types';
 
 /**
@@ -65,20 +65,22 @@ export default function ScenesScreen() {
   };
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={t('scenes.title')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={t('scenes.title')} scrolled={scrolled} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{t('scenes.title')}</LargeTitle>
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {t('scenes.title')}
+        </InkText>
 
         {running && conversation ? (
           <InsetGroup style={styles.first}>
             <View style={[styles.row, styles.line]}>
-              <Ionicons name="film" size={18} color={colors.brandText} />
-              <Txt style={styles.title} lines={1}>
+              <SFIcon icon="film" size={18} color={ink.accent} />
+              <Txt style={styles.title} lines={2}>
                 {running.title}
               </Txt>
               <Txt style={styles.meta}>{t('scenes.now')}</Txt>
@@ -90,7 +92,7 @@ export default function ScenesScreen() {
               }}
               accessibilityRole="button"
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              <Txt style={styles.title} color={colors.danger}>
+              <Txt style={styles.title} color={ink.danger}>
                 {t('scenes.endScene')}
               </Txt>
             </Pressable>
@@ -156,7 +158,7 @@ function SceneRow({ scene, last, onPress, onEdit }: { scene: Scene; last?: boole
           <SymbolTile {...look} />
         </View>
         <View style={[styles.sceneBody, !last && styles.line]}>
-          <Txt style={styles.title} lines={1}>
+          <Txt style={styles.title} lines={2}>
             {scene.title}
           </Txt>
           <Txt style={styles.setting} lines={2}>
@@ -166,7 +168,7 @@ function SceneRow({ scene, last, onPress, onEdit }: { scene: Scene; last?: boole
       </Pressable>
       {onEdit ? (
         <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={t('scenes.edit')} style={[styles.edit, !last && styles.line]}>
-          <Ionicons name="create-outline" size={20} color={colors.brandText} />
+          <SFIcon icon="create-outline" size={20} color={ink.accent} />
         </Pressable>
       ) : null}
     </View>
@@ -174,16 +176,17 @@ function SceneRow({ scene, last, onPress, onEdit }: { scene: Scene; last?: boole
 }
 
 const styles = StyleSheet.create({
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   first: { marginTop: 14 },
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  title: { ...inkFace('body'), flex: 1, color: colors.text },
-  meta: { ...inkFace('sub'), color: colors.textSecondary },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 18, paddingVertical: 8 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  pressed: { backgroundColor: ink.raised },
+  title: { ...inkFace('body'), flex: 1, color: ink.text },
+  meta: { ...inkFace('sub'), color: ink.text2 },
   sceneWrap: { flexDirection: 'row' },
-  scene: { flex: 1, flexDirection: 'row', gap: space.md, paddingLeft: space.lg },
+  scene: { flex: 1, minWidth: 0, flexDirection: 'row', gap: space.md, paddingLeft: 18 },
   sceneTile: { paddingTop: 12 },
-  sceneBody: { flex: 1, paddingVertical: 11, paddingRight: space.lg, gap: 2 },
-  setting: { ...inkFace('footnote'), color: colors.textSecondary },
+  sceneBody: { flex: 1, minWidth: 0, paddingVertical: 11, paddingRight: 18, gap: 2 },
+  setting: { ...inkFace('footnote'), color: ink.text2 },
   edit: { width: 52, alignItems: 'center', justifyContent: 'center' },
 });

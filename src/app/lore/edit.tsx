@@ -5,15 +5,16 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FriendRow, useFriends } from '@/components/group/friend-row';
+import { InkGlassPill, InkNavBar, InkText } from '@/components/ink';
 import { GroupLabel } from '@/components/plans/store-look';
-import { GlassBar, GlassButton, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { InsetGroup, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit } from '@/economy/perks';
 import { confirmAction } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
 import { LORE_ABOUT_MAX, LORE_NAME_MAX, LORE_ROLE_MAX } from '@/lib/lorebook';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 
 /**
  * Make or edit one of the user's world books: a name, the world in a few lines (always known to
@@ -55,8 +56,10 @@ export default function LorebookEditScreen() {
     }
     haptic.success();
     // A new book opens on its page, ready for its first entry.
-    if (existing) router.back();
-    else router.replace({ pathname: '/lore/[id]', params: { id: result.id } });
+    if (existing) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/lore');
+    } else router.replace({ pathname: '/lore/[id]', params: { id: result.id } });
   };
 
   const remove = () => {
@@ -68,14 +71,15 @@ export default function LorebookEditScreen() {
       onConfirm: () => {
         deleteLorebook(existing.id);
         // The editor opens over the book's page, which goes too.
-        router.dismiss(2);
+        if (router.canDismiss()) router.dismiss(2);
+        else router.replace('/lore');
       },
     });
   };
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={heading} scrolled={scrolled} right={<GlassButton label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={heading} scrolled={scrolled} right={<InkGlassPill label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={90}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -83,14 +87,17 @@ export default function LorebookEditScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-          <LargeTitle>{heading}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {heading}
+          </InkText>
 
           <InsetGroup style={styles.first}>
             <TextInput
               value={name}
               onChangeText={setName}
               placeholder={t('lore.namePlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.nameInput}
               maxLength={LORE_NAME_MAX}
               accessibilityLabel={t('lore.nameLabel')}
@@ -103,7 +110,8 @@ export default function LorebookEditScreen() {
               value={about}
               onChangeText={setAbout}
               placeholder={t('lore.aboutPlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.area}
               maxLength={LORE_ABOUT_MAX}
               multiline
@@ -122,7 +130,8 @@ export default function LorebookEditScreen() {
               value={userRole}
               onChangeText={setUserRole}
               placeholder={t('lore.rolePlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.roleInput}
               maxLength={LORE_ROLE_MAX}
               accessibilityLabel={t('lore.yourRole')}
@@ -165,17 +174,18 @@ export default function LorebookEditScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   first: { marginTop: 14 },
-  gap: { marginTop: space.xxl },
-  nameInput: { ...inkFace('bodyStrong'), minHeight: 50, paddingHorizontal: space.lg, color: colors.text },
-  roleInput: { ...inkFace('body'), minHeight: 50, paddingHorizontal: space.lg, color: colors.text },
-  area: { ...inkFace('body'), minHeight: 96, paddingHorizontal: space.lg, paddingTop: 12, color: colors.text },
-  countRow: { paddingHorizontal: space.lg, paddingBottom: 10 },
-  count: { ...inkFace('footnote'), textAlign: 'right', color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: space.lg * 2, color: colors.textSecondary },
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg },
+  gap: { marginTop: space.xl },
+  nameInput: { ...inkFace('bodyStrong'), minHeight: 52, paddingHorizontal: 18, color: ink.text },
+  roleInput: { ...inkFace('body'), minHeight: 52, paddingHorizontal: 18, color: ink.text },
+  area: { ...inkFace('body'), minHeight: 100, paddingHorizontal: 18, paddingTop: 14, color: ink.text },
+  countRow: { paddingHorizontal: 18, paddingBottom: 10 },
+  count: { ...inkFace('footnote'), textAlign: 'right', color: ink.text3, fontVariant: ['tabular-nums'] },
+  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: inkGutter + 14, color: ink.text2 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
   rowText: { ...inkFace('body') },
-  danger: { color: colors.danger },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: space.lg * 2, color: systemColors.red },
+  danger: { color: ink.danger },
+  pressed: { backgroundColor: ink.raised },
+  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: inkGutter + 14, color: ink.danger },
 });

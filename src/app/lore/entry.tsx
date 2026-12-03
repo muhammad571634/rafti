@@ -5,15 +5,16 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pill } from '@/components/create/quick-create';
+import { InkGlassPill, InkNavBar, InkText } from '@/components/ink';
 import { GroupLabel } from '@/components/plans/store-look';
-import { GlassBar, GlassButton, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { InsetGroup, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit } from '@/economy/perks';
 import { confirmAction } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
 import { LORE_KINDS, LORE_NAME_MAX, LORE_TEXT_MAX } from '@/lib/lorebook';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 import type { LoreKind } from '@/types';
 
 /**
@@ -40,6 +41,7 @@ export default function LoreEntryScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const heading = existing ? t('lore.editEntry') : t('lore.newEntry');
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/lore'));
 
   const save = () => {
     if (!bookId) return;
@@ -49,7 +51,7 @@ export default function LoreEntryScreen() {
       return setError(t(`lore.entryProblems.${result.problem}`, { max: limit }));
     }
     haptic.success();
-    router.back();
+    leave();
   };
 
   const remove = () => {
@@ -60,14 +62,14 @@ export default function LoreEntryScreen() {
       cancel: t('common.cancel'),
       onConfirm: () => {
         deleteLoreEntry(bookId, existing.id);
-        router.back();
+        leave();
       },
     });
   };
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={heading} scrolled={scrolled} right={<GlassButton label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={heading} scrolled={scrolled} right={<InkGlassPill label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={90}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -75,7 +77,9 @@ export default function LoreEntryScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-          <LargeTitle>{heading}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {heading}
+          </InkText>
 
           <GroupLabel>{t('lore.kindLabel')}</GroupLabel>
           <View style={styles.pills}>
@@ -97,7 +101,8 @@ export default function LoreEntryScreen() {
               value={name}
               onChangeText={setName}
               placeholder={t('lore.entryNamePlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.nameInput}
               maxLength={LORE_NAME_MAX}
               accessibilityLabel={t('lore.nameLabel')}
@@ -107,7 +112,8 @@ export default function LoreEntryScreen() {
               value={keywords}
               onChangeText={setKeywords}
               placeholder={t('lore.keywordsPlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.input}
               autoCapitalize="none"
               accessibilityLabel={t('lore.keywordsLabel')}
@@ -121,7 +127,8 @@ export default function LoreEntryScreen() {
               value={text}
               onChangeText={setText}
               placeholder={t('lore.textPlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.area}
               maxLength={LORE_TEXT_MAX}
               multiline
@@ -150,19 +157,20 @@ export default function LoreEntryScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   first: { marginTop: space.xl },
-  gap: { marginTop: space.xxl },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginHorizontal: space.lg },
-  nameInput: { ...inkFace('bodyStrong'), minHeight: 50, paddingHorizontal: space.lg, color: colors.text },
-  input: { ...inkFace('body'), minHeight: 50, paddingHorizontal: space.lg, color: colors.text },
-  line: { marginLeft: space.lg, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
-  area: { ...inkFace('body'), minHeight: 132, paddingHorizontal: space.lg, paddingTop: 12, color: colors.text },
-  countRow: { paddingHorizontal: space.lg, paddingBottom: 10 },
-  count: { ...inkFace('footnote'), textAlign: 'right', color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: space.lg * 2, color: colors.textSecondary },
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg },
+  gap: { marginTop: space.xl },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginHorizontal: inkGutter },
+  nameInput: { ...inkFace('bodyStrong'), minHeight: 52, paddingHorizontal: 18, color: ink.text },
+  input: { ...inkFace('body'), minHeight: 52, paddingHorizontal: 18, color: ink.text },
+  line: { marginLeft: 18, height: StyleSheet.hairlineWidth, backgroundColor: ink.line },
+  area: { ...inkFace('body'), minHeight: 136, paddingHorizontal: 18, paddingTop: 14, color: ink.text },
+  countRow: { paddingHorizontal: 18, paddingBottom: 10 },
+  count: { ...inkFace('footnote'), textAlign: 'right', color: ink.text3, fontVariant: ['tabular-nums'] },
+  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: inkGutter + 14, color: ink.text2 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
   rowText: { ...inkFace('body') },
-  danger: { color: colors.danger },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: space.lg * 2, color: systemColors.red },
+  danger: { color: ink.danger },
+  pressed: { backgroundColor: ink.raised },
+  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: inkGutter + 14, color: ink.danger },
 });

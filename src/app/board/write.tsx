@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -15,14 +14,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BOARD_STYLES, boardStyle, Stationery } from '@/components/board/stationery';
+import { InkIconButton, InkNavBar } from '@/components/ink';
 import { PaywallSheet } from '@/components/paywall-sheet';
-import { CharacterAvatar, GlassButton, glassStyle, InsetGroup, PressableScale, Screen, Sheet, ShellIcon, Txt } from '@/components/ui';
+import { CharacterAvatar, glassStyle, InsetGroup, PressableScale, Screen, SFIcon, Sheet, ShellIcon, Txt } from '@/components/ui';
 import { shortName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { shellCosts } from '@/mock';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { colors, fonts, paperRoom, space } from '@/theme';
-import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { fonts, paperRoom, space } from '@/theme';
+import { ink as inkTokens, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { BoardStyleId } from '@/types';
 
 const MAX_LENGTH = 300;
@@ -58,9 +58,11 @@ export default function BoardWriteScreen() {
   const [paywall, setPaywall] = useState<number | null>(null);
 
   const to = characters.find((c) => c.id === toId);
-  const ink = boardStyle(style);
-  const paperW = Math.min(width - space.lg * 2, 420);
+  const paperInk = boardStyle(style);
+  const paperW = Math.min(width - inkGutter * 2, 420);
   const paperH = Math.round(paperW * 1.12);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/board'));
 
   const post = () => {
     if (!to) return;
@@ -72,7 +74,7 @@ export default function BoardWriteScreen() {
       haptic.success();
       const conversation = useAppStore.getState().conversations.find((c) => c.characterId === to.id);
       if (conversation) router.replace({ pathname: '/chat/[id]', params: { id: conversation.id } });
-      else router.back();
+      else leave();
     }
   };
 
@@ -80,31 +82,33 @@ export default function BoardWriteScreen() {
 
   return (
     // iOS Mail's New Message (approved prototype `UsBoard.dc.html`): × / title / Post in the bar,
-    // a "To:" row, the paper, and the papers to choose from.
+    // a "To:" row, the paper, and the papers to choose from. Paper stays paper.
     <Screen background={paperRoom}>
-      <View style={styles.bar}>
-        <GlassButton icon="close" accessibilityLabel={t('common.close')} onPress={() => router.back()} />
-        <Txt style={styles.barTitle} accessibilityRole="header">
-          {t('board.newNote')}
-        </Txt>
-        <PressableScale
-          scaleTo={0.92}
-          disabled={!ready}
-          onPress={post}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready }}
-          accessibilityLabel={`${t('board.post')}, ${shellCosts.boardNote} ${t('common.shells')}`}
-          style={[styles.post, ready ? styles.postOn : glassStyle]}>
-          {ready ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
-          <Txt style={styles.postText} color={ready ? inkPeachGlass.ctaText : colors.textFaint}>
-            {t('board.post')}
-          </Txt>
-          <ShellIcon size={15} tintColor={ready ? inkPeachGlass.ctaText : colors.textFaint} />
-          <Txt style={styles.postText} color={ready ? inkPeachGlass.ctaText : colors.textFaint}>
-            {shellCosts.boardNote}
-          </Txt>
-        </PressableScale>
-      </View>
+      <InkNavBar
+        back={false}
+        left={<InkIconButton icon="close" size={20} accessibilityLabel={t('common.close')} onPress={leave} />}
+        title={t('board.newNote')}
+        alwaysShowTitle
+        right={
+          <PressableScale
+            scaleTo={0.92}
+            disabled={!ready}
+            onPress={post}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !ready }}
+            accessibilityLabel={`${t('board.post')}, ${shellCosts.boardNote} ${t('common.shells')}`}
+            style={[styles.post, ready ? styles.postOn : glassStyle]}>
+            {ready ? <LinearGradient colors={inkPeachGlass.ctaFill} style={StyleSheet.absoluteFill} pointerEvents="none" /> : null}
+            <Txt style={styles.postText} color={ready ? inkPeachGlass.ctaText : inkTokens.text3}>
+              {t('board.post')}
+            </Txt>
+            <ShellIcon size={15} tintColor={ready ? inkPeachGlass.ctaText : inkTokens.text3} />
+            <Txt style={[styles.postText, styles.tabular]} color={ready ? inkPeachGlass.ctaText : inkTokens.text3}>
+              {shellCosts.boardNote}
+            </Txt>
+          </PressableScale>
+        }
+      />
 
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + space.xl }]} keyboardShouldPersistTaps="handled">
@@ -118,13 +122,13 @@ export default function BoardWriteScreen() {
               {to ? (
                 <View style={styles.toChip}>
                   <CharacterAvatar character={to} size={24} />
-                  <Txt style={styles.toName} color={colors.brandText} lines={1}>
+                  <Txt style={styles.toName} color={inkPeachGlass.text} lines={1}>
                     {shortName(displayName(to, relationships[to.id]))}
                   </Txt>
                 </View>
               ) : null}
               <View style={styles.flex} />
-              <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+              <SFIcon icon="chevron-forward" size={14} color={inkTokens.text3} />
             </Pressable>
           </InsetGroup>
 
@@ -134,21 +138,21 @@ export default function BoardWriteScreen() {
                 value={text}
                 onChangeText={setText}
                 placeholder={t('board.placeholder')}
-                placeholderTextColor={ink.muted}
+                placeholderTextColor={paperInk.muted}
                 maxLength={MAX_LENGTH}
                 multiline
                 textAlignVertical="top"
                 accessibilityLabel={t('board.placeholder')}
-                style={[styles.input, { color: ink.ink }]}
+                style={[styles.input, { color: paperInk.ink }]}
               />
 
               <View style={styles.foot}>
                 <PressableScale scaleTo={0.94} hitSlop={8} disabled={!text} onPress={() => setText('')}>
-                  <Txt variant="small" color={ink.muted} style={styles.clear}>
+                  <Txt variant="small" color={paperInk.muted} style={styles.clear}>
                     {t('board.clear')}
                   </Txt>
                 </PressableScale>
-                <Txt variant="caption" color={ink.muted}>
+                <Txt variant="caption" color={paperInk.muted} style={styles.tabular}>
                   {text.length}/{MAX_LENGTH}
                 </Txt>
               </View>
@@ -167,7 +171,10 @@ export default function BoardWriteScreen() {
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={t(`board.style.${id}`)}
                   style={[styles.thumb, active && styles.thumbActive]}
-                  onPress={() => setStyle(id)}>
+                  onPress={() => {
+                    if (id !== style) haptic.selection();
+                    setStyle(id);
+                  }}>
                   <Stationery id={id} width={THUMB_W} height={THUMB_H} />
                 </PressableScale>
               );
@@ -187,15 +194,16 @@ export default function BoardWriteScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
                 onPress={() => {
+                  haptic.selection();
                   setToId(c.id);
                   setPicking(false);
                 }}>
                 <CharacterAvatar character={c} size={36} />
                 <View style={[styles.personBody, i < friends.length - 1 && styles.line]}>
-                  <Txt style={styles.personName} lines={1}>
+                  <Txt style={[styles.personName, on && styles.personNameOn]} lines={1}>
                     {displayName(c, relationships[c.id])}
                   </Txt>
-                  {on ? <Ionicons name="checkmark" size={20} color={colors.brandText} /> : null}
+                  {on ? <SFIcon icon="checkmark" weight="semibold" size={18} color={inkTokens.accent} /> : null}
                 </View>
               </Pressable>
             );
@@ -210,23 +218,24 @@ export default function BoardWriteScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bar: {
+  tabular: { fontVariant: ['tabular-nums'] },
+  post: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xs,
-    paddingBottom: space.sm,
+    gap: 5,
+    paddingHorizontal: 16,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
-  barTitle: { ...inkFace('bodyStrong') },
-  post: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space.lg, borderRadius: inkRadius.pill, overflow: 'hidden' },
   postOn: { borderWidth: 1, borderColor: inkPeachGlass.ctaRim },
-  postText: { ...inkFace('bodyStrong') },
+  postText: { ...inkFace('subStrong') },
   scroll: { paddingTop: space.sm },
   toGroup: { marginBottom: space.lg },
-  toRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, paddingHorizontal: space.lg },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  toLabel: { ...inkFace('body'), color: colors.textSecondary },
+  toRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, paddingHorizontal: 18 },
+  pressed: { backgroundColor: inkTokens.raised },
+  toLabel: { ...inkFace('body'), color: inkTokens.text2 },
   toChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -235,9 +244,12 @@ const styles = StyleSheet.create({
     paddingLeft: 3,
     paddingRight: space.md,
     borderRadius: inkRadius.pill,
-    backgroundColor: colors.primarySofter,
+    borderCurve: 'continuous',
+    backgroundColor: inkPeachGlass.flat,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.rim,
   },
-  toName: { ...inkFace('body'), flexShrink: 1 },
+  toName: { ...inkFace('subStrong'), flexShrink: 1 },
   paper: { alignItems: 'center' },
   input: { flex: 1, fontSize: 17, lineHeight: 26, fontFamily: fonts.body },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -245,18 +257,26 @@ const styles = StyleSheet.create({
   sectionLabel: {
     marginTop: 22,
     marginBottom: space.sm,
-    marginHorizontal: space.lg * 2,
-    ...inkFace('footnote'),
-    color: colors.textSecondary,
+    marginHorizontal: inkGutter + 14,
+    ...inkFace('caption'),
+    color: inkTokens.text2,
     textTransform: 'uppercase',
   },
-  thumbs: { gap: 14, paddingHorizontal: space.lg + 6, paddingVertical: 6 },
+  thumbs: { gap: 14, paddingHorizontal: inkGutter + 4, paddingVertical: 6 },
   // The chosen paper: a peach ring with a gap of the ground, as on the Us story ring.
-  thumb: { borderRadius: 12, padding: 2, borderWidth: 2.5, borderColor: 'transparent' },
-  thumbActive: { borderColor: colors.primary },
-  people: { borderRadius: 14, backgroundColor: colors.bg, overflow: 'hidden' },
-  person: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
-  personBody: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingRight: space.lg },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-  personName: { flex: 1, ...inkFace('body') },
+  thumb: { borderRadius: 12, borderCurve: 'continuous', padding: 2, borderWidth: 2.5, borderColor: 'transparent' },
+  thumbActive: { borderColor: inkTokens.accent },
+  people: {
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    backgroundColor: inkTokens.elevatedCard,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkTokens.edge,
+    overflow: 'hidden',
+  },
+  person: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 16 },
+  personBody: { flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingRight: 16 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: inkTokens.line },
+  personName: { flex: 1, ...inkFace('body'), color: inkTokens.text },
+  personNameOn: { ...inkFace('bodyStrong'), color: inkTokens.accent },
 });

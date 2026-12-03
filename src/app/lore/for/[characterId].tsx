@@ -1,13 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkNavBar, InkText } from '@/components/ink';
 import { BookRow, EntryRow, LoreInfoButton } from '@/components/lore/lore-rows';
 import { GroupLabel } from '@/components/plans/store-look';
-import { AddRow, GlassBar, Header, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { AddRow, InsetGroup, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit, PERKS, planWouldAllowMore } from '@/economy/perks';
 import { shortName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
@@ -16,8 +16,8 @@ import { phrase } from '@/i18n';
 import { localized } from '@/i18n/content';
 import { officialLorebooks } from '@/mock/lorebooks';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { colors, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 import type { Lorebook } from '@/types';
 
 const NO_MESSAGES: never[] = [];
@@ -50,8 +50,8 @@ export default function CharacterLoreScreen() {
 
   if (!character) {
     return (
-      <Screen background={colors.bg}>
-        <Header title={t('errors.notFound')} />
+      <Screen background={ink.ground}>
+        <InkNavBar title={t('errors.notFound')} alwaysShowTitle />
       </Screen>
     );
   }
@@ -64,14 +64,16 @@ export default function CharacterLoreScreen() {
   const open = (book: Lorebook) => router.push({ pathname: '/lore/[id]', params: { id: book.id } });
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={title} scrolled={scrolled} right={<LoreInfoButton />} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={title} scrolled={scrolled} right={<LoreInfoButton />} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{title}</LargeTitle>
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {title}
+        </InkText>
 
         <GroupLabel>{t('lore.inChat')}</GroupLabel>
         <InsetGroup>
@@ -113,7 +115,7 @@ export default function CharacterLoreScreen() {
                     accessibilityState={{ checked: linked }}
                     accessibilityLabel={t('lore.useWith', { book: book.name, name })}
                     style={styles.mark}>
-                    <Ionicons name={linked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={linked ? colors.primary : colors.textFaint} />
+                    <SFIcon icon={linked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={linked ? ink.accent : ink.text3} />
                   </Pressable>
                 }
               />
@@ -133,6 +135,7 @@ export default function CharacterLoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  empty: { ...inkFace('sub'), paddingHorizontal: space.lg, paddingVertical: 14, color: colors.textSecondary },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
+  empty: { ...inkFace('sub'), paddingHorizontal: 18, paddingVertical: 14, color: ink.text2 },
   mark: { width: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
 });

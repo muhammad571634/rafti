@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +5,9 @@ import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HELPLINE_URL } from '@/ai/safety';
+import { InkIconButton, InkNavBar, InkText } from '@/components/ink';
 import { BUY_BAR_SPACE, GroupLabel, StoreBuyBar } from '@/components/plans/store-look';
-import { GlassBar, GlassButton, InsetGroup, LargeTitle, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { InsetGroup, PressableScale, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import {
   OPTION_MAX,
   OPTIONS_MAX,
@@ -18,8 +18,8 @@ import {
   cleanQuiz,
 } from '@/lib/quiz';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, hitSlop, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { hitSlop, space, systemColors } from '@/theme';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 import { confirmAlert as confirm } from '@/lib/alert';
 
 type Draft = { text: string; options: string[] };
@@ -49,6 +49,7 @@ export default function WriteQuizScreen() {
   const draft = { title, questions };
   const problem = checkQuiz(draft);
   const ready = cleanQuiz(draft).questions.length;
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   const change = (fn: (list: Draft[]) => Draft[]) => {
     setCrisis(false);
@@ -67,7 +68,7 @@ export default function WriteQuizScreen() {
   const save = () => {
     const result = saveQuiz(draft, editing?.id);
     if (result.status === 'crisis') return setCrisis(true);
-    if (result.status === 'saved') router.back();
+    if (result.status === 'saved') leave();
   };
 
   const remove = () =>
@@ -78,7 +79,7 @@ export default function WriteQuizScreen() {
       t('quizWrite.delete'),
       () => {
         deleteQuiz(editing.id);
-        router.back();
+        leave();
       },
       t('common.cancel'),
     );
@@ -92,11 +93,11 @@ export default function WriteQuizScreen() {
   const screenTitle = editing ? t('quizWrite.titleEdit') : t('quizWrite.titleNew');
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar
+    <Screen background={ink.ground}>
+      <InkNavBar
         title={screenTitle}
         scrolled={scrolled}
-        right={editing ? <GlassButton icon="trash-outline" accessibilityLabel={t('quizWrite.delete')} onPress={remove} /> : undefined}
+        right={editing ? <InkIconButton icon="trash-outline" size={20} accessibilityLabel={t('quizWrite.delete')} onPress={remove} /> : undefined}
       />
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
@@ -105,7 +106,9 @@ export default function WriteQuizScreen() {
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingBottom: BUY_BAR_SPACE + insets.bottom }}
           keyboardShouldPersistTaps="handled">
-          <LargeTitle>{screenTitle}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {screenTitle}
+          </InkText>
 
           <GroupLabel>{t('quizWrite.name')}</GroupLabel>
           <InsetGroup>
@@ -116,7 +119,8 @@ export default function WriteQuizScreen() {
                 setTitle(text);
               }}
               placeholder={t('quizWrite.namePlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               accessibilityLabel={t('quizWrite.name')}
               maxLength={QUIZ_TITLE_MAX}
               style={styles.nameInput}
@@ -135,7 +139,8 @@ export default function WriteQuizScreen() {
                     value={q.text}
                     onChangeText={(text) => setText(i, text)}
                     placeholder={t('quizWrite.questionPlaceholder')}
-                    placeholderTextColor={colors.textFaint}
+                    placeholderTextColor={ink.placeholder}
+                    selectionColor={ink.accent}
                     accessibilityLabel={t('quizWrite.question', { n: i + 1 })}
                     maxLength={QUESTION_MAX}
                     multiline
@@ -150,7 +155,7 @@ export default function WriteQuizScreen() {
                     scaleTo={0.88}
                     accessibilityRole="button"
                     accessibilityLabel={t('quizWrite.removeQuestion', { n: i + 1 })}>
-                    <Ionicons name="remove-circle" size={24} color={systemColors.red} />
+                    <SFIcon icon="remove-circle" size={23} color={ink.danger} />
                   </PressableScale>
                 ) : null}
               </View>
@@ -164,7 +169,8 @@ export default function WriteQuizScreen() {
                       value={o}
                       onChangeText={(text) => setOption(i, k, text)}
                       placeholder={t('quizWrite.answer', { n: k + 1 })}
-                      placeholderTextColor={colors.textFaint}
+                      placeholderTextColor={ink.placeholder}
+                      selectionColor={ink.accent}
                       accessibilityLabel={`${t('quizWrite.question', { n: i + 1 })}, ${t('quizWrite.answer', { n: k + 1 })}`}
                       maxLength={OPTION_MAX}
                       style={styles.answerInput}
@@ -225,8 +231,10 @@ function AddRow({ label, accessibilityLabel, onPress }: { label: string; accessi
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-      <Ionicons name="add-circle" size={24} color={systemColors.green} />
-      <Txt style={styles.addText}>{label}</Txt>
+      <SFIcon icon="add-circle" size={22} color={systemColors.green} />
+      <Txt style={styles.addText} lines={2}>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
@@ -235,40 +243,50 @@ const LETTER = 26;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-  pressed: { backgroundColor: colors.surfaceAlt },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  pressed: { backgroundColor: ink.raised },
   groupGap: { marginTop: space.md },
-  nameInput: { minHeight: 50, paddingHorizontal: space.lg, ...inkFace('body'), color: colors.text },
+  nameInput: { minHeight: 52, paddingHorizontal: 18, ...inkFace('body'), color: ink.text },
   qHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    marginLeft: space.lg,
-    paddingRight: space.lg,
+    marginLeft: 18,
+    paddingRight: 18,
     paddingTop: 12,
-    paddingBottom: 8,
+    paddingBottom: 10,
   },
-  qLabel: { ...inkFace('caption'), color: colors.textSecondary },
-  qInput: { minHeight: 28, paddingTop: 2, ...inkFace('bodyStrong'), color: colors.text },
-  answer: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },
+  qLabel: { ...inkFace('caption'), color: ink.text2 },
+  qInput: { minHeight: 28, paddingTop: 2, ...inkFace('bodyStrong'), color: ink.text },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 18 },
   letter: {
     width: LETTER,
     height: LETTER,
     borderRadius: inkRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: systemColors.fill,
+    backgroundColor: ink.raised,
   },
-  letterText: { ...inkFace('caption'), color: colors.textSecondary },
-  answerBody: { flex: 1, paddingRight: space.lg },
-  answerInput: { minHeight: 46, ...inkFace('body'), color: colors.text },
-  add: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
-  addText: { ...inkFace('body'), color: colors.brandText },
-  footer: { marginTop: space.sm, marginHorizontal: space.lg * 2, ...inkFace('footnote'), color: colors.textSecondary },
-  crisis: { padding: space.lg, gap: space.md, alignItems: 'flex-start' },
+  letterText: { ...inkFace('caption'), color: ink.text2 },
+  answerBody: { flex: 1, paddingRight: 18 },
+  answerInput: { minHeight: 48, ...inkFace('body'), color: ink.text },
+  add: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 18, paddingVertical: 8 },
+  addText: { flex: 1, ...inkFace('body'), color: ink.accent },
+  footer: { marginTop: space.sm, marginHorizontal: inkGutter + 14, ...inkFace('footnote'), color: ink.text2 },
+  crisis: { padding: 18, gap: space.md, alignItems: 'flex-start' },
   crisisText: { gap: 4 },
-  crisisTitle: { ...inkFace('bodyStrong'), color: colors.text },
-  crisisBody: { ...inkFace('sub'), color: colors.textSecondary },
-  helpline: { height: 36, paddingHorizontal: 16, borderRadius: inkRadius.pill, justifyContent: 'center', backgroundColor: systemColors.fill },
-  helplineText: { ...inkFace('subStrong'), color: colors.brandText },
+  crisisTitle: { ...inkFace('bodyStrong'), color: ink.text },
+  crisisBody: { ...inkFace('sub'), color: ink.text2 },
+  helpline: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+    backgroundColor: inkPeachGlass.flat,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.rim,
+  },
+  helplineText: { ...inkFace('subStrong'), color: inkPeachGlass.text },
 });

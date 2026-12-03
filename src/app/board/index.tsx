@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { boardStyle, Stationery } from '@/components/board/stationery';
 import { InkIconButton, InkNavBar, InkText } from '@/components/ink';
-import { CharacterAvatar, EmptyState, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { CharacterAvatar, EmptyState, PressableScale, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import { confirmAction } from '@/lib/confirm';
 import { relativeStamp, shortName } from '@/lib/format';
 import { shareText } from '@/lib/share';
@@ -43,14 +42,14 @@ export default function BoardScreen() {
   const relationships = useAppStore((s) => s.relationships);
   const conversations = useAppStore((s) => s.conversations);
 
-  const notes = useMemo(
-    () =>
-      [...posts]
-        .reverse()
-        .map((post) => ({ post, character: characters.find((c) => c.id === post.characterId) }))
-        .filter((n) => !!n.character),
-    [posts, characters],
-  );
+  const convoByChar = useMemo(() => new Map(conversations.map((c) => [c.characterId, c])), [conversations]);
+  const notes = useMemo(() => {
+    const byId = new Map(characters.map((c) => [c.id, c]));
+    return [...posts]
+      .reverse()
+      .map((post) => ({ post, character: byId.get(post.characterId) }))
+      .filter((n) => !!n.character);
+  }, [posts, characters]);
 
   const cardW = Math.floor((width - inkGutter * 2 - GAP) / 2);
   const cardH = Math.round(cardW * 1.12);
@@ -59,8 +58,6 @@ export default function BoardScreen() {
   return (
     <Screen background={paperRoom}>
       <InkNavBar
-        backLabel={t('common.back')}
-        onBack={() => router.back()}
         title={t('board.title')}
         scrolled={scrolled}
         right={<InkIconButton icon="add" size={22} accessibilityLabel={t('board.write')} onPress={write} />}
@@ -90,7 +87,7 @@ export default function BoardScreen() {
           <View style={styles.grid}>
             {notes.map(({ post, character }, idx) => {
               const paperInk = boardStyle(post.style);
-              const conversation = conversations.find((c) => c.characterId === character!.id);
+              const conversation = convoByChar.get(character!.id);
               const name = shortName(displayName(character!, relationships[character!.id]));
               const accent = friendAccent(character!.id).strong;
               const tilt = TILTS[idx % TILTS.length];
@@ -127,7 +124,7 @@ export default function BoardScreen() {
                       </Txt>
                     </View>
                     {post.replied ? (
-                      <Ionicons name="chatbubble-ellipses" size={14} color={signature.board.strong} />
+                      <SFIcon icon="chatbubble-ellipses" size={14} color={signature.board.strong} />
                     ) : null}
                     <PressableScale
                       hitSlop={hitSlop}
@@ -135,7 +132,7 @@ export default function BoardScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('board.share')}
                       onPress={() => void shareText(t('board.shareMessage', { text: post.text }))}>
-                      <Ionicons name="share-outline" size={16} color={ink.text2} />
+                      <SFIcon icon="share-outline" size={16} color={ink.text2} />
                     </PressableScale>
                   </View>
                 </View>

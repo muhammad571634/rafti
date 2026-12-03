@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,9 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pill } from '@/components/create/quick-create';
 import { FriendRow, useFriends, type Friend } from '@/components/group/friend-row';
+import { InkNavBar, InkText } from '@/components/ink';
 import { PaywallSheet } from '@/components/paywall-sheet';
 import { BUY_BAR_SPACE, GroupLabel, StoreBuyBar } from '@/components/plans/store-look';
-import { CharacterAvatar, GlassBar, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { CharacterAvatar, InsetGroup, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import { freeRoundsLeft, STREAM_SHELLS } from '@/economy/streams';
 import { useFriendName } from '@/hooks/use-friend-name';
 import { haptic } from '@/lib/haptics';
@@ -19,8 +19,8 @@ import { phrase } from '@/i18n';
 import { groupBySeries } from '@/mock/characters';
 import { todayKey } from '@/mock/time';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { colors, space } from '@/theme';
+import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 /**
@@ -89,8 +89,8 @@ export default function NewStreamScreen() {
   const pair = picked.map((id) => characters.find((c) => c.id === id)).filter((c): c is Character => !!c);
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={t('streams.new')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={t('streams.new')} scrolled={scrolled} />
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={90}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -98,7 +98,9 @@ export default function NewStreamScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: BUY_BAR_SPACE + insets.bottom }}>
-          <LargeTitle>{t('streams.new')}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {t('streams.new')}
+          </InkText>
 
           <GroupLabel>{t('streams.topic')}</GroupLabel>
           <InsetGroup>
@@ -109,7 +111,8 @@ export default function NewStreamScreen() {
                 setError(null);
               }}
               placeholder={t('streams.topicPlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.input}
               maxLength={STREAM_TOPIC_MAX}
               multiline
@@ -126,7 +129,17 @@ export default function NewStreamScreen() {
             contentContainerStyle={styles.ideas}>
             {streamTopics().map((idea) => {
               const text = fillTopic(idea, userName);
-              return <Pill key={idea} label={text} active={topic === text} onPress={() => setTopic(text)} />;
+              return (
+                <Pill
+                  key={idea}
+                  label={text}
+                  active={topic === text}
+                  onPress={() => {
+                    haptic.selection();
+                    setTopic(text);
+                  }}
+                />
+              );
             })}
           </ScrollView>
 
@@ -167,7 +180,7 @@ function PairSeats({ pair, onRemove }: { pair: Character[]; onRemove: (id: strin
           <Fragment key={i}>
             {i === 1 ? (
               <View style={styles.pairLink}>
-                <Ionicons name="chatbubbles" size={20} color={colors.textFaint} />
+                <SFIcon icon="chatbubbles" size={20} color={ink.text3} />
               </View>
             ) : null}
             <Pressable
@@ -180,12 +193,12 @@ function PairSeats({ pair, onRemove }: { pair: Character[]; onRemove: (id: strin
                 <View>
                   <CharacterAvatar character={c} size={64} />
                   <View style={styles.seatOut}>
-                    <Ionicons name="close" size={12} color={colors.white} />
+                    <SFIcon icon="close" size={11} color={colors.white} />
                   </View>
                 </View>
               ) : (
                 <View style={styles.seatEmpty}>
-                  <Ionicons name="add" size={28} color={colors.textSecondary} />
+                  <SFIcon icon="add" size={26} color={ink.text2} />
                 </View>
               )}
               <Txt style={styles.seatName} lines={1}>
@@ -201,13 +214,23 @@ function PairSeats({ pair, onRemove }: { pair: Character[]; onRemove: (id: strin
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  input: { minHeight: 72, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, ...inkFace('body'), color: colors.text },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
+  input: { minHeight: 76, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 14, ...inkFace('body'), color: ink.text },
   ideasStrip: { flexGrow: 0, marginTop: space.md },
-  ideas: { gap: space.sm, paddingHorizontal: space.lg },
+  ideas: { gap: space.sm, paddingHorizontal: inkGutter },
   pair: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: space.lg, marginTop: space.xs, marginBottom: space.sm },
   pairLink: { height: 64, justifyContent: 'center' },
   seat: { width: 88, alignItems: 'center', gap: 6 },
-  seatEmpty: { width: 64, height: 64, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: systemColors.fill },
+  seatEmpty: {
+    width: 64,
+    height: 64,
+    borderRadius: inkRadius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
   seatOut: {
     position: 'absolute',
     top: -2,
@@ -217,10 +240,10 @@ const styles = StyleSheet.create({
     borderRadius: inkRadius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: systemColors.gray,
+    backgroundColor: ink.elevated,
     borderWidth: 2,
-    borderColor: colors.bg,
+    borderColor: ink.ground,
   },
-  seatName: { ...inkFace('subStrong'), color: colors.text },
-  barError: { textAlign: 'center', ...inkFace('footnote'), color: systemColors.red },
+  seatName: { ...inkFace('subStrong'), color: ink.text },
+  barError: { textAlign: 'center', ...inkFace('footnote'), color: ink.danger },
 });

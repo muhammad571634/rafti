@@ -4,15 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkGlassPill, InkNavBar, InkText } from '@/components/ink';
 import { GroupLabel } from '@/components/plans/store-look';
-import { GlassBar, GlassButton, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { InsetGroup, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit } from '@/economy/perks';
 import { confirmAction } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
 import { SCENE_OPENING_MAX, SCENE_ROLE_MAX, SCENE_SETTING_MAX, SCENE_TITLE_MAX } from '@/lib/scenes';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 
 /**
  * Write or edit one of your own scenes: a title, where you are and what is happening, who you are
@@ -37,6 +38,7 @@ export default function SceneEditScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const heading = existing ? t('scenes.edit') : t('scenes.new');
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   const save = () => {
     const result = saveScene({ title, setting, userRole, opening }, existing?.id);
@@ -45,7 +47,7 @@ export default function SceneEditScreen() {
       return setError(t(`scenes.problems.${result.problem}`, { max: limit }));
     }
     haptic.success();
-    router.back();
+    leave();
   };
 
   const remove = () => {
@@ -56,14 +58,14 @@ export default function SceneEditScreen() {
       cancel: t('common.cancel'),
       onConfirm: () => {
         deleteScene(existing.id);
-        router.back();
+        leave();
       },
     });
   };
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={heading} scrolled={scrolled} right={<GlassButton label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={heading} scrolled={scrolled} right={<InkGlassPill label={t('common.save')} accessibilityLabel={t('common.save')} onPress={save} />} />
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={90}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -71,14 +73,17 @@ export default function SceneEditScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-          <LargeTitle>{heading}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {heading}
+          </InkText>
 
           <InsetGroup style={styles.first}>
             <TextInput
               value={title}
               onChangeText={setTitle}
               placeholder={t('scenes.titlePlaceholder')}
-              placeholderTextColor={colors.textFaint}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               style={styles.titleInput}
               maxLength={SCENE_TITLE_MAX}
               accessibilityLabel={t('scenes.titleLabel')}
@@ -94,7 +99,7 @@ export default function SceneEditScreen() {
           {existing ? (
             <InsetGroup style={styles.gap}>
               <Pressable onPress={remove} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <Txt style={styles.rowText} color={colors.danger}>
+                <Txt style={styles.rowText} color={ink.danger}>
                   {t('scenes.delete')}
                 </Txt>
               </Pressable>
@@ -129,7 +134,8 @@ function Field({
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
-          placeholderTextColor={colors.textFaint}
+          placeholderTextColor={ink.placeholder}
+          selectionColor={ink.accent}
           style={[styles.area, tall && styles.tall]}
           maxLength={max}
           multiline
@@ -146,15 +152,16 @@ function Field({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
   first: { marginTop: 14 },
-  gap: { marginTop: space.xxl },
-  titleInput: { ...inkFace('bodyStrong'), minHeight: 50, paddingHorizontal: space.lg, color: colors.text },
-  area: { ...inkFace('body'), minHeight: 72, paddingHorizontal: space.lg, paddingTop: 12, color: colors.text },
-  tall: { minHeight: 132 },
-  countRow: { paddingHorizontal: space.lg, paddingBottom: 10 },
-  count: { ...inkFace('footnote'), textAlign: 'right', color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg },
-  rowText: { ...inkFace('body'), color: colors.text },
-  pressed: { backgroundColor: colors.surfaceAlt },
-  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: space.lg * 2, color: systemColors.red },
+  gap: { marginTop: space.xl },
+  titleInput: { ...inkFace('bodyStrong'), minHeight: 52, paddingHorizontal: 18, color: ink.text },
+  area: { ...inkFace('body'), minHeight: 76, paddingHorizontal: 18, paddingTop: 14, color: ink.text },
+  tall: { minHeight: 136 },
+  countRow: { paddingHorizontal: 18, paddingBottom: 10 },
+  count: { ...inkFace('footnote'), textAlign: 'right', color: ink.text3, fontVariant: ['tabular-nums'] },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
+  rowText: { ...inkFace('body'), color: ink.text },
+  pressed: { backgroundColor: ink.raised },
+  error: { ...inkFace('footnote'), marginTop: space.md, marginHorizontal: inkGutter + 14, color: ink.danger },
 });

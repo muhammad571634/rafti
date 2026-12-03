@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkGlassPill, InkNavBar, InkText } from '@/components/ink';
 import { EntryRow, servesLine } from '@/components/lore/lore-rows';
 import { GroupLabel } from '@/components/plans/store-look';
-import { AddRow, GlassBar, GlassButton, Header, InsetGroup, LargeTitle, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { AddRow, InsetGroup, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { perkLimit, PERKS, planWouldAllowMore } from '@/economy/perks';
 import { LORE_KINDS } from '@/lib/lorebook';
 import { localized } from '@/i18n/content';
 import { officialLorebooks } from '@/mock/lorebooks';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter } from '@/theme/ink';
 
 /**
  * One world book: the world in a few lines (always known), who it serves, and its entries by
@@ -33,8 +34,8 @@ export default function LorebookScreen() {
   const book = own ?? localized('lorebooks', officialLorebooks).find((b) => b.id === bookId);
   if (!book) {
     return (
-      <Screen background={colors.bg}>
-        <Header title={t('errors.notFound')} />
+      <Screen background={ink.ground}>
+        <InkNavBar title={t('errors.notFound')} alwaysShowTitle />
       </Screen>
     );
   }
@@ -47,13 +48,13 @@ export default function LorebookScreen() {
   const kinds = LORE_KINDS.map((kind) => ({ kind, entries: book.entries.filter((e) => e.kind === kind) })).filter((g) => g.entries.length);
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar
+    <Screen background={ink.ground}>
+      <InkNavBar
         title={book.name}
         scrolled={scrolled}
         right={
           editable ? (
-            <GlassButton label={t('common.edit')} accessibilityLabel={t('lore.edit')} onPress={() => router.push({ pathname: '/lore/edit', params: { id: book.id } })} />
+            <InkGlassPill label={t('common.edit')} accessibilityLabel={t('lore.edit')} onPress={() => router.push({ pathname: '/lore/edit', params: { id: book.id } })} />
           ) : undefined
         }
       />
@@ -62,7 +63,9 @@ export default function LorebookScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{book.name}</LargeTitle>
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {book.name}
+        </InkText>
 
         {book.about ? (
           <>
@@ -115,10 +118,11 @@ export default function LorebookScreen() {
 }
 
 const styles = StyleSheet.create({
-  gap: { marginTop: space.xxl },
-  about: { ...inkFace('body'), paddingHorizontal: space.lg, paddingVertical: 12, color: colors.text },
-  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: space.lg * 2, color: colors.textSecondary },
-  add: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },
-  addText: { ...inkFace('body'), flex: 1, color: colors.text },
-  muted: { color: colors.textSecondary },
+  screenTitle: { marginTop: 4, marginHorizontal: inkGutter },
+  gap: { marginTop: space.xl },
+  about: { ...inkFace('body'), paddingHorizontal: 18, paddingVertical: 14, color: ink.text },
+  footer: { ...inkFace('footnote'), marginTop: space.sm, marginHorizontal: inkGutter + 14, color: ink.text2 },
+  add: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 18 },
+  addText: { ...inkFace('body'), flex: 1, color: ink.text },
+  muted: { color: ink.text2 },
 });
