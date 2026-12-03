@@ -379,3 +379,39 @@ export const inkDailyReward = {
   chipDone: 'rgba(48,209,88,0.20)',
   doneEdge: '#30D158',
 } as const;
+
+/** Ink top navigation bar surfaces & hairlines. */
+export const inkNav = {
+  glassRim: 'rgba(255,255,255,0.11)',
+  scrolledBg: 'rgba(9,9,13,0.92)',
+  pillBg: 'rgba(22,22,30,0.78)',
+} as const;
+
+/** Unified floating tab capsule surfaces & hairlines. */
+export const inkTabBar = {
+  barFill: ['#282832', '#17171E', '#121218'] as readonly [string, string, string],
+  barStops: [0, 0.52, 1] as readonly [number, number, number],
+  topLightFade: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)'] as readonly [string, string, string, string],
+  topLightStops: [0.04, 0.3, 0.7, 0.96] as readonly [number, number, number, number],
+  glassRim: 'rgba(255,255,255,0.14)',
+  badgeRing: '#1A1A22',
+} as const;
+
+/** Chat / Character Settings Ink Night+ tokens. */
+export const inkSettings = {
+  heroRim: 'rgba(255,255,255,0.10)',
+  heroSince: 'rgba(255,255,255,0.74)',
+  rowPressed: 'rgba(255,255,255,0.045)',
+  rowLine: 'rgba(255,255,255,0.08)',
+  segTrackBg: '#0E0E14',
+  segTrackRim: 'rgba(255,255,255,0.06)',
+  infoBg: 'rgba(255,255,255,0.07)',
+  infoRim: 'rgba(255,255,255,0.10)',
+  peachBadgeRim: 'rgba(235,173,132,0.44)',
+  radioRing: 'rgba(255,255,255,0.24)',
+  closenessFadeEnd: 'rgba(22,22,30,0)',
+  heroVertScrim: ['rgba(9,9,13,0.18)', 'rgba(9,9,13,0)', 'rgba(9,9,13,0.45)', 'rgba(9,9,13,0.92)'] as readonly [string, string, string, string],
+  heroVertStops: [0, 0.3, 0.6, 1] as readonly [number, number, number, number],
+  heroSideScrim: ['rgba(9,9,13,0.68)', 'rgba(9,9,13,0.28)', 'rgba(9,9,13,0)'] as readonly [string, string, string],
+  heroSideStops: [0, 0.46, 0.76] as readonly [number, number, number],
+} as const;

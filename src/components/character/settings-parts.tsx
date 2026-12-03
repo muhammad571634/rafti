@@ -9,25 +9,10 @@ import { InkText, PhotoGlassPill } from '@/components/ink';
 import { CharacterAvatar, PressableScale, Toggle, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { colors, friendColor, hitSlop, systemColors, type Accent } from '@/theme';
-import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius, inkSettings } from '@/theme/ink';
 import type { Character } from '@/types';
 
 export type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-
-const HERO_RIM = 'rgba(255,255,255,0.10)';
-const ROW_PRESSED = 'rgba(255,255,255,0.045)';
-const ROW_LINE = 'rgba(255,255,255,0.08)';
-const SEG_TRACK_BG = '#0E0E14';
-const SEG_TRACK_RIM = 'rgba(255,255,255,0.06)';
-const INFO_BG = 'rgba(255,255,255,0.07)';
-const INFO_RIM = 'rgba(255,255,255,0.10)';
-const PEACH_BADGE_BG = ink.tintFill;
-const PEACH_BADGE_RIM = 'rgba(235,173,132,0.44)';
-const RADIO_RING = 'rgba(255,255,255,0.24)';
-const HERO_VERT_SCRIM = ['rgba(9,9,13,0.18)', 'rgba(9,9,13,0)', 'rgba(9,9,13,0.45)', 'rgba(9,9,13,0.92)'] as const;
-const HERO_VERT_STOPS = [0, 0.3, 0.6, 1] as const;
-const HERO_SIDE_SCRIM = ['rgba(9,9,13,0.68)', 'rgba(9,9,13,0.28)', 'rgba(9,9,13,0)'] as const;
-const HERO_SIDE_STOPS = [0, 0.46, 0.76] as const;
 
 /**
  * Cinema hero photo card for Chat Settings: trailing portrait framing (`sceneFocus`), multi-stop
@@ -75,10 +60,10 @@ export function SettingsHeroCard({
             }
             accessible={false}
           />
-          <LinearGradient colors={HERO_VERT_SCRIM} locations={HERO_VERT_STOPS} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          <LinearGradient colors={inkSettings.heroVertScrim} locations={inkSettings.heroVertStops} style={StyleSheet.absoluteFill} pointerEvents="none" />
           <LinearGradient
-            colors={HERO_SIDE_SCRIM}
-            locations={HERO_SIDE_STOPS}
+            colors={inkSettings.heroSideScrim}
+            locations={inkSettings.heroSideStops}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={StyleSheet.absoluteFill}
@@ -121,7 +106,7 @@ export function SettingsHeroCard({
         </Txt>
         {sinceLine ? (
           <Txt
-            style={[styles.heroSince, picture && styles.heroShadow, { color: picture ? 'rgba(255,255,255,0.74)' : hue.ink }]}
+            style={[styles.heroSince, picture && styles.heroShadow, { color: picture ? inkSettings.heroSince : hue.ink }]}
             lines={1}
             maxFontSizeMultiplier={1.4}>
             {sinceLine}
@@ -208,7 +193,7 @@ export function SettingsClosenessCard({
     <View style={[styles.card, styles.cardGap]}>
       <LinearGradient
         pointerEvents="none"
-        colors={[`${accent.strong}1C`, 'rgba(22,22,30,0)']}
+        colors={[`${accent.strong}1C`, inkSettings.closenessFadeEnd]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.72, y: 0.85 }}
         style={StyleSheet.absoluteFill}
@@ -485,7 +470,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: HERO_RIM,
+    borderColor: inkSettings.heroRim,
   },
   stretched: { position: 'absolute', top: 0, bottom: 0 },
   heroAvatarWrap: { position: 'absolute', top: 24, right: 20 },
@@ -536,9 +521,9 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 5,
     borderRadius: 9,
-    backgroundColor: PEACH_BADGE_BG,
+    backgroundColor: ink.tintFill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: PEACH_BADGE_RIM,
+    borderColor: inkSettings.peachBadgeRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -571,9 +556,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: INFO_BG,
+    backgroundColor: inkSettings.infoBg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: INFO_RIM,
+    borderColor: inkSettings.infoRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -593,7 +578,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: ROW_LINE,
+    borderTopColor: inkSettings.rowLine,
   },
   relTrailing: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '50%' },
   relPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, flexShrink: 1 },
@@ -607,8 +592,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 11,
   },
-  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ROW_LINE },
-  rowPressed: { backgroundColor: ROW_PRESSED },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: inkSettings.rowLine },
+  rowPressed: { backgroundColor: inkSettings.rowPressed },
   iconTile: {
     width: 30,
     height: 30,
@@ -628,9 +613,9 @@ const styles = StyleSheet.create({
     padding: 3,
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: SEG_TRACK_BG,
+    backgroundColor: inkSettings.segTrackBg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SEG_TRACK_RIM,
+    borderColor: inkSettings.segTrackRim,
   },
   segBtn: {
     flex: 1,
@@ -683,6 +668,6 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: RADIO_RING,
+    borderColor: inkSettings.radioRing,
   },
 });

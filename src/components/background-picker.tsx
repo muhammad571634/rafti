@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +45,6 @@ export function BackgroundPicker({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const router = useRouter();
 
   // Cream is every chat's ground (owner, 2026-11-08); their picture is a row of its own to pick.
   const fallback = CREAM_BG;
@@ -69,7 +67,7 @@ export function BackgroundPicker({
 
   return (
     <Screen night background={playful.ground}>
-      <TitleTop title={t('background.title')} onBack={() => router.back()} />
+      <TitleTop title={t('background.title')} />
       <FlatList
         key={collection}
         data={data}

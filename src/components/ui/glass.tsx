@@ -14,8 +14,9 @@ import {
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { colors as dayColors, shadows, space, themed, useThemed, useTokens } from '@/theme';
+import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
 import { titleFit } from '@/lib/title-fit';
-import { inkFace } from '@/theme/ink';
+import { ink, inkFace } from '@/theme/ink';
 
 import { PressableScale } from './pressable-scale';
 import { Txt } from './text';
@@ -44,13 +45,14 @@ export function GlassButton({
 }) {
   const styles = useThemed(sheet);
   const { colors } = useTokens();
+  const solid = useReduceTransparency();
   return (
     <PressableScale
       scaleTo={0.9}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={[styles.glass, label ? styles.pill : styles.round, style]}>
+      style={[styles.glass, solid && styles.solid, label ? styles.pill : styles.round, style]}>
       {icon ? (
         <Ionicons name={icon} size={icon === 'chevron-back' ? 24 : 22} color={colors.text} style={icon === 'chevron-back' && styles.back} />
       ) : (
@@ -68,8 +70,9 @@ export function GlassIcons({
 }) {
   const styles = useThemed(sheet);
   const { colors } = useTokens();
+  const solid = useReduceTransparency();
   return (
-    <View style={[styles.glass, styles.capsule]}>
+    <View style={[styles.glass, solid && styles.solid, styles.capsule]}>
       {items.map((item) => (
         <PressableScale
           key={item.label}
@@ -121,8 +124,9 @@ export function useScrolledPast(threshold: number) {
  */
 export function GlassBar({ right, title, scrolled }: { right?: React.ReactNode; title?: string; scrolled?: boolean }) {
   const styles = useThemed(sheet);
+  const solid = useReduceTransparency();
   return (
-    <View style={[styles.bar, scrolled && styles.barScrolled]}>
+    <View style={[styles.bar, scrolled && styles.barScrolled, scrolled && solid && styles.barScrolledSolid]}>
       <BackButton />
       {title && scrolled ? (
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.barTitleWrap} pointerEvents="none">
@@ -268,6 +272,7 @@ export function LargeTitle({ children }: { children: string }) {
 const sheet = themed(({ colors }) =>
   StyleSheet.create({
     glass: { backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassLine, ...shadows.glassButton },
+    solid: { backgroundColor: SOLID_GLASS, borderColor: ink.elevatedRim },
     round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     capsule: { height: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
     capsuleItem: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -285,6 +290,7 @@ const sheet = themed(({ colors }) =>
       borderBottomColor: 'transparent',
     },
     barScrolled: { borderBottomColor: colors.borderStrong },
+    barScrolledSolid: { backgroundColor: ink.ground },
     // Centred on the screen, between the side buttons (they keep 44pt each side).
     barTitleWrap: { position: 'absolute', left: 72, right: 72, top: space.xs, bottom: space.sm, justifyContent: 'center' },
     barTitle: { ...inkFace('bodyStrong'), textAlign: 'center', color: colors.text },

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -11,7 +12,8 @@ import { GroupAvatar } from '@/components/group-avatar';
 import { InkSegmented } from '@/components/ink';
 import { CharacterAvatar, PressableScale, Toggle, Txt } from '@/components/ui';
 import { gradients, gradientStops, hitSlop, space, themed, type Accent, useThemed, useTokens } from '@/theme';
-import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
+import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
+import { ink, inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 /**
@@ -35,13 +37,15 @@ export const useFriendAccent = () => useContext(AccentContext);
 const SCRIM = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)'] as const;
 
 /** The top row: a round back button, the name once the face card has scrolled away, and a right button. */
-export function ProfileTop({ title, showTitle, onBack, right }: { title: string; showTitle: boolean; onBack: () => void; right?: ReactNode }) {
+export function ProfileTop({ title, showTitle, onBack, right }: { title: string; showTitle: boolean; onBack?: () => void; right?: ReactNode }) {
   const styles = useThemed(sheet);
   const { ground: systemGround } = useTokens();
   const { t } = useTranslation();
+  const router = useRouter();
+  const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
   return (
     <View style={styles.top}>
-      <PressableScale onPress={onBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
+      <PressableScale onPress={handleBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
         <Ionicons name="chevron-back" size={24} color={systemGround.label} style={styles.backGlyph} />
       </PressableScale>
       <Txt
@@ -58,13 +62,15 @@ export function ProfileTop({ title, showTitle, onBack, right }: { title: string;
 }
 
 /** A tool screen's top (Memories, Background): a round back button, a heavy title and a right button. */
-export function TitleTop({ title, onBack, right }: { title: string; onBack: () => void; right?: ReactNode }) {
+export function TitleTop({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const styles = useThemed(sheet);
   const { ground: systemGround } = useTokens();
   const { t } = useTranslation();
+  const router = useRouter();
+  const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
   return (
     <View style={styles.top}>
-      <PressableScale onPress={onBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
+      <PressableScale onPress={handleBack} scaleTo={0.88} hitSlop={hitSlop} accessibilityRole="button" accessibilityLabel={t('a11y.back')} style={styles.round}>
         <Ionicons name="chevron-back" size={24} color={systemGround.label} style={styles.backGlyph} />
       </PressableScale>
       {/* A long title shrinks to fit rather than being cut. */}
@@ -250,9 +256,10 @@ export function FaceCard({
 export function GlassPill({ icon, label, accessibilityLabel }: { icon?: ReactNode; label: string; accessibilityLabel?: string }) {
   const styles = useThemed(sheet);
   const onPicture = useContext(OnPicture);
+  const solid = useReduceTransparency();
   return (
-    <View style={[styles.glass, !onPicture && styles.glassOnHue]} accessibilityLabel={accessibilityLabel}>
-      {onPicture && Platform.OS === 'ios' ? <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} /> : null}
+    <View style={[styles.glass, onPicture && solid && styles.glassSolid, !onPicture && styles.glassOnHue]} accessibilityLabel={accessibilityLabel}>
+      {onPicture && Platform.OS === 'ios' && !solid ? <BlurView intensity={18} tint="dark" style={StyleSheet.absoluteFill} /> : null}
       {icon}
       <Txt style={[styles.glassText, !onPicture && styles.glassTextOnHue]} maxFontSizeMultiplier={1.2}>
         {label}
@@ -673,7 +680,7 @@ export const profileSheet = themed(({ colors }) =>
   }),
 );
 
-const sheet = themed(({ colors, ground: systemGround, systemColors }) =>
+const sheet = themed(({ colors, ground: systemGround }) =>
   StyleSheet.create({
     grow: { flex: 1, minWidth: 0 },
     top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: SIDE, paddingTop: space.xs, paddingBottom: space.sm },
@@ -715,6 +722,7 @@ const sheet = themed(({ colors, ground: systemGround, systemColors }) =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.onMediaHairline,
     },
+    glassSolid: { backgroundColor: SOLID_GLASS, borderColor: ink.elevatedRim },
     glassOnHue: { backgroundColor: 'rgba(255,255,255,0.55)', borderColor: 'transparent' },
     glassText: { ...inkFace('caption'), color: colors.onMedia },
     glassTextOnHue: { color: '#1F1A17' },

@@ -148,7 +148,7 @@ export default function MyPlanScreen() {
   return (
     <Screen background={systemGround.ground}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <FeatureBar backLabel={t('common.back')} onBack={() => router.back()} />
+        <FeatureBar backLabel={t('common.back')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} />
         <Txt style={styles.largeTitle} accessibilityRole="header">
           {t('plans.myPlan')}
         </Txt>

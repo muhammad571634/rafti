@@ -5,15 +5,13 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { CharacterAvatar, PressableScale } from '@/components/ui';
 import { hitSlop } from '@/theme';
-import { ink, inkGutter, inkRadius } from '@/theme/ink';
+import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
+import { ink, inkGutter, inkNav, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
 
 import { InkText } from './ink-text';
 
 const BTN = 40;
-const GLASS_RIM = 'rgba(255,255,255,0.11)';
-const SCROLLED_BG = 'rgba(9,9,13,0.92)';
-const PILL_BG = 'rgba(22,22,30,0.78)';
 
 export interface InkIconButtonProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -33,6 +31,7 @@ export function InkIconButton({
   color,
   style,
 }: InkIconButtonProps) {
+  const solid = useReduceTransparency();
   const glyphColor = color ?? (icon === 'add' ? ink.accent : ink.text);
   return (
     <PressableScale
@@ -41,7 +40,7 @@ export function InkIconButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={[styles.circle, style]}>
+      style={[styles.circle, solid && styles.solidSurface, style]}>
       <Ionicons name={icon} size={size} color={glyphColor} style={icon === 'chevron-back' && styles.backNudge} />
     </PressableScale>
   );
@@ -65,6 +64,7 @@ export function InkGlassPill({
   accessibilityLabel,
   style,
 }: InkGlassPillProps) {
+  const solid = useReduceTransparency();
   return (
     <PressableScale
       scaleTo={0.94}
@@ -72,7 +72,7 @@ export function InkGlassPill({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={[styles.pill, style]}>
+      style={[styles.pill, solid && styles.solidSurface, style]}>
       {icon ? <Ionicons name={icon} size={14} color={iconColor} /> : null}
       <InkText variant="footnoteStrong" color={ink.accent} lines={1} maxFontSizeMultiplier={1.3} style={styles.pillText}>
         {label}
@@ -91,6 +91,7 @@ export interface InkFriendPillProps {
 
 /** Centered friend identity pill in the top bar: ringed avatar + short name, optionally tappable. */
 export function InkFriendPill({ character, name, ringColor, onPress, accessibilityLabel }: InkFriendPillProps) {
+  const solid = useReduceTransparency();
   const inner = (
     <>
       <View style={[styles.avatarRing, { borderColor: ringColor }]}>
@@ -110,14 +111,14 @@ export function InkFriendPill({ character, name, ringColor, onPress, accessibili
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? name}
         onPress={onPress}
-        style={styles.friendPill}>
+        style={[styles.friendPill, solid && styles.solidSurface]}>
         {inner}
       </PressableScale>
     );
   }
 
   return (
-    <View style={styles.friendPill} accessible accessibilityLabel={accessibilityLabel ?? name}>
+    <View style={[styles.friendPill, solid && styles.solidSurface]} accessible accessibilityLabel={accessibilityLabel ?? name}>
       {inner}
     </View>
   );
@@ -139,8 +140,9 @@ export interface InkNavBarProps {
  * optional centre identity capsule or scroll-edge serif title, and trailing slot on the right.
  */
 export function InkNavBar({ backLabel, onBack, title, center, right, scrolled }: InkNavBarProps) {
+  const solid = useReduceTransparency();
   return (
-    <View style={[styles.bar, scrolled && styles.barScrolled]}>
+    <View style={[styles.bar, scrolled && (solid ? styles.barScrolledSolid : styles.barScrolled)]}>
       <InkIconButton icon="chevron-back" size={22} accessibilityLabel={backLabel} onPress={onBack} />
 
       {center ? (
@@ -178,8 +180,16 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   barScrolled: {
-    backgroundColor: SCROLLED_BG,
+    backgroundColor: inkNav.scrolledBg,
     borderBottomColor: ink.edge,
+  },
+  barScrolledSolid: {
+    backgroundColor: ink.ground,
+    borderBottomColor: ink.edge,
+  },
+  solidSurface: {
+    backgroundColor: SOLID_GLASS,
+    borderColor: ink.elevatedRim,
   },
   circle: {
     width: BTN,
@@ -187,7 +197,7 @@ const styles = StyleSheet.create({
     borderRadius: BTN / 2,
     backgroundColor: ink.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_RIM,
+    borderColor: inkNav.glassRim,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -214,7 +224,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: ink.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_RIM,
+    borderColor: inkNav.glassRim,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -229,9 +239,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
-    backgroundColor: PILL_BG,
+    backgroundColor: inkNav.pillBg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: GLASS_RIM,
+    borderColor: inkNav.glassRim,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,

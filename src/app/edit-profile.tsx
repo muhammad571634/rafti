@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -48,7 +47,6 @@ type Field = 'name' | 'pronouns' | 'birthday' | 'job' | 'interests' | 'about';
 export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
-  const router = useRouter();
   const user = useAppStore((s) => s.user);
   const updateProfile = useAppStore((s) => s.updateProfile);
 
@@ -79,7 +77,7 @@ export default function EditProfileScreen() {
 
   return (
     <Screen background={systemGround.ground}>
-      <TitleTop title={t('editProfile.title')} onBack={() => router.back()} />
+      <TitleTop title={t('editProfile.title')} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: space.xs, paddingBottom: insets.bottom + space.huge }}>
         <View style={styles.hero}>

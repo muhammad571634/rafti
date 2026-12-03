@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CharacterAvatar, EmptyState, GlassBar, GlassIcons, InsetGroup, LargeTitle, MODULE_GLYPH, Screen, Txt } from '@/components/ui';
+import { CharacterAvatar, EmptyState, GlassBar, GlassIcons, LargeTitle, MODULE_GLYPH, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { relativeStamp, shortName } from '@/lib/format';
 import { buildInbox, isUnread, type InboxItem, type InboxKind } from '@/lib/inbox';
 import { dayKey } from '@/mock';
@@ -24,6 +24,12 @@ const ICONS: Partial<Record<InboxKind, { icon: IconName; fill: string }>> = {
 
 const AVATAR = 44;
 
+interface InboxSection {
+  key: string;
+  title: string;
+  data: InboxItem[];
+}
+
 /**
  * The bell on Us → Notifications (canvas "NotifInbox", 2026-10-21; BIMOBIMO keeps them on Us):
  * what happened lately, newest first, as iOS inset groups under Today and Earlier. Every row
@@ -34,6 +40,7 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const { scrolled, onScroll } = useScrolledPast(40);
 
   const characters = useAppStore((s) => s.characters);
   const relationships = useAppStore((s) => s.relationships);
@@ -50,23 +57,32 @@ export default function NotificationsScreen() {
   // visit, and leaving the screen marks it all read, so the count starts from what is new next time.
   useFocusEffect(useCallback(() => () => markSeen(), [markSeen]));
 
+  const characterById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
   const items = useMemo(
     () => buildInbox({ characterDiary, calls, schedules, moments, boardPosts, daily }),
     [characterDiary, calls, schedules, moments, boardPosts, daily],
   );
 
   const today = dayKey();
-  const fresh = items.filter((item) => dayKey(new Date(item.at)) === today);
-  const earlier = items.filter((item) => dayKey(new Date(item.at)) !== today);
+  const sections = useMemo<InboxSection[]>(() => {
+    const fresh = items.filter((item) => dayKey(new Date(item.at)) === today);
+    const earlier = items.filter((item) => dayKey(new Date(item.at)) !== today);
+    return [
+      ...(fresh.length > 0 ? [{ key: 'today', title: t('common.today'), data: fresh }] : []),
+      ...(earlier.length > 0 ? [{ key: 'earlier', title: t('notifications.inbox.earlier'), data: earlier }] : []),
+    ];
+  }, [items, today, t]);
   const anyUnread = items.some((item) => isUnread(item, seenAt));
 
   const nameOf = (id?: string) => {
-    const character = characters.find((c) => c.id === id);
+    const character = id ? characterById.get(id) : undefined;
     return character ? shortName(displayName(character, relationships[character.id])) : '';
   };
 
-  const text = (item: InboxItem) =>
-    t(`notifications.inbox.${item.kind}`, { name: nameOf(item.characterId), context: characters.find((c) => c.id === item.characterId)?.gender, ...item.params });
+  const text = (item: InboxItem) => {
+    const character = item.characterId ? characterById.get(item.characterId) : undefined;
+    return t(`notifications.inbox.${item.kind}`, { name: nameOf(item.characterId), context: character?.gender, ...item.params });
+  };
 
   const when = (item: InboxItem) => {
     if (item.allDay) return t('common.today');
@@ -94,46 +110,11 @@ export default function NotificationsScreen() {
     }
   };
 
-  const row = (item: InboxItem, last: boolean) => {
-    const unread = isUnread(item, seenAt);
-    const character = characters.find((c) => c.id === item.characterId);
-    const look = ICONS[item.kind];
-    return (
-      <Pressable
-        key={item.id}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${text(item)}, ${when(item)}`}
-        onPress={() => router.push(target(item))}>
-        <View style={styles.dotCell}>{unread ? <View style={styles.dot} /> : null}</View>
-        {character && !look ? (
-          <CharacterAvatar character={character} size={AVATAR} />
-        ) : (
-          <View style={[styles.iconTile, { backgroundColor: look?.fill ?? systemColors.gray }]}>
-            <Ionicons name={look?.icon ?? 'notifications'} size={20} color={colors.white} />
-          </View>
-        )}
-        <View style={[styles.body, !last && styles.line]}>
-          <Txt style={[styles.text, unread && styles.textUnread]} lines={3}>
-            {text(item)}
-          </Txt>
-          <Txt style={styles.when}>{when(item)}</Txt>
-        </View>
-      </Pressable>
-    );
-  };
-
-  const section = (title: string, list: InboxItem[]) =>
-    list.length > 0 ? (
-      <>
-        <Txt style={styles.sectionLabel}>{title}</Txt>
-        <InsetGroup>{list.map((item, i) => row(item, i === list.length - 1))}</InsetGroup>
-      </>
-    ) : null;
-
   return (
     <Screen background={colors.bg}>
       <GlassBar
+        title={t('notifications.title')}
+        scrolled={scrolled}
         right={
           <GlassIcons
             items={[
@@ -150,11 +131,49 @@ export default function NotificationsScreen() {
           <EmptyState title={t('notifications.inbox.empty')} />
         </>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-          <LargeTitle>{t('notifications.title')}</LargeTitle>
-          {section(t('common.today'), fresh)}
-          {section(t('notifications.inbox.earlier'), earlier)}
-        </ScrollView>
+        <SectionList<InboxItem, InboxSection>
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          stickySectionHeadersEnabled={false}
+          showsVerticalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          initialNumToRender={16}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+          contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
+          ListHeaderComponent={<LargeTitle>{t('notifications.title')}</LargeTitle>}
+          renderSectionHeader={({ section }) => <Txt style={styles.sectionLabel}>{section.title}</Txt>}
+          renderItem={({ item, index, section }) => {
+            const first = index === 0;
+            const last = index === section.data.length - 1;
+            const unread = isUnread(item, seenAt);
+            const character = item.characterId ? characterById.get(item.characterId) : undefined;
+            const look = ICONS[item.kind];
+            return (
+              <Pressable
+                style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`${text(item)}, ${when(item)}`}
+                onPress={() => router.push(target(item))}>
+                <View style={styles.dotCell}>{unread ? <View style={styles.dot} /> : null}</View>
+                {character && !look ? (
+                  <CharacterAvatar character={character} size={AVATAR} />
+                ) : (
+                  <View style={[styles.iconTile, { backgroundColor: look?.fill ?? systemColors.gray }]}>
+                    <Ionicons name={look?.icon ?? 'notifications'} size={20} color={colors.white} />
+                  </View>
+                )}
+                <View style={[styles.body, !last && styles.line]}>
+                  <Txt style={[styles.text, unread && styles.textUnread]} lines={3}>
+                    {text(item)}
+                  </Txt>
+                  <Txt style={styles.when}>{when(item)}</Txt>
+                </View>
+              </Pressable>
+            );
+          }}
+        />
       )}
     </Screen>
   );
@@ -169,7 +188,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: 'uppercase',
   },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.xs },
+  row: {
+    marginHorizontal: space.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: space.xs,
+  },
+  rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+  rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
   pressed: { backgroundColor: colors.surfaceAlt },
   dotCell: { width: 14, alignItems: 'center' },
   dot: { width: 8, height: 8, borderRadius: inkRadius.pill, backgroundColor: colors.primary },

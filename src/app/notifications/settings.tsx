@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,9 +10,10 @@ import { canRing } from '@/economy/plans';
 import { GlassBar, IconRow, InsetGroup, InsetRow, LargeTitle, PressableScale, Screen, Toggle, Txt, useScrolledPast } from '@/components/ui';
 import { usePushPermission } from '@/hooks/use-push-permission';
 import { clockTime } from '@/lib/format';
+import { createPushDaySelector } from '@/lib/scoped-selectors';
 import { pickSeeded } from '@/lib/seeded';
 import { dayKey, morningGreetings } from '@/mock';
-import { hourClock, pushDay } from '@/notifications/budget';
+import { hourClock } from '@/notifications/budget';
 import { requestPushPermission } from '@/notifications/sync';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, moduleFills, space, systemColors } from '@/theme';
@@ -70,10 +71,9 @@ export default function NotificationSettingsScreen() {
   const relationships = useAppStore((s) => s.relationships);
   const conversations = useAppStore((s) => s.conversations);
   const subscription = useAppStore((s) => s.wallet.subscription);
-  const wallet = useAppStore((s) => s.wallet);
-  const messages = useAppStore((s) => s.messages);
-  const care = useAppStore((s) => s.care);
-  const daily = useAppStore((s) => s.daily);
+  // Today's pushes against the day's budget and the sleep the planner keeps clear (`pushDay`).
+  const [selectPushDay] = useState(() => createPushDaySelector());
+  const today = useAppStore(selectPushDay);
   const health = useAppStore((s) => s.pushHealth);
   const { status, refresh } = usePushPermission();
   const { scrolled, onScroll } = useScrolledPast(40);
@@ -100,9 +100,6 @@ export default function NotificationSettingsScreen() {
     const line = writer ? pickSeeded(morningGreetings(writer.gender), `${dayKey(tomorrow)}:morning:${writer.id}`) : '';
     return { writer, line };
   }, [characters, relationships, conversations]);
-
-  // Today's pushes against the day's budget and the sleep the planner keeps clear (`pushDay`).
-  const today = useMemo(() => pushDay({ messages, care, wallet, daily }, new Date()), [messages, care, wallet, daily]);
 
   const turnOn = async () => {
     if (status === 'undetermined') await requestPushPermission();
@@ -182,7 +179,7 @@ export default function NotificationSettingsScreen() {
             icon="bed"
             fill={systemColors.teal}
             title={t('notifications.sleep')}
-            meta={`${hourClock(today.sleep.from)} – ${hourClock(today.sleep.to)}`}
+            meta={`${hourClock(today.sleepFrom)} – ${hourClock(today.sleepTo)}`}
             last={!SHOW_DEV}
           />
           {SHOW_DEV ? (

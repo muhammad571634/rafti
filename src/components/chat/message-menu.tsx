@@ -23,6 +23,7 @@ import { haptic } from '@/lib/haptics';
 import { dockIndexFromX, dockWaveTransform } from '@/lib/reaction-motion';
 import { sharedReactionSound } from '@/lib/reaction-sound';
 import { colors, shadows, space } from '@/theme';
+import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
 import { ink, inkPeachGlass, inkRadius, inkReaction } from '@/theme/ink';
 import type { Message } from '@/types';
 
@@ -102,6 +103,7 @@ export function MessageMenu({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
+  const solid = useReduceTransparency();
   // The menu's real height once drawn: a row that wraps (Russian, German) makes it taller than the estimate.
   const [menuDrawn, setMenuDrawn] = useState(0);
   useBackToClose(!!message, onClose);
@@ -130,6 +132,7 @@ export function MessageMenu({
   const reactions = (
     <ReactionDock
       current={message.reaction}
+      solid={solid}
       onPick={(name) => {
         const on = message.reaction === name;
         haptic.selection();
@@ -180,16 +183,18 @@ export function MessageMenu({
     // An overlay inside the chat, not a Modal: a separate window would sit outside the blur target.
     <View style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
-        <BlurView
-          intensity={28}
-          tint="dark"
-          // Android blurs only with a native method and the screen's BlurTargetView.
-          blurMethod="dimezisBlurView"
-          blurReductionFactor={2}
-          blurTarget={blurTarget}
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.dim} />
+        {solid ? null : (
+          <BlurView
+            intensity={28}
+            tint="dark"
+            // Android blurs only with a native method and the screen's BlurTargetView.
+            blurMethod="dimezisBlurView"
+            blurReductionFactor={2}
+            blurTarget={blurTarget}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View style={[styles.dim, solid && styles.dimSolid]} />
       </Pressable>
 
       {lifted && layout ? (
@@ -219,9 +224,11 @@ export function MessageMenu({
  */
 function ReactionDock({
   current,
+  solid,
   onPick,
 }: {
   current: string | undefined;
+  solid: boolean;
   onPick: (name: ReactionName) => void;
 }) {
   const { t } = useTranslation();
@@ -302,7 +309,7 @@ function ReactionDock({
         </View>
       ) : null}
       <GestureDetector gesture={pan}>
-        <View onLayout={onLayout} style={[styles.glass, styles.reactions]} accessibilityRole="toolbar">
+        <View onLayout={onLayout} style={[styles.glass, solid && styles.glassSolid, styles.reactions]} accessibilityRole="toolbar">
           {REACTIONS.map((name, index) => (
             <DockSlot
               key={name}
@@ -416,6 +423,7 @@ function MenuRow({
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  dimSolid: { backgroundColor: colors.overlay },
   stack: { flex: 1, justifyContent: 'center', paddingHorizontal: space.md, gap: space.sm + 2 },
   alignMine: { alignItems: 'flex-end' },
   alignTheirs: { alignItems: 'flex-start' },
@@ -424,6 +432,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.glassLine,
     ...shadows.raised,
+  },
+  glassSolid: {
+    backgroundColor: SOLID_GLASS,
+    borderColor: ink.elevatedRim,
   },
   dockWrap: { alignItems: 'center' },
   hoverPill: {

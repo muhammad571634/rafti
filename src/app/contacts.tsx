@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InkSegmented } from '@/components/ink';
@@ -67,73 +67,83 @@ export default function ContactsScreen() {
   return (
     <Screen background={colors.bg}>
       <GlassBar right={info} title={t('contacts.title')} scrolled={scrolled} />
-      <ScrollView
+      <FlatList
+        data={known}
+        keyExtractor={(character) => character.id}
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{t('contacts.title')}</LargeTitle>
-        <InkSegmented
-          options={[
-            { value: 'all', label: t('contacts.all') },
-            { value: 'mine', label: t('contacts.createdByYou') },
-          ]}
-          value={filter}
-          onChange={(f: Filter) => setFilter(f)}
-          style={styles.track}
-        />
-
-        {known.length === 0 ? (
+        initialNumToRender={16}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
+        ListHeaderComponent={
+          <>
+            <LargeTitle>{t('contacts.title')}</LargeTitle>
+            <InkSegmented
+              options={[
+                { value: 'all', label: t('contacts.all') },
+                { value: 'mine', label: t('contacts.createdByYou') },
+              ]}
+              value={filter}
+              onChange={(f: Filter) => setFilter(f)}
+              style={styles.track}
+            />
+            {known.length > 0 ? (
+              <View style={styles.groupTop}>
+                <PressableScale style={styles.row} scaleTo={0.985} accessibilityRole="button" onPress={() => router.push('/create-character')}>
+                  <View style={styles.addCircle}>
+                    <Ionicons name="add" size={26} color={colors.textOnPrimary} />
+                  </View>
+                  <Txt style={[styles.name, styles.addText]}>{t('contacts.create')}</Txt>
+                  <View style={styles.line} />
+                </PressableScale>
+              </View>
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
           <EmptyState
             title={t('contacts.empty')}
             hint={t('contacts.emptyHint')}
             actionLabel={filter === 'mine' ? t('contacts.create') : t('find.title')}
             onAction={() => router.push(filter === 'mine' ? '/create-character' : '/(tabs)/find')}
           />
-        ) : (
-          <View style={styles.group}>
-            <PressableScale style={styles.row} scaleTo={0.985} accessibilityRole="button" onPress={() => router.push('/create-character')}>
-              <View style={styles.addCircle}>
-                <Ionicons name="add" size={26} color={colors.textOnPrimary} />
-              </View>
-              <Txt style={[styles.name, styles.addText]}>{t('contacts.create')}</Txt>
-              <View style={styles.line} />
-            </PressableScale>
-
-            {known.map((character, i) => {
-              const relationship = relationships[character.id]!;
-              return (
-                <PressableScale
-                  key={character.id}
-                  style={styles.row}
-                  scaleTo={0.985}
-                  accessibilityRole="button"
-                  accessibilityActions={[{ name: 'longpress', label: t(character.isOfficial ? 'friendRemove.remove' : 'common.delete') }]}
-                  onAccessibilityAction={() => forget(character, shortName(character.name))}
-                  delayLongPress={400}
-                  onLongPress={() => forget(character, shortName(character.name))}
-                  onPress={() => router.push(`/character/${character.id}`)}>
-                  <CharacterAvatar character={character} size={AVATAR} verified={character.voiceReady} />
-                  <View style={styles.body}>
-                    <Txt style={styles.name} lines={1}>
-                      {character.name}
+        }
+        renderItem={({ item: character, index }) => {
+          const relationship = relationships[character.id]!;
+          const last = index === known.length - 1;
+          return (
+            <View style={[styles.rowCard, last && styles.groupBottom]}>
+              <PressableScale
+                style={styles.row}
+                scaleTo={0.985}
+                accessibilityRole="button"
+                accessibilityActions={[{ name: 'longpress', label: t(character.isOfficial ? 'friendRemove.remove' : 'common.delete') }]}
+                onAccessibilityAction={() => forget(character, shortName(character.name))}
+                delayLongPress={400}
+                onLongPress={() => forget(character, shortName(character.name))}
+                onPress={() => router.push(`/character/${character.id}`)}>
+                <CharacterAvatar character={character} size={AVATAR} verified={character.voiceReady} />
+                <View style={styles.body}>
+                  <Txt style={styles.name} lines={1}>
+                    {character.name}
+                  </Txt>
+                  <View style={styles.bond}>
+                    <Txt style={styles.bondLabel} lines={1}>
+                      {phrase(relationship.label ?? relationship.levelTitle)}
                     </Txt>
-                    <View style={styles.bond}>
-                      <Txt style={styles.bondLabel} lines={1}>
-                        {phrase(relationship.label ?? relationship.levelTitle)}
-                      </Txt>
-                      <Txt style={styles.meta}>·</Txt>
-                      <Txt style={styles.meta}>{t('contacts.level', { level: relationship.level })}</Txt>
-                    </View>
+                    <Txt style={styles.meta}>·</Txt>
+                    <Txt style={styles.meta}>{t('contacts.level', { level: relationship.level })}</Txt>
                   </View>
-                  <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
-                  {i < known.length - 1 ? <View style={styles.line} /> : null}
-                </PressableScale>
-              );
-            })}
-          </View>
-        )}
-      </ScrollView>
+                </View>
+                <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+                {!last ? <View style={styles.line} /> : null}
+              </PressableScale>
+            </View>
+          );
+        }}
+      />
       <ClosenessSheet visible={closenessOpen} onClose={() => setClosenessOpen(false)} />
     </Screen>
   );
@@ -141,7 +151,22 @@ export default function ContactsScreen() {
 
 const styles = StyleSheet.create({
   track: { marginTop: 12, marginHorizontal: space.lg },
-  group: { marginTop: 22, marginHorizontal: space.lg, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface },
+  groupTop: {
+    marginTop: 22,
+    marginHorizontal: space.lg,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  rowCard: {
+    marginHorizontal: space.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderCurve: 'continuous',
+  },
+  groupBottom: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: ROW_PAD },
   line: {
     position: 'absolute',

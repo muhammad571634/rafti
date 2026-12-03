@@ -8,6 +8,7 @@ import { useBackToClose } from '@/components/chat/message-menu';
 import { Txt } from '@/components/ui';
 import { previewFor } from '@/store/use-app-store';
 import { colors, shadows, space } from '@/theme';
+import { useReduceTransparency } from '@/theme/a11y';
 import { ink } from '@/theme/ink';
 import type { Message } from '@/types';
 
@@ -45,6 +46,7 @@ export interface ChatMenuProps {
  */
 export function ChatMenu({ target, messages, onClose, onPin, onToggleRead, onMute, onDelete, blurTarget }: ChatMenuProps) {
   const { t } = useTranslation();
+  const solid = useReduceTransparency();
   useBackToClose(!!target, onClose);
   if (!target) return null;
   const run = (action: () => void) => () => {
@@ -55,15 +57,17 @@ export function ChatMenu({ target, messages, onClose, onPin, onToggleRead, onMut
   return (
     <View style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
-        <BlurView
-          intensity={28}
-          tint="dark"
-          blurMethod="dimezisBlurView"
-          blurReductionFactor={2}
-          blurTarget={blurTarget}
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.dim} />
+        {solid ? null : (
+          <BlurView
+            intensity={28}
+            tint="dark"
+            blurMethod="dimezisBlurView"
+            blurReductionFactor={2}
+            blurTarget={blurTarget}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View style={[styles.dim, solid && styles.dimSolid]} />
       </Pressable>
 
       <View style={styles.stack} pointerEvents="box-none">
@@ -148,6 +152,7 @@ function MenuRow({
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  dimSolid: { backgroundColor: colors.overlay },
   stack: { flex: 1, justifyContent: 'center', paddingHorizontal: space.lg, gap: 18 },
   flex: { flex: 1, minWidth: 0 },
   preview: {

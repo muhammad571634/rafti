@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
@@ -40,10 +41,12 @@ export function RoundButton({
 }
 
 /** The head row: the back button on the leading side, an optional item on the trailing one. */
-export function FeatureBar({ backLabel, onBack, right }: { backLabel: string; onBack: () => void; right?: ReactNode }) {
+export function FeatureBar({ backLabel, onBack, right }: { backLabel: string; onBack?: () => void; right?: ReactNode }) {
+  const router = useRouter();
+  const handleBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')));
   return (
     <View style={styles.bar}>
-      <RoundButton icon="chevron-back" accessibilityLabel={backLabel} onPress={onBack} />
+      <RoundButton icon="chevron-back" accessibilityLabel={backLabel} onPress={handleBack} />
       {right}
     </View>
   );

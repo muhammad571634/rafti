@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale, Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { bottomRoom, aurora, colors, gradients, space, storeColors, systemColors, systemGround, type Look } from '@/theme';
+import { useReduceTransparency } from '@/theme/a11y';
 import { inkFace, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 /** The Store's colours (`storeColors` in the theme) and the parts both tabs share. */
@@ -111,12 +112,12 @@ export function StoreBuyBar({
   look?: Look;
 }) {
   const insets = useSafeAreaInsets();
-  const fill = Platform.OS === 'ios' ? systemGround.bar : systemGround.barSolid;
+  const solid = useReduceTransparency();
+  const useBlur = Platform.OS === 'ios' && !solid;
+  const fill = useBlur ? systemGround.bar : systemGround.barSolid;
   return (
     <View style={[styles.bar, { paddingBottom: bottomRoom(insets.bottom, space.md) + 6 }]}>
-      {Platform.OS === 'ios' ? (
-        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-      ) : null}
+      {useBlur ? <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: fill }]} />
       {children}
       <PressableScale

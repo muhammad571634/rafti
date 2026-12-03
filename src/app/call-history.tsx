@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InkSegmented } from '@/components/ink';
@@ -11,7 +11,6 @@ import {
   EmptyState,
   GlassBar,
   glassStyle,
-  InsetGroup,
   LargeTitle,
   PressableScale,
   Screen,
@@ -31,6 +30,12 @@ import type { CallRecord, Character } from '@/types';
 type Filter = 'all' | 'missed';
 
 const AVATAR = 44;
+
+interface CallSection {
+  key: string;
+  title: string;
+  data: CallRecord[][];
+}
 
 /**
  * Today's Calls tile → the call log (canvas "CallHistory", 2026-10-21), iOS Phone Recents on the
@@ -60,13 +65,14 @@ export default function CallHistoryScreen() {
     confirmAction({ title: t('callHistory.clearTitle'), action: t('callHistory.clear'), cancel: t('common.cancel'), onConfirm: clearCalls });
 
   const minutesLeft = Math.floor(minutesOf(wallet, 'call').total / 60);
+  const characterById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
 
-  const sections = useMemo(() => {
+  const sections = useMemo<CallSection[]>(() => {
     const today = dayKey();
     const yesterday = dayKeyFromToday(-1);
     const list = calls
       .filter((c) => (filter === 'missed' ? c.missed : true))
-      .filter((c) => characters.some((ch) => ch.id === c.characterId))
+      .filter((c) => characterById.has(c.characterId))
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     const groups: { key: string; title: string; calls: CallRecord[] }[] = [
       { key: 'today', title: t('common.today'), calls: list.filter((c) => dayKey(c.startedAt) === today) },
@@ -77,8 +83,10 @@ export default function CallHistoryScreen() {
         calls: list.filter((c) => dayKey(c.startedAt) !== today && dayKey(c.startedAt) !== yesterday),
       },
     ];
-    return groups.filter((g) => g.calls.length > 0);
-  }, [calls, characters, filter, t]);
+    return groups
+      .filter((g) => g.calls.length > 0)
+      .map((g) => ({ key: g.key, title: g.title, data: callRuns(g.calls) }));
+  }, [calls, characterById, filter, t]);
 
   const nameOf = (c: Character) => shortName(displayName(c, relationships[c.id]));
 
@@ -108,61 +116,63 @@ export default function CallHistoryScreen() {
   return (
     <Screen background={colors.bg}>
       <GlassBar right={minutesCapsule} title={t('callHistory.title')} scrolled={scrolled} />
-      <ScrollView
+      <SectionList<CallRecord[], CallSection>
+        sections={sections}
+        keyExtractor={(run) => run[0].id}
+        stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}>
-        <LargeTitle>{t('callHistory.title')}</LargeTitle>
-
-        <InkSegmented
-          options={[
-            { value: 'all', label: t('callHistory.all') },
-            { value: 'missed', label: t('callHistory.missed') },
-          ]}
-          value={filter}
-          onChange={(f: Filter) => setFilter(f)}
-          style={styles.track}
-        />
-
-        {sections.length === 0 ? (
+        initialNumToRender={16}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
+        ListHeaderComponent={
+          <>
+            <LargeTitle>{t('callHistory.title')}</LargeTitle>
+            <InkSegmented
+              options={[
+                { value: 'all', label: t('callHistory.all') },
+                { value: 'missed', label: t('callHistory.missed') },
+              ]}
+              value={filter}
+              onChange={(f: Filter) => setFilter(f)}
+              style={styles.track}
+            />
+          </>
+        }
+        ListEmptyComponent={
           <View style={styles.noMissed}>
             <Ionicons name="checkmark" size={28} color={colors.textSecondary} />
             <Txt style={styles.noMissedText}>{t('callHistory.noMissed')}</Txt>
           </View>
-        ) : (
-          sections.map((section) => (
-            <View key={section.key}>
-              <Txt style={styles.sectionLabel}>{section.title}</Txt>
-              <InsetGroup style={styles.group}>
-                {callRuns(section.calls).map((run, i, runs) => {
-                  const call = run[0];
-                  const character = characters.find((c) => c.id === call.characterId)!;
-                  const stamp = (c: CallRecord) => (section.key === 'earlier' ? relativeStamp(c.startedAt) : clockTime(c.startedAt));
-                  return (
-                    <CallRow
-                      key={call.id}
-                      run={run}
-                      name={nameOf(character)}
-                      character={character}
-                      stamp={stamp}
-                      last={i === runs.length - 1}
-                      onOpen={() => router.push(`/character/${character.id}`)}
-                      onRemove={() => removeCalls(run.map((c) => c.id))}
-                      onCall={() => router.push(`/call/${character.id}`)}
-                    />
-                  );
-                })}
-              </InsetGroup>
-            </View>
-          ))
-        )}
-        {calls.length > 0 ? (
+        }
+        ListFooterComponent={
           <PressableScale scaleTo={0.97} accessibilityRole="button" onPress={clearAll} style={styles.clear}>
             <Txt style={styles.clearText}>{t('callHistory.clear')}</Txt>
           </PressableScale>
-        ) : null}
-      </ScrollView>
+        }
+        renderSectionHeader={({ section }) => <Txt style={styles.sectionLabel}>{section.title}</Txt>}
+        renderItem={({ item: run, index, section }) => {
+          const call = run[0];
+          const character = characterById.get(call.characterId);
+          if (!character) return null;
+          const stamp = (c: CallRecord) => (section.key === 'earlier' ? relativeStamp(c.startedAt) : clockTime(c.startedAt));
+          return (
+            <CallRow
+              run={run}
+              name={nameOf(character)}
+              character={character}
+              stamp={stamp}
+              first={index === 0}
+              last={index === section.data.length - 1}
+              onOpen={() => router.push(`/character/${character.id}`)}
+              onRemove={() => removeCalls(run.map((c) => c.id))}
+              onCall={() => router.push(`/call/${character.id}`)}
+            />
+          );
+        }}
+      />
     </Screen>
   );
 }
@@ -177,6 +187,7 @@ function CallRow({
   name,
   character,
   stamp,
+  first,
   last,
   onOpen,
   onCall,
@@ -186,6 +197,7 @@ function CallRow({
   name: string;
   character: Character;
   stamp: (call: CallRecord) => string;
+  first: boolean;
   last: boolean;
   onOpen: () => void;
   onCall: () => void;
@@ -203,7 +215,7 @@ function CallRow({
   const title = many ? `${name} (${run.length})` : name;
 
   return (
-    <View>
+    <View style={[styles.rowCard, first && styles.rowFirst, last && styles.rowLast]}>
       {/* The call-back button sits beside the row's tap area, not inside it. */}
       <View style={styles.row}>
         <Pressable
@@ -279,7 +291,14 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: 'uppercase',
   },
-  group: { borderRadius: 18 },
+  rowCard: {
+    marginHorizontal: space.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderCurve: 'continuous',
+  },
+  rowFirst: { borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+  rowLast: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 12 },
   rowTap: { flex: 1, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.6 },

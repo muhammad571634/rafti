@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -6,7 +6,8 @@ import { InkText } from '@/components/ink';
 import { CharacterAvatar, PressableScale } from '@/components/ui';
 import { useDayKey } from '@/hooks/use-day-key';
 import { shortName } from '@/lib/format';
-import { monthStart, talkShares, type TalkShare } from '@/lib/talk-shares';
+import { createTalkSharesSelector } from '@/lib/scoped-selectors';
+import { monthStart, type TalkShare } from '@/lib/talk-shares';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { ink, inkRadius } from '@/theme/ink';
 import type { Character } from '@/types';
@@ -37,15 +38,13 @@ const ROW_MAX = 4;
 
 /** This month's friends by lines, worked out again when the chats or the day change. */
 export function useTalkShares(): TalkShare[] {
-  const conversations = useAppStore((s) => s.conversations);
-  const messages = useAppStore((s) => s.messages);
+  const [selectShares] = useState(() => createTalkSharesSelector());
   const today = useDayKey();
-  return useMemo(
-    () => talkShares(conversations.map((c) => ({ conversationId: c.id, characterId: c.characterId })), messages, monthStart()),
-    // `today` turns the month over at midnight on the 1st.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [conversations, messages, today],
-  );
+  // `today` turns the month over at midnight on the 1st.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const since = useMemo(() => monthStart(), [today]);
+  const selector = useCallback((s: Parameters<typeof selectShares>[0]) => selectShares(s, since), [selectShares, since]);
+  return useAppStore(selector);
 }
 
 /** A friend's colour on the circle & calendar dots, or undefined when they are not among them. */

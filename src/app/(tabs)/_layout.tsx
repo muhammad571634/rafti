@@ -9,7 +9,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { InkText } from '@/components/ink';
 import { badgeText, useTabsGate, useUnreadChats } from '@/hooks/use-tabs-gate';
 import { colors, space } from '@/theme';
-import { ink, inkGlass } from '@/theme/ink';
+import { SOLID_GLASS, useReduceTransparency } from '@/theme/a11y';
+import { ink, inkGlass, inkPeachGlass, inkTabBar } from '@/theme/ink';
 
 /** expo-router ships its own bottom-tab types; derive them from the component. */
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -21,11 +22,6 @@ const BAR = 64;
 const ITEM_H = BAR - 8;
 /** How far above the bar the content starts to fade. */
 const FADE_ABOVE = 28;
-
-const PEACH_LENS = ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.09)'] as const;
-const PEACH_LENS_RIM = 'rgba(255,255,255,0.24)';
-const BAR_FILL = ['#282832', '#17171E', '#121218'] as const;
-const BAR_STOPS = [0, 0.52, 1] as const;
 
 /**
  * Android and web. iOS uses the system tab bar instead (`_layout.ios.tsx`), Liquid Glass on
@@ -55,24 +51,31 @@ export default function TabsLayout() {
  * hairline rim and a lit top edge; clean, no shadow and no live blur so Galaxy A51 holds 60 fps.
  */
 function Floating({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const solid = useReduceTransparency();
   return (
-    <View style={[styles.floating, style]}>
-      <View style={styles.glass} pointerEvents="none">
-        <LinearGradient colors={BAR_FILL} locations={BAR_STOPS} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={TOP_LIGHT} locations={TOP_LIGHT_STOPS} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.topLight} />
+    <View style={[styles.floating, solid && styles.floatingSolid, style]}>
+      <View style={[styles.glass, solid && styles.glassSolid]} pointerEvents="none">
+        {solid ? null : (
+          <>
+            <LinearGradient colors={inkTabBar.barFill} locations={inkTabBar.barStops} style={StyleSheet.absoluteFill} />
+            <LinearGradient
+              colors={inkTabBar.topLightFade}
+              locations={inkTabBar.topLightStops}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.topLight}
+            />
+          </>
+        )}
       </View>
       {children}
     </View>
   );
 }
 
-/** The lit top edge fades out toward the rounded ends instead of stopping short. */
-const TOP_LIGHT = ['rgba(255,255,255,0)', inkGlass.topLight, inkGlass.topLight, 'rgba(255,255,255,0)'] as const;
-const TOP_LIGHT_STOPS = [0.04, 0.3, 0.7, 0.96] as const;
-
-/** The current tab's warm brand-peach lens: soft top-to-bottom peach wash with a subtle peach rim. */
+/** The current tab's warm brand-peach lens: soft top-to-bottom crystal wash with a crisp specular rim. */
 function Lens() {
-  return <LinearGradient colors={PEACH_LENS} style={styles.lens} pointerEvents="none" />;
+  return <LinearGradient colors={inkPeachGlass.fill} style={styles.lens} pointerEvents="none" />;
 }
 
 /**
@@ -183,7 +186,7 @@ function TabGlyph({ name, focused, color }: { name: TabRouteName; focused: boole
 /**
  * Unified 4-tab dark Liquid Glass capsule (owner's pick Variant A + Apple Story & Sparkle icons,
  * 2026-11-21): Today, Chats, Us, and Find all share one balanced floating capsule with labels on
- * every tab and a warm Sigmazam brand-peach lens (`#EBAD84`) on the active tab.
+ * every tab and a warm Sigmazam brand-peach lens on the active tab.
  */
 function PlayfulTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const { t } = useTranslation();
@@ -296,6 +299,9 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: inkGlass.flat,
   },
+  floatingSolid: {
+    backgroundColor: SOLID_GLASS,
+  },
   glass: {
     position: 'absolute',
     top: 0,
@@ -306,7 +312,10 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: inkTabBar.glassRim,
+  },
+  glassSolid: {
+    borderColor: ink.elevatedRim,
   },
   topLight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
   lens: {
@@ -318,7 +327,7 @@ const styles = StyleSheet.create({
     borderRadius: ITEM_H / 2,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: PEACH_LENS_RIM,
+    borderColor: inkPeachGlass.lensRim,
   },
   pill: {
     flex: 1,
@@ -347,7 +356,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#1A1A22',
+    borderColor: inkTabBar.badgeRing,
     backgroundColor: ink.danger,
     alignItems: 'center',
     justifyContent: 'center',
