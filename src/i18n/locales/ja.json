@@ -110,7 +110,9 @@
       "alarmOff": "オフ",
       "newClip": "新着",
       "newReply": "返信あり",
-      "autoFriend": "自動"
+      "autoFriend": "自動",
+      "hm": "{{h}}時間{{m}}分",
+      "m": "{{m}}分"
     },
     "bondLevel": "絆レベル {{level}}",
     "hero": {

@@ -113,7 +113,9 @@
       "alarmOff": "Kapalı",
       "newClip": "Yeni",
       "newReply": "Yeni yanıt",
-      "autoFriend": "Otomatik"
+      "autoFriend": "Otomatik",
+      "hm": "{{h}}sa {{m}}dk",
+      "m": "{{m}}dk"
     },
     "bondLevel": "bağ seviyesi {{level}}",
     "hero": {

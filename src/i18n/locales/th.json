@@ -110,7 +110,9 @@
       "alarmOff": "ปิดอยู่",
       "newClip": "ใหม่",
       "newReply": "มีคำตอบใหม่",
-      "autoFriend": "อัตโนมัติ"
+      "autoFriend": "อัตโนมัติ",
+      "hm": "{{h}}ชม. {{m}}น.",
+      "m": "{{m}}น."
     },
     "bondLevel": "สายสัมพันธ์ระดับ {{level}}",
     "hero": {

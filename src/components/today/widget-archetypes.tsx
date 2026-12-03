@@ -47,10 +47,10 @@ export type WidgetFace =
       topButton?: WidgetButton;
       ticketColors: readonly [string, string];
       ticketIcon: WidgetGlyph;
-      ticketTopLeft: string;
+      ticketTopLeft?: string;
       ticketTopRight?: string;
       ticketTitle: string;
-      ticketChip: string;
+      ticketChip?: string;
       footerFace?: Character;
       footerText: string;
     }
@@ -60,12 +60,13 @@ export type WidgetFace =
       missed?: boolean;
       title: string;
       subtitle: string;
-      actions?: { glyph: WidgetGlyph; label: string; short: string; tone?: 'go'; onPress: () => void }[];
+      actions?: { glyph: WidgetGlyph; label: string; tone?: 'go'; onPress: () => void }[];
     }
   | {
       kind: 'wallet';
       brandTag: string;
       balance: string;
+      subIcon?: WidgetGlyph;
       subText: string;
       subTone?: 'peach' | 'danger' | 'muted';
       historyLabel: string;
@@ -76,7 +77,7 @@ export type WidgetFace =
   | {
       kind: 'streak';
       title: string;
-      badge?: string;
+      heroReward?: string;
       daysTaken: number;
       todayIndex: number;
       todayDone: boolean;
@@ -139,6 +140,8 @@ export type WidgetFace =
 
 const QUOTE_SIZES = [15, 14, 13, 12] as const;
 const BTN = 30;
+/** Trailing safe margin so middle content never touches Smart Stack page dots or alert dots. */
+const DOT_SAFE = 12;
 
 /** Renders the non-interactive visual body of any Smart Widget archetype (inside the card pressable). */
 export function WidgetFaceBody({ face }: { face: WidgetFace }) {
@@ -154,7 +157,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             />
           </View>
 
-          <View style={styles.clockCenter}>
+          <View style={[styles.clockCenter, styles.dotSafe]}>
             <View style={styles.figureRow}>
               <InkText
                 variant="figureLarge"
@@ -207,7 +210,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
     case 'ticket':
       return (
         <View style={styles.colBetween}>
-          <View style={[styles.headRow, face.topButton && styles.reserveBtn]}>
+          <View style={[styles.headRowTall, face.topButton && styles.reserveBtn]}>
             {face.kickerTone && face.kickerTone !== 'plain' ? (
               <StatusPill text={face.kickerText} tone={face.kickerTone} liveDot={face.liveDot} />
             ) : (
@@ -223,7 +226,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             ) : null}
           </View>
 
-          <View style={styles.ticketCard}>
+          <View style={[styles.ticketCard, styles.ticketSafe]}>
             <LinearGradient
               colors={face.ticketColors}
               start={{ x: 0, y: 0 }}
@@ -232,7 +235,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             />
             <View style={styles.ticketTop}>
               <View style={styles.ticketTopLeft}>
-                <SFIcon ios={face.ticketIcon.ios} icon={face.ticketIcon.icon} size={12} color={colors.white} />
+                <SFIcon ios={face.ticketIcon.ios} icon={face.ticketIcon.icon} size={13} color={colors.white} />
                 {face.ticketTopLeft ? (
                   <InkText variant="tag" color={inkWidget.subOnPhoto} lines={1} style={styles.flexText}>
                     {face.ticketTopLeft}
@@ -248,11 +251,13 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             <InkText variant="subStrong" color={colors.white} lines={2} style={styles.ticketTitle}>
               {face.ticketTitle}
             </InkText>
-            <View style={styles.ticketChip}>
-              <InkText variant="tag" color={colors.white} lines={1} maxFontSizeMultiplier={1.2}>
-                {face.ticketChip}
-              </InkText>
-            </View>
+            {face.ticketChip ? (
+              <View style={styles.ticketChip}>
+                <InkText variant="tag" color={colors.white} lines={1} maxFontSizeMultiplier={1.2}>
+                  {face.ticketChip}
+                </InkText>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.whoRow}>
@@ -293,7 +298,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
     case 'wallet':
       return (
         <View style={[styles.colBetween, styles.reserveBottomDock]}>
-          <View style={styles.miniWallet}>
+          <View style={[styles.miniWallet, styles.ticketSafe]}>
             <LinearGradient
               colors={inkWidget.walletGrad}
               start={{ x: 0, y: 0 }}
@@ -309,19 +314,35 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             <InkText variant="figure" color={inkWidget.walletBal} lines={1} style={styles.tabular}>
               {face.balance}
             </InkText>
-            <InkText
-              variant="tag"
-              color={
-                face.subTone === 'danger'
-                  ? inkWidget.callMissedSub
-                  : face.subTone === 'peach'
-                    ? inkTokens.accent
-                    : inkWidget.sub
-              }
-              lines={1}
-              style={styles.walletSub}>
-              {face.subText}
-            </InkText>
+            <View style={styles.walletSubRow}>
+              {face.subIcon ? (
+                <SFIcon
+                  ios={face.subIcon.ios}
+                  icon={face.subIcon.icon}
+                  size={11}
+                  color={
+                    face.subTone === 'danger'
+                      ? inkWidget.callMissedSub
+                      : face.subTone === 'peach'
+                        ? inkTokens.accent
+                        : inkWidget.sub
+                  }
+                />
+              ) : null}
+              <InkText
+                variant="tag"
+                color={
+                  face.subTone === 'danger'
+                    ? inkWidget.callMissedSub
+                    : face.subTone === 'peach'
+                      ? inkTokens.accent
+                      : inkWidget.sub
+                }
+                lines={1}
+                style={[styles.tabular, styles.flexText]}>
+                {face.subText}
+              </InkText>
+            </View>
           </View>
         </View>
       );
@@ -336,29 +357,38 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
                 {face.title}
               </InkText>
             </View>
-            {face.badge ? <StatusPill text={face.badge} tone="peach" /> : null}
           </View>
 
-          <View style={styles.streakRow}>
-            {Array.from({ length: 7 }, (_, i) => {
-              const done = i < face.daysTaken || (i === face.todayIndex && face.todayDone);
-              const isToday = i === face.todayIndex && !done;
-              return (
-                <View key={i} style={[styles.streakCap, done && styles.streakDone, isToday && styles.streakToday]}>
-                  {done ? (
-                    <SFIcon ios="checkmark" icon="checkmark" size={10} color={inkWidget.pillGreenText} weight="bold" />
-                  ) : (
-                    <InkText
-                      variant="tag"
-                      color={isToday ? inkPeachGlass.textBright : inkTokens.text3}
-                      maxFontSizeMultiplier={1.15}
-                      style={styles.weekText}>
-                      {i + 1}
-                    </InkText>
-                  )}
-                </View>
-              );
-            })}
+          <View style={[styles.streakMid, styles.dotSafe]}>
+            {face.heroReward ? (
+              <View style={styles.rewardHero}>
+                <InkText variant="figure" color={inkTokens.text} lines={1} style={styles.tabular}>
+                  {face.heroReward}
+                </InkText>
+                <ShellIcon size={20} />
+              </View>
+            ) : null}
+            <View style={styles.streakRow}>
+              {Array.from({ length: 7 }, (_, i) => {
+                const done = i < face.daysTaken || (i === face.todayIndex && face.todayDone);
+                const isToday = i === face.todayIndex && !done;
+                return (
+                  <View key={i} style={[styles.streakCap, done && styles.streakDone, isToday && styles.streakToday]}>
+                    {done ? (
+                      <SFIcon ios="checkmark" icon="checkmark" size={10} color={inkWidget.pillGreenText} weight="bold" />
+                    ) : (
+                      <InkText
+                        variant="tag"
+                        color={isToday ? inkPeachGlass.textBright : inkTokens.text3}
+                        maxFontSizeMultiplier={1.15}
+                        style={styles.weekText}>
+                        {i + 1}
+                      </InkText>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
           </View>
         </View>
       );
@@ -379,7 +409,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             )}
           </View>
 
-          <View style={styles.mediaMid}>
+          <View style={[styles.mediaMid, styles.dotSafe]}>
             {face.cover ? (
               <Image source={face.cover} style={styles.mediaCover} contentFit="cover" transition={120} />
             ) : null}
@@ -400,7 +430,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
     case 'quote':
       return (
         <View style={styles.colBetween}>
-          <View style={[styles.headRow, styles.reserveBtn]}>
+          <View style={[styles.headRowTall, styles.reserveBtn]}>
             {face.kickerPillTone ? (
               <StatusPill text={face.kickerText} tone={face.kickerPillTone} icon={face.kickerIcon} />
             ) : (
@@ -413,27 +443,29 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             )}
           </View>
 
-          {face.figure ? (
-            <View style={styles.figureRow}>
-              <InkText variant="figureLarge" color={inkTokens.text} lines={1} style={styles.serifNum}>
-                {face.figure}
-              </InkText>
-              {face.unit ? (
-                <InkText variant="subStrong" color={inkWidget.sub} lines={1} style={styles.flexText}>
-                  {face.unit}
+          <View style={[styles.quoteMid, styles.dotSafe]}>
+            {face.figure ? (
+              <View style={styles.figureRow}>
+                <InkText variant="figureLarge" color={inkTokens.text} lines={1} style={styles.serifNum}>
+                  {face.figure}
                 </InkText>
-              ) : null}
-            </View>
-          ) : face.quote ? (
-            <FitText
-              key={face.quote}
-              text={face.quote}
-              lines={3}
-              sizes={QUOTE_SIZES}
-              style={face.tone === 'diary' ? inkType.quote : inkType.subStrong}
-              color={inkTokens.text}
-            />
-          ) : null}
+                {face.unit ? (
+                  <InkText variant="subStrong" color={inkWidget.sub} lines={1} style={styles.flexText}>
+                    {face.unit}
+                  </InkText>
+                ) : null}
+              </View>
+            ) : face.quote ? (
+              <FitText
+                key={face.quote}
+                text={face.quote}
+                lines={3}
+                sizes={QUOTE_SIZES}
+                style={face.tone === 'diary' ? inkType.quote : inkType.subStrong}
+                color={inkTokens.text}
+              />
+            ) : null}
+          </View>
 
           <View style={styles.whoRow}>
             {face.footerFaces.length > 0 ? (
@@ -453,7 +485,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
     case 'gauge':
       return (
         <View style={styles.colBetween}>
-          <View style={[styles.headRow, face.topButton && styles.reserveBtn]}>
+          <View style={[styles.headRowTall, face.topButton && styles.reserveBtn]}>
             <View style={styles.kickerRow}>
               <SFIcon ios="trophy" icon="trophy-outline" size={14} color={inkWidget.kicker} />
               <InkText variant="caption" color={inkWidget.kicker} lines={1} style={styles.flexText}>
@@ -465,7 +497,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             ) : null}
           </View>
 
-          <View>
+          <View style={styles.dotSafe}>
             <View style={styles.figureRow}>
               <InkText variant="figureLarge" color={inkTokens.text} lines={1}>
                 {face.figure}
@@ -479,13 +511,13 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
                 style={[
                   styles.chunkyFill,
                   {
-                    width: `${Math.round(Math.max(0.06, Math.min(1, face.progress)) * 100)}%`,
+                    width: `${Math.round(Math.max(0.08, Math.min(1, face.progress)) * 100)}%`,
                     backgroundColor: face.accentColor,
                   },
                 ]}
               />
             </View>
-            <InkText variant="footnoteStrong" color={inkWidget.sub} lines={2}>
+            <InkText variant="footnoteStrong" color={inkWidget.sub} lines={1} style={styles.tabular}>
               {face.hint}
             </InkText>
           </View>
@@ -507,7 +539,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
     case 'cluster':
       return (
         <View style={styles.colBetween}>
-          <View style={[styles.headRow, styles.reserveBtn]}>
+          <View style={[styles.headRowTall, styles.reserveBtn]}>
             {face.faces.length > 0 ? (
               <View style={styles.clusterRow}>
                 {face.faces.slice(0, 3).map((c, i) => (
@@ -519,7 +551,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
             )}
           </View>
 
-          <View style={styles.figureRow}>
+          <View style={[styles.figureRow, styles.dotSafe]}>
             <InkText variant="figureLarge" color={inkTokens.text} lines={1}>
               {face.figure}
             </InkText>
@@ -590,20 +622,13 @@ export function WidgetFaceControls({ face, inert }: { face: WidgetFace; inert: b
             {face.actions.map((a) => (
               <PressableScale
                 key={a.label}
-                scaleTo={0.92}
-                hitSlop={4}
+                scaleTo={0.9}
+                hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel={a.label}
                 onPress={a.onPress}
                 style={[styles.actPill, a.tone === 'go' && styles.actPillGo]}>
-                <SFIcon ios={a.glyph.ios} icon={a.glyph.icon} size={13} color={a.tone === 'go' ? inkWidget.callGoInk : colors.white} />
-                <InkText
-                  variant="caption"
-                  color={a.tone === 'go' ? inkWidget.callGoInk : colors.white}
-                  lines={1}
-                  maxFontSizeMultiplier={1.2}>
-                  {a.short}
-                </InkText>
+                <SFIcon ios={a.glyph.ios} icon={a.glyph.icon} size={17} color={a.tone === 'go' ? inkWidget.callGoInk : colors.white} />
               </PressableScale>
             ))}
           </View>
@@ -615,24 +640,23 @@ export function WidgetFaceControls({ face, inert }: { face: WidgetFace; inert: b
         <View style={styles.bottomDock} pointerEvents={mode}>
           <View style={styles.walletDock}>
             <PressableScale
-              scaleTo={0.94}
-              hitSlop={4}
+              scaleTo={0.92}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={face.historyLabel}
               onPress={face.onHistory}
               style={styles.historyPill}>
-              <InkText variant="caption" color={inkTokens.text} lines={1} maxFontSizeMultiplier={1.2}>
-                {face.historyLabel}
-              </InkText>
+              <SFIcon ios="clock.arrow.circlepath" icon="time-outline" size={16} color={inkTokens.text} />
             </PressableScale>
-            <RoundControl
-              button={{
-                glyph: { ios: 'plus', icon: 'add' },
-                label: face.addLabel,
-                onPress: face.onAdd,
-                tone: 'peach',
-              }}
-            />
+            <PressableScale
+              scaleTo={0.92}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={face.addLabel}
+              onPress={face.onAdd}
+              style={styles.topUpPill}>
+              <SFIcon ios="plus" icon="add" size={18} color={inkPeachGlass.ctaText} weight="semibold" />
+            </PressableScale>
           </View>
         </View>
       );
@@ -703,10 +727,7 @@ export function WidgetFaceControls({ face, inert }: { face: WidgetFace; inert: b
               accessibilityLabel={face.emptyAction.label}
               onPress={face.emptyAction.onPress}
               style={styles.ghostPill}>
-              <SFIcon ios={face.emptyAction.glyph.ios} icon={face.emptyAction.glyph.icon} size={13} color={colors.white} />
-              <InkText variant="caption" color={colors.white} lines={1} maxFontSizeMultiplier={1.2}>
-                {face.emptyAction.label}
-              </InkText>
+              <SFIcon ios={face.emptyAction.glyph.ios} icon={face.emptyAction.glyph.icon} size={14} color={colors.white} />
             </PressableScale>
           ) : null}
         </View>
@@ -838,9 +859,12 @@ function FitText({
 const styles = StyleSheet.create({
   colBetween: { flex: 1, justifyContent: 'space-between' },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  headRowTall: { minHeight: BTN, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   reserveBtn: { paddingRight: BTN + 6 },
-  reserveToggle: { paddingRight: 46 },
+  reserveToggle: { paddingRight: 44 },
   reserveBottomDock: { paddingBottom: 38 },
+  dotSafe: { paddingRight: DOT_SAFE },
+  ticketSafe: { marginRight: 6 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 },
   whoRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
@@ -869,7 +893,7 @@ const styles = StyleSheet.create({
 
   // Clock archetype (Sleep)
   clockCenter: { gap: 5 },
-  clockNum: { fontSize: 34, lineHeight: 38, letterSpacing: -1.1 },
+  clockNum: { fontSize: 36, lineHeight: 40, letterSpacing: -1.1 },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   weekDot: {
     width: 16,
@@ -921,7 +945,7 @@ const styles = StyleSheet.create({
     borderColor: inkWidget.ticketRim,
   },
 
-  // Contact archetype (Calls)
+  // Contact archetype (Calls) — pure iconic Apple glass pills
   contactCol: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
   contactName: { marginTop: 3 },
   callDot: {
@@ -938,41 +962,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   missedDot: { backgroundColor: systemColors.red },
-  dualRow: { flexDirection: 'row', gap: 7 },
+  dualRow: { flexDirection: 'row', gap: 8 },
   actPill: {
     flex: 1,
-    height: 31,
+    height: 34,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     backgroundColor: inkWidget.buttonBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: inkWidget.buttonRim,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 6,
   },
   actPillGo: { backgroundColor: systemColors.green, borderColor: inkWidget.buttonOnPhotoRim },
 
-  // Wallet archetype (Store)
+  // Wallet archetype (Store) — mini embossed card + iconic dual dock
   miniWallet: {
+    flex: 1,
+    justifyContent: 'space-between',
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingHorizontal: 11,
-    paddingVertical: 9,
+    paddingVertical: 10,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: inkWidget.walletRim,
-    gap: 2,
   },
   walletTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   walletBrand: { letterSpacing: 0.6, fontWeight: '700' },
-  walletSub: { marginTop: 1 },
-  walletDock: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  walletSubRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  walletDock: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   historyPill: {
     flex: 1,
-    height: 30,
+    height: 32,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     backgroundColor: inkWidget.buttonBg,
@@ -980,11 +1002,23 @@ const styles = StyleSheet.create({
     borderColor: inkWidget.buttonRim,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+  },
+  topUpPill: {
+    flex: 1,
+    height: 32,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    backgroundColor: inkPeachGlass.ctaSolid,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.ctaRim,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  // Streak archetype (Gifts)
-  streakRow: { flexDirection: 'row', gap: 3, paddingRight: 6 },
+  // Streak archetype (Gifts) — hero reward + 7-day capsules cleanly balanced
+  streakMid: { gap: 8 },
+  rewardHero: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  streakRow: { flexDirection: 'row', gap: 3 },
   streakCap: {
     flex: 1,
     height: 22,
@@ -999,7 +1033,7 @@ const styles = StyleSheet.create({
   streakDone: { backgroundColor: inkWidget.streakDoneBg, borderColor: inkWidget.streakDoneRim },
   streakToday: { backgroundColor: inkWidget.streakTodayBg, borderColor: inkTokens.accent },
   ctaPill: {
-    height: 31,
+    height: 32,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     backgroundColor: inkPeachGlass.ctaSolid,
@@ -1016,9 +1050,9 @@ const styles = StyleSheet.create({
   // Media archetype (Radio)
   mediaMid: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   mediaCover: {
-    width: 42,
-    height: 42,
-    borderRadius: 11,
+    width: 46,
+    height: 46,
+    borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: inkWidget.ticketRim,
@@ -1051,19 +1085,18 @@ const styles = StyleSheet.create({
   scrubTimes: { flexDirection: 'row', justifyContent: 'space-between' },
   timeMini: { fontSize: 9.5, lineHeight: 11, fontVariant: ['tabular-nums'] },
   ghostPill: {
-    height: 31,
+    height: 32,
     borderRadius: inkRadius.pill,
     borderCurve: 'continuous',
     backgroundColor: inkWidget.buttonBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: inkWidget.buttonRim,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
   },
 
   // Quote (Diary / Board)
+  quoteMid: { flex: 1, justifyContent: 'center', paddingVertical: 4 },
   serifNum: { fontFamily: inkType.display.fontFamily },
   twin: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
 

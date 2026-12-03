@@ -110,7 +110,9 @@
       "alarmOff": "꺼짐",
       "newClip": "새 클립",
       "newReply": "새 답장",
-      "autoFriend": "자동"
+      "autoFriend": "자동",
+      "hm": "{{h}}시간 {{m}}분",
+      "m": "{{m}}분"
     },
     "bondLevel": "유대감 레벨 {{level}}",
     "hero": {

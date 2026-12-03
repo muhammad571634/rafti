@@ -201,11 +201,9 @@ function useCallsModel(pinnedFriendId?: string): WidgetModel {
     const { t, router, nameOf, label } = k;
     const missedStamp = missedAt ? relativeStamp(missedAt) : '';
     const subtitle = missedAt
-      ? missedStamp
-        ? `${t('chat.callMissed')} · ${missedStamp}`
-        : t('chat.callMissed')
+      ? missedStamp || t('chat.callMissed')
       : callMinutes > 0
-        ? t('home.widget.minutesLeft', { count: callMinutes })
+        ? t('callHistory.min', { count: callMinutes })
         : t('home.widget.hearVoice');
 
     return {
@@ -226,7 +224,6 @@ function useCallsModel(pinnedFriendId?: string): WidgetModel {
               {
                 glyph: { ios: 'phone.fill', icon: 'call' },
                 label: missedAt ? t('chat.callBack') : t('home.widget.call', { name: nameOf(caller) }),
-                short: missedAt ? t('chat.callBack') : t('home.short.calls'),
                 tone: missedAt ? 'go' : undefined,
                 onPress: () => {
                   haptic.tap();
@@ -236,7 +233,6 @@ function useCallsModel(pinnedFriendId?: string): WidgetModel {
               {
                 glyph: { ios: 'message.fill', icon: 'chatbubble' },
                 label: t('characterProfile.chat'),
-                short: t('characterProfile.chat'),
                 onPress: () => (chatId ? router.push(`/chat/${chatId}`) : router.push(`/character/${caller.id}`)),
               },
             ]
@@ -400,7 +396,7 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
           ticketIcon: { ios: look.sf, icon: look.icon },
           ticketTopLeft: t('common.today'),
           ticketTitle: placeTitle,
-          ticketChip: friend ? t('home.widget.withName', { name: nameOf(friend) }) : t('home.waiting'),
+          ticketChip: friend ? nameOf(friend) : undefined,
           footerFace: friend,
           footerText: friend ? nameOf(friend) : label('date'),
         },
@@ -417,8 +413,8 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
       const soonText =
         soon && minsLeft !== undefined
           ? minsLeft >= 60
-            ? t('alarms.inTime', { h: Math.floor(minsLeft / 60), m: minsLeft % 60 })
-            : t('alarms.inMinutes', { m: minsLeft })
+            ? t('home.widget.hm', { h: Math.floor(minsLeft / 60), m: minsLeft % 60 })
+            : t('home.widget.m', { m: minsLeft })
           : dayText;
 
       return {
@@ -439,7 +435,7 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
           ticketTopLeft: dayText,
           ticketTopRight: plan.time || undefined,
           ticketTitle: plan.title,
-          ticketChip: planFriend ? nameOf(planFriend) : label('date'),
+          ticketChip: planFriend ? nameOf(planFriend) : undefined,
           footerFace: nextFriend ?? planFriend,
           footerText: nextPlan
             ? `${dayWord(k, nextPlan.date)}${nextPlan.time ? ` ${nextPlan.time}` : ''} · ${nextPlan.title}`
@@ -450,7 +446,7 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
       };
     }
 
-    // Proactive empty state: nested Wallet Date suggestion (zero blank maroon box!).
+    // Proactive empty state: crisp nested Wallet Date suggestion (zero overlap, minimal text).
     const partner = state.partnerId ? byId.get(state.partnerId) : undefined;
     const suggested = DATE_PLACES.find((p) => p.id === state.suggestedPlaceId) ?? DATE_PLACES[0];
     const look = placeLook(suggested.id);
@@ -474,12 +470,10 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
         },
         ticketColors: look.colors,
         ticketIcon: { ios: look.sf, icon: look.icon },
-        ticketTopLeft: '',
         ticketTopRight: String(suggested.cost),
         ticketTitle: placeTitle,
-        ticketChip: t('home.widget.planDate'),
         footerFace: partner,
-        footerText: partner ? t('home.widget.withName', { name: nameOf(partner) }) : label('date'),
+        footerText: partner ? nameOf(partner) : label('date'),
       },
     };
   }, [k, state, soon, planAt, nowMs]);
@@ -487,8 +481,8 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
 
 /**
  * 4. Sleep / Alarm — Clock Archetype + Live Inline ON/OFF Toggle:
- * - Enabled alarm: live countdown pill, big tabular clock, 7-day strip, waker, inline ON/OFF toggle;
- *   surfaces both daytime imminent alarms (< 3h, score 92) and night alarms (< 12h, score 84).
+ * - Enabled alarm: compact tabular countdown pill (never truncates), big clock, 7-day strip, waker,
+ *   inline ON/OFF toggle; surfaces both daytime imminent alarms (< 3h, score 92) and night alarms (< 12h, score 84).
  * - Disabled alarm: dimmed clock + waker + inline OFF toggle (1 tap arms it right on Today!).
  * - Zero alarms: smart 07:30 suggestion preview + 1-tap `+` button (never blank!).
  */
@@ -530,8 +524,8 @@ function useSleepModel(): WidgetModel {
       const nextWaker = nextAlarm?.characterId ? byId.get(nextAlarm.characterId) : undefined;
       const countdownText = countdown
         ? countdown.hours > 0
-          ? t('alarms.inTime', { h: countdown.hours, m: countdown.minutes })
-          : t('alarms.inMinutes', { m: countdown.minutes })
+          ? t('home.widget.hm', { h: countdown.hours, m: countdown.minutes })
+          : t('home.widget.m', { m: countdown.minutes })
         : label('sleep');
 
       return {
@@ -555,7 +549,7 @@ function useSleepModel(): WidgetModel {
               }
             : undefined,
           footerFace: waker,
-          footerText: waker ? t('home.widget.withName', { name: nameOf(waker) }) : alarm.label || t('home.widget.wakeUp'),
+          footerText: waker ? nameOf(waker) : alarm.label || t('home.widget.wakeUp'),
           toggle: {
             value: true,
             label: `${mainClock.time} · ${t('alarms.title')}`,
@@ -591,7 +585,7 @@ function useSleepModel(): WidgetModel {
           unit: mainClock.period ? t(`alarms.${mainClock.period}`) : undefined,
           dimmed: true,
           footerFace: waker,
-          footerText: waker ? `${nameOf(waker)} · ${t('home.widget.alarmOff')}` : t('home.widget.alarmOff'),
+          footerText: waker ? nameOf(waker) : t('home.widget.alarmOff'),
           toggle: {
             value: false,
             label: `${mainClock.time} · ${t('alarms.title')}`,
@@ -624,7 +618,7 @@ function useSleepModel(): WidgetModel {
         unit: previewClock.period ? t(`alarms.${previewClock.period}`) : undefined,
         dimmed: true,
         footerFace: partner,
-        footerText: partner ? t('home.widget.withName', { name: nameOf(partner) }) : t('home.widget.setWake'),
+        footerText: partner ? nameOf(partner) : t('home.widget.setWake'),
         cornerButton: {
           glyph: { ios: 'plus', icon: 'add' },
           label: t('home.widget.setWake'),
@@ -636,8 +630,8 @@ function useSleepModel(): WidgetModel {
 }
 
 /**
- * 5. Gifts — 7-Day Streak Capsules + Inline 1-Tap Claim: surfaces whenever check-in, free spin, or
- * First Step reward is ready (score 80); claims daily check-in & First Steps directly on Today!
+ * 5. Gifts — 7-Day Streak Capsules + Hero Reward + Inline 1-Tap Claim: surfaces whenever check-in,
+ * free spin, or First Step reward is ready (score 80); claims daily check-in & First Steps right on Today!
  */
 function useGiftsModel(): WidgetModel {
   const k = useKit();
@@ -661,7 +655,7 @@ function useGiftsModel(): WidgetModel {
       freeSpinsPerDay: FREE_SPINS_PER_DAY,
     });
 
-    const badge =
+    const heroReward =
       action === 'spin'
         ? t('home.widget.oneFree')
         : action === 'checkIn'
@@ -681,7 +675,7 @@ function useGiftsModel(): WidgetModel {
           }
         : action === 'checkIn'
           ? {
-              label: `${t('gifts.firstSteps.claim')} +${checkInPrize}`,
+              label: t('gifts.firstSteps.claim'),
               onPress: () => {
                 const earned = claimDailyLogin();
                 if (earned > 0) haptic.success();
@@ -690,7 +684,7 @@ function useGiftsModel(): WidgetModel {
             }
           : action === 'firstStep' && readyStep
             ? {
-                label: `${t('gifts.firstSteps.claim')} +${stepPrize ?? 20}`,
+                label: t('gifts.firstSteps.claim'),
                 onPress: () => {
                   if (claimFirstStep(readyStep)) haptic.success();
                   else router.push('/gifts');
@@ -712,7 +706,7 @@ function useGiftsModel(): WidgetModel {
       face: {
         kind: 'streak',
         title: t('gifts.day', { count: checkIn.day }),
-        badge,
+        heroReward,
         daysTaken,
         todayIndex: Math.max(0, Math.min(6, checkIn.day - 1)),
         todayDone: checkIn.claimed,
@@ -723,7 +717,7 @@ function useGiftsModel(): WidgetModel {
 }
 
 /**
- * 6. Store — Mini Wallet Card Archetype: embossed shell balance card + bottom History & + dock;
+ * 6. Store — Mini Wallet Card Archetype: embossed shell balance card + iconic [History | +] dock;
  * surfaces in the evening when free shells expire at midnight or when balance drops below 5 (score 65).
  */
 function useStoreModel(): WidgetModel {
@@ -736,16 +730,21 @@ function useStoreModel(): WidgetModel {
   useWakeAt(rel.wakeAt, wake);
 
   return useMemo(() => {
-    const { t, router, label, today } = k;
+    const { t, router, label, today, lang } = k;
     const approxMessages = Math.floor(shells / shellCosts.textMessage);
+    const formattedBalance = shells >= 10_000 ? shells.toLocaleString(lang) : String(shells);
+    const subIcon =
+      rel.reason === 'low'
+        ? undefined
+        : free > 0
+          ? ({ ios: 'sparkles', icon: 'sparkles' } as const)
+          : ({ ios: 'bubble.left.fill', icon: 'chatbubble' } as const);
     const subText =
       rel.reason === 'low'
         ? t('profile.getMore')
         : free > 0
-          ? t('home.gift.freeLeft', { count: free })
-          : approxMessages > 0
-            ? t('store.balanceHint', { count: approxMessages })
-            : t('profile.getMore');
+          ? `${free} · 00:00`
+          : `~${approxMessages}`;
 
     return {
       kind: 'store',
@@ -757,7 +756,8 @@ function useStoreModel(): WidgetModel {
       face: {
         kind: 'wallet',
         brandTag: 'SIGMAZAM',
-        balance: String(shells),
+        balance: formattedBalance,
+        subIcon,
         subText,
         subTone: rel.reason === 'low' ? 'danger' : free > 0 ? 'peach' : 'muted',
         historyLabel: t('ledger.title'),
@@ -771,7 +771,7 @@ function useStoreModel(): WidgetModel {
 
 /**
  * 7. Photos — Full-Bleed Glass Photo Card: surfaces fresh Photo Booth shots (< 24h, score 60)
- * with floating translucent glass caption pill & 1-tap camera shutter.
+ * with clean floating glass friend pill & 1-tap camera shutter.
  */
 function usePhotosModel(pinnedFriendId?: string): WidgetModel {
   const k = useKit();
@@ -799,7 +799,7 @@ function usePhotosModel(pinnedFriendId?: string): WidgetModel {
       face: {
         kind: 'photo',
         photo: friend ? (HEROES[friend.id] ?? characterImage(friend)) : undefined,
-        pillText: photo && friend ? t('home.widget.withName', { name: nameOf(friend) }) : t('home.widget.takeOne'),
+        pillText: photo && friend ? nameOf(friend) : t('home.widget.takeOne'),
         topButton: {
           glyph: { ios: 'camera', icon: 'camera-outline' },
           label: t('home.modules.photoBooth'),
@@ -1019,7 +1019,7 @@ function useBondModel(pinnedFriendId?: string): WidgetModel {
         accentColor: friend ? night.friendAccent(friend.id).strong : ink.accent,
         hint:
           bond && friend
-            ? `${nameOf(friend)} · ${t('us.toLevel', { count: toGo, level: bond.level + 1 })}`
+            ? `${nameOf(friend)} · ${toGo} → ${bond.level + 1}`
             : t('home.todo.meet'),
         topButton: friend
           ? {

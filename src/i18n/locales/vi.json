@@ -110,7 +110,9 @@
       "alarmOff": "Đang tắt",
       "newClip": "Mới",
       "newReply": "Phản hồi mới",
-      "autoFriend": "Tự động"
+      "autoFriend": "Tự động",
+      "hm": "{{h}}g {{m}}p",
+      "m": "{{m}}p"
     },
     "bondLevel": "cấp độ gắn kết {{level}}",
     "hero": {

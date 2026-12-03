@@ -110,7 +110,9 @@
       "alarmOff": "已關閉",
       "newClip": "新內容",
       "newReply": "新回覆",
-      "autoFriend": "自動"
+      "autoFriend": "自動",
+      "hm": "{{h}}時{{m}}分",
+      "m": "{{m}}分"
     },
     "bondLevel": "羈絆等級 {{level}}",
     "hero": {

@@ -119,7 +119,9 @@
       "alarmOff": "Выкл",
       "newClip": "Новое",
       "newReply": "Ответ",
-      "autoFriend": "Авто"
+      "autoFriend": "Авто",
+      "hm": "{{h}}ч {{m}}м",
+      "m": "{{m}}м"
     },
     "bondLevel": "уровень связи {{level}}",
     "hero": {

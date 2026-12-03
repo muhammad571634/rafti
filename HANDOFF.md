@@ -16,6 +16,18 @@
 - **Checked**: `npx tsc --noEmit` 0, `npm run typecheck:test` 0, `npm test` 1215/1215, the fixed release build opens on Appetize (iPhone 15 Pro, iOS 17.2): onboarding "Good evening.", the birth-year step and Apple's own consent alert.
 - **Still to do**: drive the whole iOS chain (onboarding → first chat → tabs) on Appetize; the owner's Appetize token appeared in chat once: rotate it in Appetize (Organization Settings → API) and save the new one to the `APPETIZE_API_TOKEN` User env var; the shared Metro on 8081 stopped answering during this session (not restarted: it is the owner's Expo Go server).
 
+### 0z415. Smart Today Widgets — Live Galaxy A51 Stress-Test & Minimal-Text Apple HIG Polish (owner: "hozir telefon ulandi adb... stress test o'tkaz... kamroq matn bo'lsin", 2026-12-03, Gemini 4 Neon). Code done, tested, pushed; Preview OTA & A51 re-verification pending
+- **Live A51 Russian Stress-Test (`R58N628VFGY`, 11/11 widgets + inline Radio play/pause, inline Sleep toggle, Edit Stack friend pinning)**:
+  - Fixed **Date `+` overlap** (`headRowTall` `minHeight: 30` cleanly separates `+` button from nested Wallet ticket card; dropped redundant `Plan something` text chip and `With ` preposition).
+  - Fixed **Calls truncation & text bloat** (`[📞 Звонки] [💬 Сообще...]` → pure tactile Apple glass icon pills `[📞]` `[💬]`; compact `callHistory.min` subtitle).
+  - Fixed **Sleep countdown truncation** (`через 7 ч 51 м...` → ultra-compact tabular `home.widget.hm` / `home.widget.m` across all 14 locales, e.g. `7ч 51м` / `7h 51m`; dropped `With ` preposition & duplicate `Off` suffix).
+  - Fixed **Store truncation & redundant button text** (`осталось 2 бесплатн...` → universal icon+tabular `✨ 2 · 00:00` / `💬 ~14348`; replaced `История` text pill with iconic `[🕒]` + `[+]` dual dock).
+  - Fixed **Gifts vertical void** (centered hero reward figure `+30` + `<ShellIcon>` above 7-day capsule strip; single-mention CTA without repeating `+30`).
+  - Fixed **Smart Stack right-edge dot collision** (`DOT_SAFE = 12` trailing safe zone on Radio, Diary, Board, Bond, Sleep, Gifts, Contacts; `headRowTall` on Diary & Board so quotes never crowd the top-right pencil).
+  - Simplified **Bond** (`Jonah · 8 → 2`, removing repeated `Level` word) and **Photos** (`✨ Milo`, removing `With ` preposition).
+  - Improved **EditStackSheet friend pin strip**: sorts the currently pinned friend immediately after `Auto` so active selection is visible without horizontal scrolling.
+- **Checked**: `npx tsc --noEmit` (`0`), `npm run typecheck:test` (`0`), `--noUnusedLocals --noUnusedParameters` (`0`), `npm test` (`1301/1301 PASS`, 372 suites), `npm run check:locales` & `npm run check:content` (`[PASS]`, 13 locales).
+
 ### 0z414. Smart Today Widgets — Full Architecture, 0–100 Relevance Engine, Inline Actions & 6 Bespoke Apple HIG Archetypes (owner: "NEXT maqul boshla", 2026-12-03, Gemini 4 Neon). Code done, tested, pushed + Preview OTA (`e58a7098-9527-45b9-aa90-b3b09aa0acc0`, runtime `1.3.0`); A51 unauthorized (`R58N628VFGY`)
 - **Prototype Approved First (`docs/prototypes/today-smart-widgets.html`)**: Interactive 11-widget HTML showcase with Active/Empty toggle, 6 Smart Stack scenario simulators, EN/RU toggle, and live inline controls approved before React Native code.
 - **Continuous Relevance Engine & Per-Widget Friend Pinning (`src/lib/widget-stacks.ts`, `src/lib/today-widgets.ts`, tests)**:

@@ -110,7 +110,9 @@
       "alarmOff": "Mati",
       "newClip": "Baru",
       "newReply": "Balasan baru",
-      "autoFriend": "Otomatis"
+      "autoFriend": "Otomatis",
+      "hm": "{{h}}j {{m}}m",
+      "m": "{{m}}m"
     },
     "bondLevel": "level ikatan {{level}}",
     "hero": {

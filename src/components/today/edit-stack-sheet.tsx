@@ -135,27 +135,29 @@ export function EditStackSheet({
                       {t('home.widget.autoFriend')}
                     </InkText>
                   </PressableScale>
-                  {friends.map((friend) => {
-                    const selected = pinnedId === friend.id;
-                    const friendLabel = shortName(displayName(friend, relationships[friend.id]));
-                    return (
-                      <PressableScale
-                        key={friend.id}
-                        scaleTo={0.94}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={tap(() => {
-                          onPin(kind, friend.id);
-                          setPinOpen(null);
-                        })}
-                        style={[styles.pinChip, selected && styles.pinChipOn]}>
-                        <CharacterAvatar character={friend} size={18} />
-                        <InkText variant="caption" color={selected ? ink.accent : ink.text} lines={1}>
-                          {friendLabel}
-                        </InkText>
-                      </PressableScale>
-                    );
-                  })}
+                  {[...friends]
+                    .sort((a, b) => (a.id === pinnedId ? -1 : b.id === pinnedId ? 1 : 0))
+                    .map((friend) => {
+                      const selected = pinnedId === friend.id;
+                      const friendLabel = shortName(displayName(friend, relationships[friend.id]));
+                      return (
+                        <PressableScale
+                          key={friend.id}
+                          scaleTo={0.94}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={tap(() => {
+                            onPin(kind, friend.id);
+                            setPinOpen(null);
+                          })}
+                          style={[styles.pinChip, selected && styles.pinChipOn]}>
+                          <CharacterAvatar character={friend} size={18} />
+                          <InkText variant="caption" color={selected ? ink.accent : ink.text} lines={1}>
+                            {friendLabel}
+                          </InkText>
+                        </PressableScale>
+                      );
+                    })}
                 </ScrollView>
               ) : null}
             </View>

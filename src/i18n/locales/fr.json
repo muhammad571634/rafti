@@ -113,7 +113,9 @@
       "alarmOff": "Désactivé",
       "newClip": "Nouveau",
       "newReply": "Réponse",
-      "autoFriend": "Auto"
+      "autoFriend": "Auto",
+      "hm": "{{h}}h {{m}}",
+      "m": "{{m}} min"
     },
     "bondLevel": "niveau de lien {{level}}",
     "hero": {
