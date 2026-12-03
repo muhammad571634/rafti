@@ -14,6 +14,7 @@ import { CharacterAvatar, PressableScale, Screen, Toggle, Txt, useScrolledPast }
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
 import { nextAlarmAt } from '@/lib/alarms';
 import { weekdayNames } from '@/lib/calendar';
+import { allowAlarms } from '@/notifications/alarms';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { bottomRoom, colors, friendAccent, space, systemColors } from '@/theme';
 import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
@@ -36,6 +37,7 @@ export default function AlarmsScreen() {
   const { scrolled, onScroll } = useScrolledPast(34);
   const alarms = useAppStore((s) => s.alarms);
   const characters = useAppStore((s) => s.characters);
+  const blockedIds = useAppStore((s) => s.blockedIds);
   const relationships = useAppStore((s) => s.relationships);
   const setAlarmEnabled = useAppStore((s) => s.setAlarmEnabled);
   const deleteAlarm = useAppStore((s) => s.deleteAlarm);
@@ -46,17 +48,22 @@ export default function AlarmsScreen() {
     [i18n.language],
   );
 
-  const friendOf = (id?: string) => characters.find((c) => c.id === id);
+  const blockedSet = useMemo(() => new Set(blockedIds), [blockedIds]);
+  const visibleAlarms = useMemo(
+    () => alarms.filter((a) => !a.characterId || !blockedSet.has(a.characterId)),
+    [alarms, blockedSet],
+  );
+  const friendOf = (id?: string) => (id && !blockedSet.has(id) ? characters.find((c) => c.id === id) : undefined);
   const nameOf = (c?: Character) => (c ? displayName(c, relationships[c.id]) : undefined);
 
-  const sorted = [...alarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+  const sorted = [...visibleAlarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
   const next = useMemo(() => {
     const now = new Date();
-    return alarms
+    return visibleAlarms
       .filter((a) => a.enabled)
       .map((a) => ({ a, at: nextAlarmAt(a, now) }))
       .sort((x, y) => x.at.getTime() - y.at.getTime())[0];
-  }, [alarms]);
+  }, [visibleAlarms]);
 
   const nextFriend = next ? friendOf(next.a.characterId) : undefined;
   const nextAccent = nextFriend ? friendAccent(nextFriend.id).strong : ink.accent;
@@ -232,7 +239,10 @@ export default function AlarmsScreen() {
                   </Pressable>
                   <Toggle
                     value={alarm.enabled}
-                    onChange={(v) => setAlarmEnabled(alarm.id, v)}
+                    onChange={(v) => {
+                      setAlarmEnabled(alarm.id, v);
+                      if (v) void allowAlarms();
+                    }}
                     accessibilityLabel={t('alarms.toggle', { time: period ? `${time} ${period}` : time })}
                     onColor={systemColors.green}
                   />

@@ -4,7 +4,9 @@ import { describe, it } from 'node:test';
 import {
   alarmCountdown,
   alarmsInOrder,
+  boardQuoteForPost,
   earliest,
+  effectiveWalletShells,
   freeShellsLeft,
   missedCall,
   MISSED_CALL_MS,
@@ -12,6 +14,7 @@ import {
   nextRelativeWakeAt,
   resolveDateWidget,
   resolveGiftsAction,
+  resolveGiftsOverview,
   resolveSleepWidget,
   scoreBondRelevance,
   scorePhotoRelevance,
@@ -307,9 +310,11 @@ describe('contextual widget chains: Date, Sleep, Gifts', () => {
     assert.equal(eveStore.attention, 'now');
     assert.equal(eveStore.reason, 'expiring');
 
-    // Bond: >= 85% surfaces.
+    // Bond: >= 85% surfaces unless already at max level.
     assert.equal(scoreBondRelevance(0.4).attention, undefined);
     assert.equal(scoreBondRelevance(0.88).attention, 'now');
+    assert.equal(scoreBondRelevance(1, true).attention, undefined);
+    assert.equal(scoreBondRelevance(1, true).score, 0);
 
     // Photos: < 24h surfaces and schedules expiry wake.
     const fresh = scorePhotoRelevance(new Date(NOW - 3_600_000).toISOString(), NOW);
@@ -372,5 +377,126 @@ describe('nextHourAt', () => {
   });
   it('ignores bad hours', () => {
     assert.equal(nextHourAt(at(15), [24, -1, 1.5]), undefined);
+  });
+});
+
+describe('widget-to-screen parity: Gifts, Store, and Board', () => {
+  const YESTERDAY = '2026-11-06';
+  const LADDER = [30, 30, 35, 35, 40, 40, 50] as const;
+
+  it('keeps Paid Plan preserved streak (e.g. Day 5) identical on Gifts widget and /gifts without fake Day 1 claim', () => {
+    const paidDoneSpin = resolveGiftsOverview({
+      daily: { checkInDay: 5, lastLoginDay: '2026-11-01', spinDay: TODAY, spinsUsed: 1 },
+      today: TODAY,
+      yesterday: YESTERDAY,
+      paidPlan: true,
+      stepReady: false,
+      ladder: LADDER,
+    });
+    assert.deepEqual(paidDoneSpin, {
+      action: 'none',
+      displayDay: 5,
+      daysTaken: 5,
+      todayIndex: 4,
+      todayDone: true,
+      claimedToday: false,
+      nextClaimDay: undefined,
+      checkInPrize: 40,
+    });
+
+    // Paid user still gets daily free spin and First Step claims!
+    const paidWithStep = resolveGiftsOverview({
+      daily: { checkInDay: 5, lastLoginDay: '2026-11-01', spinDay: TODAY, spinsUsed: 1 },
+      today: TODAY,
+      yesterday: YESTERDAY,
+      paidPlan: true,
+      stepReady: true,
+      ladder: LADDER,
+    });
+    assert.equal(paidWithStep.action, 'firstStep');
+    assert.equal(paidWithStep.daysTaken, 5);
+    assert.equal(paidWithStep.displayDay, 5);
+  });
+
+  it('resets free-user missed-day streak to Day 1 on BOTH Gifts widget and /gifts, and advances consecutive days', () => {
+    const missed = resolveGiftsOverview({
+      daily: { checkInDay: 5, lastLoginDay: '2026-11-01', spinDay: TODAY, spinsUsed: 1 },
+      today: TODAY,
+      yesterday: YESTERDAY,
+      paidPlan: false,
+      stepReady: false,
+      ladder: LADDER,
+    });
+    assert.equal(missed.action, 'checkIn');
+    assert.equal(missed.displayDay, 1);
+    assert.equal(missed.daysTaken, 0);
+    assert.equal(missed.todayDone, false);
+    assert.equal(missed.nextClaimDay, 1);
+    assert.equal(missed.checkInPrize, 30);
+
+    const consecutive = resolveGiftsOverview({
+      daily: { checkInDay: 4, lastLoginDay: YESTERDAY, spinDay: TODAY, spinsUsed: 1 },
+      today: TODAY,
+      yesterday: YESTERDAY,
+      paidPlan: false,
+      stepReady: false,
+      ladder: LADDER,
+    });
+    assert.equal(consecutive.action, 'checkIn');
+    assert.equal(consecutive.displayDay, 5);
+    assert.equal(consecutive.daysTaken, 4);
+    assert.equal(consecutive.nextClaimDay, 5);
+    assert.equal(consecutive.checkInPrize, 40);
+
+    const claimed = resolveGiftsOverview({
+      daily: { checkInDay: 5, lastLoginDay: TODAY, spinDay: TODAY, spinsUsed: 1 },
+      today: TODAY,
+      yesterday: YESTERDAY,
+      paidPlan: false,
+      stepReady: false,
+      ladder: LADDER,
+    });
+    assert.equal(claimed.action, 'none');
+    assert.equal(claimed.displayDay, 5);
+    assert.equal(claimed.daysTaken, 5);
+    assert.equal(claimed.todayDone, true);
+    assert.equal(claimed.claimedToday, true);
+    assert.equal(claimed.nextClaimDay, undefined);
+  });
+
+  it('subtracts un-expired prior-day free shells so Store widget matches /store/ledger across midnight', () => {
+    assert.equal(effectiveWalletShells({ shells: 120, free: { day: '2026-11-06', amount: 20 } }, TODAY), 100);
+    assert.equal(effectiveWalletShells({ shells: 120, free: { day: TODAY, amount: 20 } }, TODAY), 120);
+    assert.equal(effectiveWalletShells({ shells: 15, free: { day: '2026-11-06', amount: 30 } }, TODAY), 0);
+  });
+
+  it('reads real AI reply from chat for Board widget and never leaks stock post.reply when realAi is on', () => {
+    const post = { id: 'bp1', text: 'Coffee later?', reply: 'Canned stock reply!', replied: true };
+    // With realAi ON and no AI reply in chat yet -> shows user's pinned note, NOT canned stock reply!
+    assert.deepEqual(
+      boardQuoteForPost({
+        post,
+        messages: [{ author: 'me', kind: 'system', card: 'board', boardId: 'bp1', text: 'Coffee later?' }],
+        realAi: true,
+      }),
+      { text: 'Coffee later?', fromCharacter: false },
+    );
+    // With realAi ON and real character reply after the board card -> shows the character's real words!
+    assert.deepEqual(
+      boardQuoteForPost({
+        post,
+        messages: [
+          { author: 'me', kind: 'system', card: 'board', boardId: 'bp1', text: 'Coffee later?' },
+          { author: 'them', kind: 'text', text: 'Name the place, I am buying.' },
+        ],
+        realAi: true,
+      }),
+      { text: 'Name the place, I am buying.', fromCharacter: true },
+    );
+    // With realAi OFF (offline mock mode) -> falls back to stock reply when replied.
+    assert.deepEqual(
+      boardQuoteForPost({ post, messages: [], realAi: false }),
+      { text: 'Canned stock reply!', fromCharacter: true },
+    );
   });
 });

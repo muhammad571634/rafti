@@ -1,6 +1,6 @@
 import { nextAlarmAt } from './alarms';
 import { planStart } from './schedule';
-import type { Alarm, CallRecord, DailyState, ScheduleItem, Wallet } from '../types';
+import type { Alarm, BoardPost, CallRecord, DailyState, Message, ScheduleItem, Wallet } from '../types';
 
 /**
  * The pure picks and contextual deep-links behind Today's widgets: what each one shows at a given
@@ -122,6 +122,16 @@ export function missedCall(
 export function freeShellsLeft(wallet: Pick<Wallet, 'free'>, today: string): number {
   const free = wallet.free;
   return free && free.day >= today ? Math.max(0, free.amount) : 0;
+}
+
+/**
+ * Effective spendable shell balance on `today`, subtracting any un-expired prior-day `wallet.free`
+ * bucket before `expireFreeShells()` mutates the store, so Today's Store widget and `/store/ledger`
+ * never disagree across midnight.
+ */
+export function effectiveWalletShells(wallet: Pick<Wallet, 'shells' | 'free'>, today: string): number {
+  const staleFree = wallet.free && wallet.free.day < today ? Math.min(wallet.shells, Math.max(0, wallet.free.amount)) : 0;
+  return Math.max(0, wallet.shells - staleFree);
 }
 
 export interface ActiveDateInput {
@@ -261,9 +271,10 @@ export function resolveSleepWidget<
   const valid = input.alarms.filter((a) => !a.characterId || input.hasCharacter(a.characterId));
   const ordered = alarmsInOrder(valid, input.now);
   const hero = input.heroId && input.hasCharacter(input.heroId) ? input.heroId : undefined;
+  const resolvePartner = (characterId?: string) => (characterId && input.hasCharacter(characterId) ? characterId : hero);
   const [alarm, ...later] = ordered.alarms;
   if (alarm) {
-    const partner = alarm.characterId ?? hero;
+    const partner = resolvePartner(alarm.characterId);
     return {
       mode: 'alarm',
       alarm,
@@ -279,7 +290,7 @@ export function resolveSleepWidget<
     const nextOff = [...valid]
       .map((a) => ({ a, at: nextAlarmAt(a, new Date(input.now)).getTime() }))
       .sort((x, y) => x.at - y.at)[0]!.a;
-    const partner = nextOff.characterId ?? hero;
+    const partner = resolvePartner(nextOff.characterId);
     return {
       mode: 'disabledAlarm',
       alarm: nextOff,
@@ -339,6 +350,121 @@ export function resolveGiftsAction(input: {
   return 'none';
 }
 
+export interface GiftsOverview {
+  action: GiftsWidgetAction;
+  /** 1-based day shown in both the Gifts widget header and `/gifts` ("Day X of 7"). */
+  displayDay: number;
+  /** Number of completed check-in days (0..ladderLength) rendered with a checkmark in both places. */
+  daysTaken: number;
+  /** 0-based index of today's active/claimed capsule on the 7-day strip. */
+  todayIndex: number;
+  /** True when `todayIndex` is already claimed (or preserved on a paid plan). */
+  todayDone: boolean;
+  /** True only when today's check-in was actually collected on `today` (animates today's pillar). */
+  claimedToday: boolean;
+  /** 1-based pillar highlighted as the next claimable day (undefined when already claimed or on paid plan). */
+  nextClaimDay?: number;
+  /** Shell prize for today's check-in day on the ladder. */
+  checkInPrize: number;
+}
+
+/**
+ * Single source of truth shared by Today's Gifts widget AND `/gifts` (`GiftsScreen` + `CheckInPillars`):
+ * - Paid plans (`onPaidPlan`, 0z121 / SQL `B7`) skip daily check-in shells and preserve `daily.checkInDay`,
+ *   so neither screen resets to a fake "Day 1 Claim" nor falsely highlights Day N+1 as claimable;
+ *   meanwhile Free Spin (Scratch Card) and First Steps still surface normally!
+ * - Free / trial users share `checkInStatus` (consecutive day advances, missed day resets to Day 1 on
+ *   BOTH the widget and `/gifts`).
+ */
+export function resolveGiftsOverview(input: {
+  daily: Pick<DailyState, 'checkInDay' | 'lastLoginDay' | 'spinDay' | 'spinsUsed'>;
+  today: string;
+  yesterday: string;
+  paidPlan: boolean;
+  stepReady: boolean;
+  ladder: readonly number[];
+  freeSpinsPerDay?: number;
+}): GiftsOverview {
+  const len = Math.max(1, input.ladder.length);
+  const claimedToday = input.daily.lastLoginDay === input.today;
+
+  if (input.paidPlan) {
+    const saved = Math.max(0, Math.min(len, input.daily.checkInDay));
+    const displayDay = Math.max(1, saved);
+    const checkInPrize = input.ladder[Math.max(0, Math.min(len - 1, displayDay - 1))] ?? 30;
+    const action = resolveGiftsAction({
+      daily: input.daily,
+      today: input.today,
+      checkInClaimed: true,
+      stepReady: input.stepReady,
+      freeSpinsPerDay: input.freeSpinsPerDay,
+    });
+    return {
+      action,
+      displayDay,
+      daysTaken: saved,
+      todayIndex: Math.max(0, displayDay - 1),
+      todayDone: saved > 0,
+      claimedToday: claimedToday && saved > 0,
+      nextClaimDay: undefined,
+      checkInPrize,
+    };
+  }
+
+  const consecutive = input.daily.lastLoginDay === input.yesterday;
+  const displayDay = claimedToday
+    ? Math.max(1, Math.min(len, input.daily.checkInDay))
+    : consecutive
+      ? (Math.max(0, input.daily.checkInDay) % len) + 1
+      : 1;
+  const daysTaken = claimedToday ? displayDay : displayDay - 1;
+  const checkInPrize = input.ladder[Math.max(0, Math.min(len - 1, displayDay - 1))] ?? 30;
+  const action = resolveGiftsAction({
+    daily: input.daily,
+    today: input.today,
+    checkInClaimed: claimedToday,
+    stepReady: input.stepReady,
+    freeSpinsPerDay: input.freeSpinsPerDay,
+  });
+
+  return {
+    action,
+    displayDay,
+    daysTaken,
+    todayIndex: Math.max(0, Math.min(len - 1, displayDay - 1)),
+    todayDone: claimedToday,
+    claimedToday,
+    nextClaimDay: claimedToday ? undefined : displayDay,
+    checkInPrize,
+  };
+}
+
+/**
+ * Resolves the quote shown on Today's Board widget without ever leaking canned stock `post.reply`
+ * when `realAi` is on (`project-memory.md` §4): prefers the character's actual reply message written
+ * after the board card in chat, falling back to the user's pinned note (`post.text`).
+ */
+export function boardQuoteForPost(input: {
+  post: Pick<BoardPost, 'id' | 'text' | 'reply' | 'replied'>;
+  messages: readonly Pick<Message, 'author' | 'kind' | 'card' | 'boardId' | 'text' | 'failed' | 'pending'>[];
+  realAi: boolean;
+}): { text: string; fromCharacter: boolean } {
+  const cardIdx = input.messages.findIndex((m) => m.card === 'board' && m.boardId === input.post.id);
+  if (cardIdx >= 0) {
+    for (let i = cardIdx + 1; i < input.messages.length; i++) {
+      const m = input.messages[i]!;
+      if (m.card === 'board') break;
+      if (m.author === 'them' && m.kind === 'text' && !m.failed && !m.pending && m.text?.trim()) {
+        return { text: m.text.trim(), fromCharacter: true };
+      }
+    }
+  }
+  if (!input.realAi && input.post.replied && input.post.reply?.trim()) {
+    return { text: input.post.reply.trim(), fromCharacter: true };
+  }
+  return { text: input.post.text, fromCharacter: false };
+}
+
 /**
  * Continuous Apple-style Smart Stack relevance for Sleep:
  * - Imminent alarm (< 3h away, ANY time of day, including daytime naps) -> score 92 (`now`)
@@ -386,9 +512,9 @@ export function scoreStoreRelevance(input: {
   return { score: 0 };
 }
 
-/** Continuous relevance for Bond: surfaces when the friend is >= 85% toward the next level. */
-export function scoreBondRelevance(progress: number | undefined): { attention?: 'now'; score: number } {
-  if (progress != null && progress >= BOND_ALMOST_THRESHOLD) {
+/** Continuous relevance for Bond: surfaces when >= 85% toward the next level (and not already at max level). */
+export function scoreBondRelevance(progress: number | undefined, atMaxLevel = false): { attention?: 'now'; score: number } {
+  if (!atMaxLevel && progress != null && progress >= BOND_ALMOST_THRESHOLD) {
     return { attention: 'now', score: WIDGET_SCORE.bondAlmost };
   }
   return { score: 0 };

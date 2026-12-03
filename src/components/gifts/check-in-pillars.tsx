@@ -24,10 +24,12 @@ const PILLAR_HEIGHTS = [28, 34, 42, 48, 54, 60, 70] as const;
 const APPLE_SPRING = { damping: 18, stiffness: 180, mass: 0.8 };
 
 export interface CheckInPillarsProps {
-  /** Current 1-based check-in streak day from store (`daily.checkInDay`). */
+  /** Number of completed days in the current 7-day check-in cycle (`0..7`). */
   checkInDay: number;
-  /** Whether today's check-in has already been claimed (`daily.lastLoginDay === today`). */
+  /** Whether today's check-in was collected today (`daily.lastLoginDay === today`). */
   checkedInToday: boolean;
+  /** Explicit 1-based next claimable day (`null` on paid plans where daily check-in is paused). */
+  nextDay?: number | null;
   /** Actual awarded amount on Day 7 if claimed today (`daily.checkInAmount`). */
   checkInAmount?: number;
 }
@@ -40,6 +42,7 @@ export interface CheckInPillarsProps {
 export const CheckInPillars = memo(function CheckInPillars({
   checkInDay,
   checkedInToday,
+  nextDay,
   checkInAmount,
 }: CheckInPillarsProps) {
   const { t } = useTranslation();
@@ -51,7 +54,7 @@ export const CheckInPillars = memo(function CheckInPillars({
         const day = index + 1;
         const claimed = day <= checkInDay;
         const isToday = checkedInToday && day === checkInDay;
-        const next = day === checkInDay + 1;
+        const next = nextDay === undefined ? !checkedInToday && day === checkInDay + 1 : day === nextDay;
         const last = index === DAILY_CHECK_IN.length - 1;
         const shown = last
           ? isToday

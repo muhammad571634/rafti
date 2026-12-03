@@ -49,6 +49,7 @@ export default function CallHistoryScreen() {
 
   const calls = useAppStore((s) => s.calls);
   const characters = useAppStore((s) => s.characters);
+  const blockedIds = useAppStore((s) => s.blockedIds);
   const relationships = useAppStore((s) => s.relationships);
   const wallet = useAppStore((s) => s.wallet);
   const { filter: askedFilter } = useLocalSearchParams<{ filter?: string }>();
@@ -63,7 +64,10 @@ export default function CallHistoryScreen() {
     confirmAction({ title: t('callHistory.clearTitle'), action: t('callHistory.clear'), cancel: t('common.cancel'), onConfirm: clearCalls });
 
   const minutesLeft = Math.floor(minutesOf(wallet, 'call').total / 60);
-  const characterById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
+  const characterById = useMemo(() => {
+    const blocked = new Set(blockedIds);
+    return new Map(characters.filter((c) => !blocked.has(c.id)).map((c) => [c.id, c]));
+  }, [characters, blockedIds]);
 
   const sections = useMemo<CallSection[]>(() => {
     const today = dayKey();

@@ -1,8 +1,8 @@
 import type { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Linking,
@@ -34,20 +34,23 @@ import {
   useScrolledPast,
 } from '@/components/ui';
 import { DEEP_CHAT_LINES, FIRST_STEPS, FRIENDS_TO_MEET, type FirstStepKey } from '@/economy/first-steps';
+import { onPaidPlan } from '@/economy/plans';
 import { useCountingNumber } from '@/hooks/use-counting-number';
+import { useDayKey } from '@/hooks/use-day-key';
 import { useFirstSteps } from '@/hooks/use-first-steps';
 import { track } from '@/lib/analytics';
 import { count } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { inviteCodeFor, invitesThisWeek } from '@/lib/invite';
 import { shareText } from '@/lib/share';
+import { resolveGiftsOverview } from '@/lib/today-widgets';
 import {
   DAILY_CHECK_IN,
+  dateFromKey,
   dayKey,
   FREE_SPINS_PER_DAY,
   INVITE_REWARD,
   INVITES_PER_WEEK,
-  todayKey,
 } from '@/mock';
 import { pushesAllowed, pushPermission, requestPushPermission } from '@/notifications/sync';
 import { useAppStore } from '@/store/use-app-store';
@@ -91,9 +94,11 @@ export default function GiftsScreen() {
   const { scrolled, onScroll: onScrollPast } = useScrolledPast(34);
 
   const shells = useAppStore((s) => s.wallet.shells);
+  const subscription = useAppStore((s) => s.wallet.subscription);
   const daily = useAppStore((s) => s.daily);
   const ledger = useAppStore((s) => s.ledger);
   const spinWheel = useAppStore((s) => s.spinWheel);
+  const claimDailyLogin = useAppStore((s) => s.claimDailyLogin);
   const { spin: spinParam } = useLocalSearchParams<{ spin?: string }>();
   const user = useAppStore((s) => s.user);
   const redeemInvite = useAppStore((s) => s.redeemInvite);
@@ -229,8 +234,31 @@ export default function GiftsScreen() {
   };
   const claimedSteps = FIRST_STEPS.filter((s) => steps.states[s.key] === 'claimed').length;
 
-  const today = todayKey();
-  const checkedInToday = daily.lastLoginDay === today;
+  const today = useDayKey();
+  const paidPlan = onPaidPlan(subscription, Date.now());
+  const giftsOverview = useMemo(() => {
+    const y = dateFromKey(today);
+    y.setDate(y.getDate() - 1);
+    return resolveGiftsOverview({
+      daily,
+      today,
+      yesterday: dayKey(y),
+      paidPlan,
+      stepReady: steps.ready,
+      ladder: DAILY_CHECK_IN,
+      freeSpinsPerDay: FREE_SPINS_PER_DAY,
+    });
+  }, [daily, today, paidPlan, steps.ready]);
+
+  // Ensure a free/trial user opening `/gifts` after midnight or reconnecting settles today's check-in.
+  useFocusEffect(
+    useCallback(() => {
+      if (!paidPlan && !giftsOverview.claimedToday) {
+        claimDailyLogin();
+      }
+    }, [paidPlan, giftsOverview.claimedToday, claimDailyLogin]),
+  );
+
   const spinsUsed = daily.spinDay === today ? daily.spinsUsed : 0;
   const canSpin = spinsUsed < FREE_SPINS_PER_DAY;
   const spinStatus = canSpin ? t('gifts.scratchFree') : t('gifts.spinsNone');
@@ -293,12 +321,13 @@ export default function GiftsScreen() {
               {t('gifts.checkIn')}
             </InkText>
             <Txt style={styles.checkInDay} lines={1}>
-              {t('gifts.dayOf', { day: Math.max(1, daily.checkInDay), total: DAILY_CHECK_IN.length })}
+              {t('gifts.dayOf', { day: paidPlan ? giftsOverview.daysTaken : giftsOverview.displayDay, total: DAILY_CHECK_IN.length })}
             </Txt>
           </View>
           <CheckInPillars
-            checkInDay={daily.checkInDay}
-            checkedInToday={checkedInToday}
+            checkInDay={giftsOverview.daysTaken}
+            checkedInToday={giftsOverview.claimedToday}
+            nextDay={giftsOverview.nextClaimDay ?? null}
             checkInAmount={daily.checkInAmount}
           />
         </View>

@@ -39,17 +39,19 @@ export default function BoardScreen() {
       onConfirm: () => deleteBoardPost(id),
     });
   const characters = useAppStore((s) => s.characters);
+  const blockedIds = useAppStore((s) => s.blockedIds);
   const relationships = useAppStore((s) => s.relationships);
   const conversations = useAppStore((s) => s.conversations);
 
   const convoByChar = useMemo(() => new Map(conversations.map((c) => [c.characterId, c])), [conversations]);
   const notes = useMemo(() => {
-    const byId = new Map(characters.map((c) => [c.id, c]));
+    const blocked = new Set(blockedIds);
+    const byId = new Map(characters.filter((c) => !blocked.has(c.id)).map((c) => [c.id, c]));
     return [...posts]
-      .reverse()
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
       .map((post) => ({ post, character: byId.get(post.characterId) }))
       .filter((n) => !!n.character);
-  }, [posts, characters]);
+  }, [posts, characters, blockedIds]);
 
   const cardW = Math.floor((width - inkGutter * 2 - GAP) / 2);
   const cardH = Math.round(cardW * 1.12);

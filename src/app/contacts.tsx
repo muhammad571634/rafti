@@ -42,6 +42,7 @@ export default function ContactsScreen() {
 
   const characters = useAppStore((s) => s.characters);
   const relationships = useAppStore((s) => s.relationships);
+  const blockedIds = useAppStore((s) => s.blockedIds);
 
   const [filter, setFilter] = useState<Filter>('all');
   const [closenessOpen, setClosenessOpen] = useState(false);
@@ -49,14 +50,15 @@ export default function ContactsScreen() {
   const forget = useForgetFriend();
 
   const known = useMemo(() => {
-    const withBond = characters.filter((c) => relationships[c.id]);
+    const blocked = new Set(blockedIds);
+    const withBond = characters.filter((c) => !blocked.has(c.id) && relationships[c.id]);
     const shown = filter === 'mine' ? withBond.filter((c) => !c.isOfficial) : withBond;
     return [...shown].sort((a, b) => {
       const ra = relationships[a.id]!;
       const rb = relationships[b.id]!;
       return rb.level - ra.level || rb.intimacy - ra.intimacy;
     });
-  }, [characters, relationships, filter]);
+  }, [characters, relationships, blockedIds, filter]);
 
   const info = (
     <InkIconButton

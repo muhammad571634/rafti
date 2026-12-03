@@ -27,7 +27,7 @@ import { count, shortName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { DATE_PLACES, type DatePlace } from '@/mock/dates';
 import { displayName, useAppStore } from '@/store/use-app-store';
-import { bottomRoom, colors, friendAccent, space } from '@/theme';
+import { bottomRoom, friendAccent, space } from '@/theme';
 import { ink, inkGutter, inkRadius } from '@/theme/ink';
 import type { Character, DateTheme } from '@/types';
 
@@ -92,13 +92,15 @@ export default function DatingScreen() {
     [characters, relationships, conversations],
   );
 
-  // A group chat opens the map with the member the user picked there.
-  const { partner: asked } = useLocalSearchParams<{ partner?: string }>();
+  // A group chat or Today's Date Idea widget opens the map with the requested friend and place.
+  const { partner: asked, place: askedPlace } = useLocalSearchParams<{ partner?: string; place?: string }>();
   const [partnerId, setPartnerId] = useState(
     typeof asked === 'string' && known.some((c) => c.id === asked) ? asked : known[0]?.id,
   );
   const [choosing, setChoosing] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(
+    typeof askedPlace === 'string' && DATE_PLACES.some((p) => p.id === askedPlace) ? askedPlace : null,
+  );
   const [moreId, setMoreId] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<number | null>(null);
 

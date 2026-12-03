@@ -1,6 +1,6 @@
 import type { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -49,7 +49,8 @@ export default function RadioScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { scrolled, onScroll } = useScrolledPast(34);
-  const [tab, setTab] = useState<Tab>('clips');
+  const { tab: askedTab } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(askedTab === 'sounds' ? 'sounds' : 'clips');
   const { gifts, mine } = useRadioClips();
   const player = useRadioPlayer();
 

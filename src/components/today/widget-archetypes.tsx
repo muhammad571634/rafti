@@ -78,6 +78,7 @@ export type WidgetFace =
       kind: 'streak';
       title: string;
       heroReward?: string;
+      heroShell?: boolean;
       daysTaken: number;
       todayIndex: number;
       todayDone: boolean;
@@ -89,6 +90,7 @@ export type WidgetFace =
       badgeTone: 'green' | 'peach' | 'plain';
       liveDot?: boolean;
       cover?: string | number;
+      coverIcon?: { fill: string; glyph: WidgetGlyph };
       title: string;
       by: string;
       playing: boolean;
@@ -365,7 +367,7 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
                 <InkText variant="figure" color={inkTokens.text} lines={1} style={styles.tabular}>
                   {face.heroReward}
                 </InkText>
-                <ShellIcon size={20} />
+                {face.heroShell !== false ? <ShellIcon size={20} /> : null}
               </View>
             ) : null}
             <View style={styles.streakRow}>
@@ -412,6 +414,10 @@ export function WidgetFaceBody({ face }: { face: WidgetFace }) {
           <View style={[styles.mediaMid, styles.dotSafe]}>
             {face.cover ? (
               <Image source={face.cover} style={styles.mediaCover} contentFit="cover" transition={120} />
+            ) : face.coverIcon ? (
+              <View style={[styles.mediaCover, styles.mediaIconTile, { backgroundColor: face.coverIcon.fill }]}>
+                <SFIcon ios={face.coverIcon.glyph.ios} icon={face.coverIcon.glyph.icon} size={22} color={colors.white} />
+              </View>
             ) : null}
             <View style={styles.flexText}>
               <InkText variant="subStrong" color={inkTokens.text} lines={2} style={styles.mediaTitle}>
@@ -1057,6 +1063,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: inkWidget.ticketRim,
   },
+  mediaIconTile: { alignItems: 'center', justifyContent: 'center' },
   mediaTitle: { fontSize: 13.5, lineHeight: 17 },
   mediaBy: { marginTop: 2 },
   playerDock: {

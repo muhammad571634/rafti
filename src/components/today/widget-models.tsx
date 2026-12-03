@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { createContext, memo, useContext, useEffect, useMemo, useReducer, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { createContext, memo, useContext, useEffect, useMemo, useReducer, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
@@ -11,22 +11,26 @@ import { useRadioClips, type ClipView } from '@/components/radio/use-clips';
 import { featuredFriendOf } from '@/components/today-hero';
 import { characterImage } from '@/components/ui/avatar';
 import { FIRST_STEP_KEYS, firstStepReward } from '@/economy/first-steps';
+import { onPaidPlan, planStatus } from '@/economy/plans';
 import { useDayKey } from '@/hooks/use-day-key';
 import { useFirstSteps } from '@/hooks/use-first-steps';
+import { localDiaryPage } from '@/i18n/content';
 import { alarmTime, uses12Hour } from '@/lib/alarm-format';
 import { helplineToday } from '@/lib/daily-note';
 import { relativeStamp, shortName } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import {
   alarmCountdown,
+  boardQuoteForPost,
   earliest,
+  effectiveWalletShells,
   freeShellsLeft,
   missedCall,
   MORNING_DIARY_EDGES,
   nextHourAt,
   nextRelativeWakeAt,
   resolveDateWidget,
-  resolveGiftsAction,
+  resolveGiftsOverview,
   resolveSleepWidget,
   scoreBondRelevance,
   scorePhotoRelevance,
@@ -35,13 +39,16 @@ import {
   WIDGET_SCORE,
 } from '@/lib/today-widgets';
 import type { WidgetAttention } from '@/lib/widget-stacks';
-import { DAILY_CHECK_IN, dateFromKey, dayKey, FREE_SPINS_PER_DAY, levelForIntimacy, shellCosts } from '@/mock';
+import { DAILY_CHECK_IN, dateFromKey, dayKey, FREE_SPINS_PER_DAY, levelForIntimacy, MAX_LEVEL, radioTracks, shellCosts } from '@/mock';
 import { DATE_PLACES } from '@/mock/dates';
-import { checkInStatus, minutesOf, useAppStore } from '@/store/use-app-store';
-import { night } from '@/theme';
+import { allowAlarms } from '@/notifications/alarms';
+import { pushesAllowed } from '@/notifications/sync';
+import { minutesOf, useAppStore } from '@/store/use-app-store';
+import { night, systemColors } from '@/theme';
 import { ink } from '@/theme/ink';
 import type { Character, Conversation, WidgetKind } from '@/types';
 
+import type { WidgetGlyph } from './widget-archetypes';
 import { widgetLabel, WidgetView, type WidgetModel } from './widgets';
 
 /**
@@ -55,6 +62,18 @@ import { widgetLabel, WidgetView, type WidgetModel } from './widgets';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SOON_MS = 2 * 60 * 60 * 1000;
 const FRESH_REPLY_MS = 6 * 60 * 60 * 1000;
+
+const SOUND_TILES: Record<string, { fill: string; glyph: WidgetGlyph }> = {
+  r_rain: { fill: systemColors.cyan, glyph: { ios: 'cloud.rain.fill', icon: 'rainy' } },
+  r_fire: { fill: systemColors.red, glyph: { ios: 'flame.fill', icon: 'flame' } },
+  r_waves: { fill: systemColors.teal, glyph: { ios: 'water.waves', icon: 'water' } },
+  r_cafe: { fill: systemColors.brown, glyph: { ios: 'cup.and.saucer.fill', icon: 'cafe' } },
+  r_lullaby: { fill: systemColors.indigo, glyph: { ios: 'moon.stars.fill', icon: 'moon' } },
+};
+const DEFAULT_SOUND_TILE: { fill: string; glyph: WidgetGlyph } = {
+  fill: systemColors.pink,
+  glyph: { ios: 'music.note', icon: 'musical-notes' },
+};
 
 const planStart = (date: string, time: string | undefined) => {
   if (!time || !/^\d{1,2}:\d{2}$/.test(time)) return undefined;
@@ -108,6 +127,14 @@ function useKitValue() {
   const today = useDayKey();
   const characters = useAppStore((s) => s.characters);
   const blockedIds = useAppStore((s) => s.blockedIds);
+  const [pushOn, setPushOn] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    void pushesAllowed().then(setPushOn);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void pushesAllowed().then(setPushOn);
+    });
+    return () => sub.remove();
+  }, []);
   const nicknames = useAppStore(
     useShallow((s) => {
       const out: Record<string, string> = {};
@@ -127,8 +154,8 @@ function useKitValue() {
     const has = (id: string) => byId.has(id);
     const nameOf = (c: Character) => shortName(nicknames[c.id] || c.name);
     const pick = (ids: readonly string[]) => ids.map((id) => byId.get(id)).filter((c): c is Character => !!c);
-    return { t, lang: i18n.language, router, today, byId, has, nameOf, pick, label: (kind: WidgetKind) => widgetLabel(kind, t) };
-  }, [t, i18n.language, router, today, characters, blockedIds, nicknames]);
+    return { t, lang: i18n.language, router, today, pushOn, byId, has, nameOf, pick, label: (kind: WidgetKind) => widgetLabel(kind, t) };
+  }, [t, i18n.language, router, today, pushOn, characters, blockedIds, nicknames]);
 }
 type Kit = ReturnType<typeof useKitValue>;
 
@@ -181,6 +208,7 @@ function useCallsModel(pinnedFriendId?: string): WidgetModel {
   const friendIds = useFriendIds();
   const calls = useAppStore((s) => s.calls);
   const wallet = useAppStore((s) => s.wallet);
+  const addFriend = useAppStore((s) => s.addFriend);
   const [tick, wake] = useClock();
   const nowMs = Date.now() + tick * 0;
   const callMinutes = useMemo(() => Math.floor(minutesOf(wallet, 'call', nowMs).total / 60), [wallet, nowMs]);
@@ -233,38 +261,52 @@ function useCallsModel(pinnedFriendId?: string): WidgetModel {
               {
                 glyph: { ios: 'message.fill', icon: 'chatbubble' },
                 label: t('characterProfile.chat'),
-                onPress: () => (chatId ? router.push(`/chat/${chatId}`) : router.push(`/character/${caller.id}`)),
+                onPress: () => {
+                  haptic.tap();
+                  const id = chatId ?? addFriend(caller.id);
+                  router.push(`/chat/${id}`);
+                },
               },
             ]
           : undefined,
       },
     };
-  }, [k, caller, chatId, callMinutes, missedAt]);
+  }, [k, caller, chatId, addFriend, callMinutes, missedAt]);
 }
 
 /**
  * 2. Diary — Editorial Literary Card: overnight unread pages surface in the morning (05:00–12:00,
- * score 78); later in the day shows a warm serif opening quote + 1-tap write button.
+ * score 78); later in the day shows the localized opening quote (`localDiaryPage`) + 1-tap write button.
  */
 function useDiaryModel(pinnedFriendId?: string): WidgetModel {
   const k = useKit();
   const heroId = useHeroId();
+  const friendIds = useFriendIds();
   const pages = useAppStore((s) => s.characterDiary);
   const read = useAppStore((s) => s.diaryPagesRead);
   const activePin = pinnedFriendId && k.has(pinnedFriendId) ? pinnedFriendId : undefined;
+  const activeChatSet = useMemo(() => new Set(friendIds), [friendIds]);
 
   const fresh = useMemo(
-    () => pages.filter((p) => p.date === k.today && !read.includes(p.id) && k.has(p.characterId) && (!activePin || p.characterId === activePin)),
-    [pages, read, k, activePin],
+    () =>
+      pages.filter(
+        (p) =>
+          p.date === k.today &&
+          !read.includes(p.id) &&
+          k.has(p.characterId) &&
+          activeChatSet.has(p.characterId) &&
+          (!activePin || p.characterId === activePin),
+      ),
+    [pages, read, k, activeChatSet, activePin],
   );
   const lastPage = useMemo(
     () =>
       fresh.length
         ? undefined
         : [...pages]
-            .sort((a, b) => Date.parse(b.writtenAt) - Date.parse(a.writtenAt))
-            .find((p) => k.has(p.characterId) && (!activePin || p.characterId === activePin)),
-    [fresh.length, pages, k, activePin],
+            .sort((a, b) => b.date.localeCompare(a.date) || Date.parse(b.writtenAt) - Date.parse(a.writtenAt))
+            .find((p) => k.has(p.characterId) && activeChatSet.has(p.characterId) && (!activePin || p.characterId === activePin)),
+    [fresh.length, pages, k, activeChatSet, activePin],
   );
   const quiet = useHelplineActive(lastPage?.characterId);
   const [tick, wake] = useClock();
@@ -276,6 +318,7 @@ function useDiaryModel(pinnedFriendId?: string): WidgetModel {
     const { t, router, byId, nameOf, label, today } = k;
     const writers = k.pick([...new Set(fresh.map((p) => p.characterId))]);
     const lastWriter = lastPage ? byId.get(lastPage.characterId) : undefined;
+    const localizedLast = lastPage ? localDiaryPage(lastPage) : undefined;
     const openPage = fresh[0] ?? lastPage;
     const writeTarget = openPage?.characterId ?? pickTargetId(pinnedFriendId, heroId, k.has);
     const writeFriend = writeTarget ? byId.get(writeTarget) : undefined;
@@ -292,8 +335,8 @@ function useDiaryModel(pinnedFriendId?: string): WidgetModel {
 
     const isFresh = fresh.length > 0;
     const quoteText =
-      !isFresh && lastWriter && lastPage && !quiet
-        ? lastPage.body[0]
+      !isFresh && lastWriter && localizedLast && !quiet
+        ? localizedLast.body[0]
         : !isFresh
           ? t('home.widget.writeToday')
           : undefined;
@@ -339,7 +382,7 @@ function useDiaryModel(pinnedFriendId?: string): WidgetModel {
 
 /**
  * 3. Date / Plans — Nested Wallet Ticket Archetype: active date (score 100), upcoming plan (< 2h,
- * score 88), or a proactive unlocked Date Place ticket suggestion (zero blank cards!).
+ * score 88), or a proactive unlocked Date Place ticket suggestion that pre-selects that exact place in `/dating`.
  */
 function useDateModel(pinnedFriendId?: string): WidgetModel {
   const k = useKit();
@@ -446,7 +489,7 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
       };
     }
 
-    // Proactive empty state: crisp nested Wallet Date suggestion (zero overlap, minimal text).
+    // Proactive empty state: crisp nested Wallet Date suggestion that pre-selects `suggested.id` on `/dating`.
     const partner = state.partnerId ? byId.get(state.partnerId) : undefined;
     const suggested = DATE_PLACES.find((p) => p.id === state.suggestedPlaceId) ?? DATE_PLACES[0];
     const look = placeLook(suggested.id);
@@ -455,7 +498,11 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
       kind: 'date',
       label: label('date'),
       score: 0,
-      onPress: () => router.push(partner ? { pathname: '/dating', params: { partner: partner.id } } : '/dating'),
+      onPress: () =>
+        router.push({
+          pathname: '/dating',
+          params: { ...(partner ? { partner: partner.id } : {}), place: suggested.id },
+        }),
       face: {
         kind: 'ticket',
         kickerText: t('home.widget.dateIdea'),
@@ -481,10 +528,10 @@ function useDateModel(pinnedFriendId?: string): WidgetModel {
 
 /**
  * 4. Sleep / Alarm — Clock Archetype + Live Inline ON/OFF Toggle:
- * - Enabled alarm: compact tabular countdown pill (never truncates), big clock, 7-day strip, waker,
- *   inline ON/OFF toggle; surfaces both daytime imminent alarms (< 3h, score 92) and night alarms (< 12h, score 84).
- * - Disabled alarm: dimmed clock + waker + inline OFF toggle (1 tap arms it right on Today!).
- * - Zero alarms: smart 07:30 suggestion preview + 1-tap `+` button (never blank!).
+ * - Enabled alarm: compact tabular countdown pill, big clock, 7-day strip, waker (or melody fallback),
+ *   inline ON/OFF toggle; surfaces daytime imminent alarms (< 3h, score 92) and night alarms (< 12h, score 84).
+ * - Disabled alarm: dimmed clock + waker + inline OFF toggle (1 tap arms & requests OS alarm permission!).
+ * - Zero alarms: smart 07:30 suggestion preview + 1-tap `+` button.
  */
 function useSleepModel(): WidgetModel {
   const k = useKit();
@@ -545,11 +592,11 @@ function useSleepModel(): WidgetModel {
           nextRow: nextAlarm
             ? {
                 face: nextWaker,
-                text: `${formatRowClock(nextAlarm.hour, nextAlarm.minute)} · ${nextWaker ? nameOf(nextWaker) : nextAlarm.label || t('home.widget.wakeUp')}`,
+                text: `${formatRowClock(nextAlarm.hour, nextAlarm.minute)} · ${nextWaker ? nameOf(nextWaker) : nextAlarm.label || t('alarms.melodyOnly')}`,
               }
             : undefined,
           footerFace: waker,
-          footerText: waker ? nameOf(waker) : alarm.label || t('home.widget.wakeUp'),
+          footerText: waker ? nameOf(waker) : alarm.label || t('alarms.melodyOnly'),
           toggle: {
             value: true,
             label: `${mainClock.time} · ${t('alarms.title')}`,
@@ -585,13 +632,14 @@ function useSleepModel(): WidgetModel {
           unit: mainClock.period ? t(`alarms.${mainClock.period}`) : undefined,
           dimmed: true,
           footerFace: waker,
-          footerText: waker ? nameOf(waker) : t('home.widget.alarmOff'),
+          footerText: waker ? nameOf(waker) : alarm.label || t('alarms.melodyOnly'),
           toggle: {
             value: false,
             label: `${mainClock.time} · ${t('alarms.title')}`,
             onToggle: () => {
               haptic.toggle(true);
               setAlarmEnabled(alarm.id, true);
+              void allowAlarms();
             },
           },
           cornerButton: {
@@ -630,39 +678,49 @@ function useSleepModel(): WidgetModel {
 }
 
 /**
- * 5. Gifts — 7-Day Streak Capsules + Hero Reward + Inline 1-Tap Claim: surfaces whenever check-in,
- * free spin, or First Step reward is ready (score 80); claims daily check-in & First Steps right on Today!
+ * 5. Gifts — 7-Day Streak Capsules + Hero Reward + Inline 1-Tap Claim: shares `resolveGiftsOverview`
+ * with `/gifts` (`GiftsScreen` + `CheckInPillars`), honoring `onPaidPlan` (0z121 / SQL `B7`) and
+ * syncing OS push status (`k.pushOn`) so streak days, checkmarks, and First Steps always match 100%.
  */
 function useGiftsModel(): WidgetModel {
   const k = useKit();
   const daily = useAppStore((s) => s.daily);
+  const subscription = useAppStore((s) => s.wallet.subscription);
   const claimDailyLogin = useAppStore((s) => s.claimDailyLogin);
   const claimFirstStep = useAppStore((s) => s.claimFirstStep);
-  const firstSteps = useFirstSteps();
+  const firstSteps = useFirstSteps(k.pushOn);
+  const [tick, wake] = useClock();
+  const nowMs = Date.now() + tick * 0;
+  const subEndsAt = planStatus(subscription, nowMs)?.renewsAt;
+  useWakeAt(subEndsAt !== undefined && subEndsAt > nowMs ? subEndsAt : undefined, wake);
 
   return useMemo(() => {
     const { t, router, label, today } = k;
-    const checkIn = checkInStatus(daily, today);
-    const daysTaken = checkIn.claimed ? checkIn.day : checkIn.day - 1;
-    const checkInPrize = DAILY_CHECK_IN[Math.max(0, Math.min(DAILY_CHECK_IN.length - 1, checkIn.day - 1))] ?? 10;
-    const readyStep = FIRST_STEP_KEYS.find((key) => firstSteps.states[key] === 'ready');
-    const stepPrize = readyStep ? firstStepReward(readyStep) : undefined;
-    const action = resolveGiftsAction({
+    const paidPlan = onPaidPlan(subscription, nowMs);
+    const yesterdayDate = dateFromKey(today);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const overview = resolveGiftsOverview({
       daily,
       today,
-      checkInClaimed: checkIn.claimed,
+      yesterday: dayKey(yesterdayDate),
+      paidPlan,
       stepReady: firstSteps.ready,
+      ladder: DAILY_CHECK_IN,
       freeSpinsPerDay: FREE_SPINS_PER_DAY,
     });
+    const readyStep = FIRST_STEP_KEYS.find((key) => firstSteps.states[key] === 'ready');
+    const stepPrize = readyStep ? firstStepReward(readyStep) : undefined;
+    const { action } = overview;
 
     const heroReward =
       action === 'spin'
         ? t('home.widget.oneFree')
         : action === 'checkIn'
-          ? `+${checkInPrize}`
+          ? `+${overview.checkInPrize}`
           : action === 'firstStep'
             ? `+${stepPrize ?? 20}`
-            : undefined;
+            : `${overview.daysTaken}/${DAILY_CHECK_IN.length}`;
+    const heroShell = action === 'checkIn' || action === 'firstStep';
 
     const cta =
       action === 'spin'
@@ -677,9 +735,9 @@ function useGiftsModel(): WidgetModel {
           ? {
               label: t('gifts.firstSteps.claim'),
               onPress: () => {
+                haptic.tap();
                 const earned = claimDailyLogin();
                 if (earned > 0) haptic.success();
-                else router.push('/gifts');
               },
             }
           : action === 'firstStep' && readyStep
@@ -705,24 +763,25 @@ function useGiftsModel(): WidgetModel {
       onPress: () => router.push('/gifts'),
       face: {
         kind: 'streak',
-        title: t('gifts.day', { count: checkIn.day }),
+        title: paidPlan && overview.daysTaken === 0 ? label('gifts') : t('gifts.day', { count: overview.displayDay }),
         heroReward,
-        daysTaken,
-        todayIndex: Math.max(0, Math.min(6, checkIn.day - 1)),
-        todayDone: checkIn.claimed,
+        heroShell,
+        daysTaken: overview.daysTaken,
+        todayIndex: overview.todayIndex,
+        todayDone: overview.todayDone,
         cta,
       },
     };
-  }, [k, daily, firstSteps, claimDailyLogin, claimFirstStep]);
+  }, [k, daily, subscription, nowMs, firstSteps, claimDailyLogin, claimFirstStep]);
 }
 
 /**
- * 6. Store — Mini Wallet Card Archetype: embossed shell balance card + iconic [History | +] dock;
- * surfaces in the evening when free shells expire at midnight or when balance drops below 5 (score 65).
+ * 6. Store — Mini Wallet Card Archetype: embossed shell balance card (`effectiveWalletShells` so
+ * un-expired yesterday free shells never inflate the display) + iconic [History | +] dock.
  */
 function useStoreModel(): WidgetModel {
   const k = useKit();
-  const shells = useAppStore((s) => s.wallet.shells);
+  const shells = useAppStore((s) => effectiveWalletShells(s.wallet, k.today));
   const free = useAppStore((s) => freeShellsLeft(s.wallet, k.today));
   const [tick, wake] = useClock();
   const nowMs = Date.now() + tick * 0;
@@ -813,32 +872,68 @@ function usePhotosModel(pinnedFriendId?: string): WidgetModel {
 
 /**
  * 8. Radio — Inline Mini Player Archetype: surfaces new unlocked voice gift clips (score 70) and
- * plays/pauses clips directly inside Today via global `useRadioPlayer` with live scrubber progress.
+ * mirrors BOTH voice clips AND ambient background sounds (`Rain`, `Fireplace`, etc.) via `useRadioPlayer`.
  */
 function useRadioModel(): WidgetModel {
   const k = useKit();
   const { gifts, mine } = useRadioClips();
   const radioClips = useAppStore((s) => s.radioClips);
   const markHeard = useAppStore((s) => s.markRadioGiftHeard);
-  const playingId = useRadioPlayer((s) => (s.kind === 'clip' ? s.id : null));
-  const isPlaying = useRadioPlayer((s) => s.kind === 'clip' && s.playing);
-  const elapsed = useRadioPlayer((s) => (s.kind === 'clip' ? s.elapsed : 0));
-  const toggleClip = useRadioPlayer((s) => s.toggle);
+  const playerKind = useRadioPlayer((s) => s.kind);
+  const playerId = useRadioPlayer((s) => s.id);
+  const isPlaying = useRadioPlayer((s) => s.playing);
+  const elapsed = useRadioPlayer((s) => s.elapsed);
+  const playerTotal = useRadioPlayer((s) => s.total);
+  const togglePlayer = useRadioPlayer((s) => s.toggle);
 
   return useMemo(() => {
     const { t, router, nameOf, label, has } = k;
     const validGifts = gifts.filter((c) => has(c.character.id));
     const validMine = mine.filter((c) => has(c.character.id));
     const own = newest(radioClips, has);
-    const loadedClip = playingId ? [...validGifts, ...validMine].find((c) => c.id === playingId && !c.locked) : undefined;
+    const freshGift = validGifts.find((c) => c.isNew && !c.locked);
+
+    const activeSound = playerKind === 'sound' && playerId ? radioTracks.find((r) => r.id === playerId) : undefined;
+    if (activeSound && (isPlaying || !freshGift)) {
+      const soundTitle = t(`radio.tracks.${activeSound.titleKey}`);
+      const soundTile = SOUND_TILES[activeSound.id] ?? DEFAULT_SOUND_TILE;
+      const total = playerTotal > 0 ? playerTotal : activeSound.minutes * 60;
+      const progress = total > 0 ? elapsed / total : 0;
+      return {
+        kind: 'radio',
+        label: label('radio'),
+        score: 0,
+        onPress: () => router.push({ pathname: '/radio', params: { tab: 'sounds' } }),
+        face: {
+          kind: 'media',
+          badgeText: isPlaying ? t('home.widget.onAir') : label('radio'),
+          badgeTone: isPlaying ? 'green' : 'plain',
+          liveDot: isPlaying,
+          coverIcon: soundTile,
+          title: soundTitle,
+          by: t('radio.tabSounds'),
+          playing: isPlaying,
+          progress,
+          elapsedText: formatClipClock(elapsed),
+          totalText: formatClipClock(total),
+          playLabel: t(isPlaying ? 'radio.pause' : 'radio.play', { title: soundTitle }),
+          onTogglePlay: () => {
+            haptic.tap();
+            togglePlayer('sound', activeSound.id, activeSound.minutes * 60);
+          },
+        },
+      };
+    }
+
+    const loadedClip = playerKind === 'clip' && playerId ? [...validGifts, ...validMine].find((c) => c.id === playerId && !c.locked) : undefined;
     const clip: ClipView | undefined =
       loadedClip ??
-      validGifts.find((c) => c.isNew && !c.locked) ??
+      freshGift ??
       (own ? validMine.find((c) => c.id === own.id) : undefined) ??
       validGifts.find((c) => !c.locked);
 
     const friend = clip?.character;
-    const isThisLoaded = !!clip && playingId === clip.id;
+    const isThisLoaded = !!clip && playerKind === 'clip' && playerId === clip.id;
     const playingNow = isThisLoaded && isPlaying;
     const shownElapsed = isThisLoaded ? elapsed : 0;
     const total = clip?.durationSec ?? 0;
@@ -869,7 +964,7 @@ function useRadioModel(): WidgetModel {
           ? () => {
               haptic.tap();
               if (clip.isNew) markHeard(clip.id);
-              toggleClip('clip', clip.id, clip.durationSec);
+              togglePlayer('clip', clip.id, clip.durationSec);
             }
           : undefined,
         emptyAction: !clip
@@ -881,23 +976,30 @@ function useRadioModel(): WidgetModel {
           : undefined,
       },
     };
-  }, [k, gifts, mine, radioClips, playingId, isPlaying, elapsed, toggleClip, markHeard]);
+  }, [k, gifts, mine, radioClips, playerKind, playerId, isPlaying, elapsed, playerTotal, togglePlayer, markHeard]);
 }
 
 /**
- * 9. Board — Expressive Pinned Note Archetype: surfaces friend replies (< 6h, score 74) with cyan
- * reply pill, live relative timestamp, and 1-tap note composer.
+ * 9. Board — Expressive Pinned Note Archetype: reads the character's real reply message from chat
+ * (`boardQuoteForPost`, never leaking canned stock `post.reply` when `realAi` is on) or your pinned note.
  */
 function useBoardModel(pinnedFriendId?: string): WidgetModel {
   const k = useKit();
   const heroId = useHeroId();
   const posts = useAppStore((s) => s.boardPosts);
+  const realAi = useAppStore((s) => s.settings.realAi !== false);
   const activePin = pinnedFriendId && k.has(pinnedFriendId) ? pinnedFriendId : undefined;
   const post = useMemo(() => newest(posts, k.has, activePin), [posts, k.has, activePin]);
-  const stampIso = post ? (post.replied ? post.replyAt : post.createdAt) : undefined;
+  const chatId = useChatIdOf(post?.characterId);
+  const chatMessages = useAppStore((s) => (chatId ? s.messages[chatId] : undefined));
+  const resolved = useMemo(
+    () => (post ? boardQuoteForPost({ post, messages: chatMessages ?? [], realAi }) : undefined),
+    [post, chatMessages, realAi],
+  );
+  const stampIso = post ? (resolved?.fromCharacter ? post.replyAt : post.createdAt) : undefined;
   const [tick, wake] = useClock();
   const nowMs = Date.now() + tick * 0;
-  const replyExpiresAt = post?.replied && post.replyAt ? Date.parse(post.replyAt) + FRESH_REPLY_MS : undefined;
+  const replyExpiresAt = resolved?.fromCharacter && post?.replyAt ? Date.parse(post.replyAt) + FRESH_REPLY_MS : undefined;
   useWakeAt(earliest(nextRelativeWakeAt(stampIso, nowMs), replyExpiresAt && replyExpiresAt > nowMs ? replyExpiresAt : undefined), wake);
   const quiet = useHelplineActive(post?.characterId);
 
@@ -907,7 +1009,7 @@ function useBoardModel(pinnedFriendId?: string): WidgetModel {
     const writeTo = friend?.id ?? pickTargetId(pinnedFriendId, heroId, k.has);
     const writeFriend = writeTo ? byId.get(writeTo) : undefined;
     const when = stampIso ? relativeStamp(stampIso) : '';
-    const freshReply = !!(post?.replied && post.replyAt && nowMs - Date.parse(post.replyAt) < FRESH_REPLY_MS && !quiet);
+    const freshReply = !!(resolved?.fromCharacter && post?.replyAt && nowMs - Date.parse(post.replyAt) < FRESH_REPLY_MS && !quiet);
 
     return {
       kind: 'board',
@@ -922,10 +1024,10 @@ function useBoardModel(pinnedFriendId?: string): WidgetModel {
         kickerText: freshReply ? t('home.widget.newReply') : label('board'),
         kickerPillTone: freshReply ? 'cyan' : undefined,
         kickerIcon: { ios: 'pin', icon: 'pin-outline' },
-        quote: post && friend && !quiet ? (post.replied && post.reply ? post.reply : post.text) : t('home.widget.pinNote'),
+        quote: post && friend && !quiet && resolved ? resolved.text : t('home.widget.pinNote'),
         footerFaces: friend ? [friend] : writeFriend ? [writeFriend] : [],
         footerText: friend
-          ? post?.replied
+          ? resolved?.fromCharacter
             ? `${nameOf(friend)}${when ? ` · ${when}` : ''}`
             : `${t('home.widget.noteTo', { name: nameOf(friend) })}${when ? ` · ${when}` : ''}`
           : writeFriend
@@ -938,19 +1040,24 @@ function useBoardModel(pinnedFriendId?: string): WidgetModel {
         },
       },
     };
-  }, [k, post, stampIso, quiet, pinnedFriendId, heroId, nowMs]);
+  }, [k, post, resolved, stampIso, quiet, pinnedFriendId, heroId, nowMs]);
 }
 
 /**
- * 10. Contacts — Social Cluster + Stat Chips: overlapping friend avatars, bold count, and compact
- * voice / custom chips + 1-tap Find button.
+ * 10. Contacts — Social Cluster + Stat Chips: counts the exact same unblocked `relationships` set
+ * as `/contacts` (`ContactsScreen`, All & Created by you), ordered with recently talked friends on top.
  */
 function useContactsModel(): WidgetModel {
   const k = useKit();
   const friendIds = useFriendIds();
+  const bondIds = useAppStore(useShallow((s) => Object.keys(s.relationships)));
   return useMemo(() => {
     const { t, router, label } = k;
-    const friends = k.pick(friendIds);
+    const bondSet = new Set(bondIds);
+    const recent = k.pick(friendIds).filter((c) => bondSet.has(c.id));
+    const recentSet = new Set(recent.map((c) => c.id));
+    const rest = k.pick(bondIds).filter((c) => !recentSet.has(c.id));
+    const friends = [...recent, ...rest];
     const voiceCount = friends.filter((c) => c.voiceReady).length;
     const customCount = friends.filter((c) => !c.isOfficial).length;
     const chips: { glyph: { ios: 'mic.fill' | 'sparkles'; icon: 'mic-outline' | 'sparkles' }; text: string }[] = [];
@@ -979,25 +1086,41 @@ function useContactsModel(): WidgetModel {
         },
       },
     };
-  }, [k, friendIds]);
+  }, [k, friendIds, bondIds]);
 }
 
 /**
- * 11. Bond — Chunky Glowing Progress Gauge: friend-accent card, level figure, chunky rounded
- * progress pill, concise milestone hint; surfaces when >= 85% toward the next level (score 68).
+ * 11. Bond — Chunky Glowing Progress Gauge: matches `/(tabs)/us` friend selection and max-level
+ * handling (`MAX_LEVEL`), surfacing when >= 85% toward the next level (score 68).
  */
 function useBondModel(pinnedFriendId?: string): WidgetModel {
   const k = useKit();
   const heroId = useHeroId();
-  const targetId = pickTargetId(pinnedFriendId, heroId, k.has);
+  const friendIds = useFriendIds();
+  const fallbackBondId = useAppStore((s) => {
+    let bestId: string | undefined;
+    let bestIntimacy = -1;
+    for (const c of s.conversations) {
+      const rel = s.relationships[c.characterId];
+      if (rel && !s.blockedIds.includes(c.characterId) && rel.intimacy > bestIntimacy) {
+        bestIntimacy = rel.intimacy;
+        bestId = c.characterId;
+      }
+    }
+    return bestId;
+  });
+  const activeChatSet = useMemo(() => new Set(friendIds), [friendIds]);
+  const hasUsBond = (id: string) => k.has(id) && activeChatSet.has(id);
+  const targetId = pickTargetId(pinnedFriendId, heroId, hasUsBond) ?? (fallbackBondId && k.has(fallbackBondId) ? fallbackBondId : undefined);
   const bond = useAppStore((s) => (targetId ? s.relationships[targetId] : undefined));
 
   return useMemo(() => {
     const { t, router, byId, nameOf, label } = k;
     const friend = targetId ? byId.get(targetId) : undefined;
-    const toGo = bond ? Math.max(0, Math.ceil(bond.nextLevelAt - bond.intimacy)) : 0;
+    const atMax = !!bond && bond.level >= MAX_LEVEL;
+    const toGo = bond && !atMax ? Math.max(0, Math.ceil(bond.nextLevelAt - bond.intimacy)) : 0;
     const progress = bond ? levelForIntimacy(bond.intimacy).progress : 0;
-    const rel = scoreBondRelevance(bond ? progress : undefined);
+    const rel = scoreBondRelevance(bond ? progress : undefined, atMax);
 
     return {
       kind: 'bond',
@@ -1019,7 +1142,9 @@ function useBondModel(pinnedFriendId?: string): WidgetModel {
         accentColor: friend ? night.friendAccent(friend.id).strong : ink.accent,
         hint:
           bond && friend
-            ? `${nameOf(friend)} · ${toGo} → ${bond.level + 1}`
+            ? atMax
+              ? nameOf(friend)
+              : `${nameOf(friend)} · ${toGo} → ${bond.level + 1}`
             : t('home.todo.meet'),
         topButton: friend
           ? {

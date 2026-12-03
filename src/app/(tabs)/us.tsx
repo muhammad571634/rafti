@@ -52,6 +52,7 @@ export default function UsScreen() {
 
   const relationships = useAppStore((s) => s.relationships);
   const characters = useAppStore((s) => s.characters);
+  const blockedIds = useAppStore((s) => s.blockedIds);
   const conversations = useAppStore((s) => s.conversations);
   const schedules = useAppStore((s) => s.schedules);
   const memories = useAppStore((s) => s.memories);
@@ -73,14 +74,13 @@ export default function UsScreen() {
   const [planOpen, setPlanOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
 
-  const bonds = useMemo(
-    () =>
-      characters
-        .filter((c) => relationships[c.id] && conversations.some((conv) => conv.characterId === c.id))
-        .map((character) => ({ character, relationship: relationships[character.id] }))
-        .sort((a, b) => b.relationship.intimacy - a.relationship.intimacy),
-    [characters, relationships, conversations],
-  );
+  const bonds = useMemo(() => {
+    const blocked = new Set(blockedIds);
+    return characters
+      .filter((c) => !blocked.has(c.id) && relationships[c.id] && conversations.some((conv) => conv.characterId === c.id))
+      .map((character) => ({ character, relationship: relationships[character.id] }))
+      .sort((a, b) => b.relationship.intimacy - a.relationship.intimacy);
+  }, [characters, blockedIds, relationships, conversations]);
 
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   // Opened for one friend and day (a plan set from chat/Today, or a plan in Notifications): the tab stays

@@ -101,6 +101,7 @@ export default function HomeScreen() {
   const notes = useAppStore((s) => s.notes);
   const leaveDailyNote = useAppStore((s) => s.leaveDailyNote);
   const writeDuePages = useAppStore((s) => s.writeDueDiaryPages);
+  const expireFreeShells = useAppStore((s) => s.expireFreeShells);
   const stacks = useAppStore((s) => s.todayStacks);
   const setStacks = useAppStore((s) => s.setTodayStacks);
   const today = useDayKey();
@@ -125,17 +126,22 @@ export default function HomeScreen() {
 
   const hero = useAppStore(featuredFriendOf);
 
-  // Coming back in the morning: pages written overnight should be waiting here; leaving Today exits jiggle mode cleanly.
+  // Coming back in the morning: expired free shells settle and overnight diary pages wait here; leaving Today exits jiggle mode cleanly.
   useFocusEffect(
     useCallback(() => {
+      expireFreeShells();
       writeDuePages();
       return () => {
         setEditing(false);
         setActiveDrag(null);
         setHoverSlot(null);
       };
-    }, [writeDuePages]),
+    }, [expireFreeShells, writeDuePages]),
   );
+
+  useEffect(() => {
+    expireFreeShells();
+  }, [today, expireFreeShells]);
 
   const noteFriendId = useAppStore((s) => lastTalkedFriendOf(s)?.character.id);
   const hydrated = useAppStore((s) => s.hydrated);
@@ -458,6 +464,7 @@ export default function HomeScreen() {
                 );
               }
               const slide = previewSlideForSlot(i, activeDrag, hoverSlot, half, tile, space.md);
+              const slotKind = stack.kinds[stack.shown] ?? stack.kinds[0];
               return (
                 <Slot
                   key={stack.kinds.join(',')}
@@ -465,7 +472,8 @@ export default function HomeScreen() {
                   width={half}
                   height={tile}
                   gap={space.md}
-                  kind={stack.kinds[stack.shown] ?? stack.kinds[0]}
+                  kind={slotKind}
+                  pinnedFriendId={stack.pins?.[slotKind]}
                   editing={editing}
                   dragging={activeDrag === i}
                   slideX={slide.x}
@@ -599,6 +607,7 @@ const Slot = memo(function Slot({
   height,
   gap,
   kind,
+  pinnedFriendId,
   editing,
   dragging,
   slideX,
@@ -616,6 +625,7 @@ const Slot = memo(function Slot({
   height: number;
   gap: number;
   kind: WidgetKind;
+  pinnedFriendId?: string;
   editing: boolean;
   dragging: boolean;
   slideX: number;
@@ -740,6 +750,7 @@ const Slot = memo(function Slot({
       <Animated.View entering={still ? undefined : FadeIn.duration(160)} style={[{ width, height }, moving]}>
         <LiveWidget
           kind={kind}
+          pinnedFriendId={pinnedFriendId}
           height={height}
           editing={editing}
           onPress={editing ? () => onReplace(index) : undefined}
