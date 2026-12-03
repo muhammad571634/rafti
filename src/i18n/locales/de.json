@@ -107,7 +107,13 @@
       "moveDown": "{{name}} nach unten",
       "add": "{{name}} hinzufügen",
       "page": "{{name}}, {{index}} von {{count}}",
-      "remove": "{{name}} entfernen"
+      "remove": "{{name}} entfernen",
+      "live": "Aktiv",
+      "dateIdea": "Idee",
+      "alarmOff": "Aus",
+      "newClip": "Neu",
+      "newReply": "Antwort",
+      "autoFriend": "Auto"
     },
     "bondLevel": "Band-Stufe {{level}}",
     "hero": {

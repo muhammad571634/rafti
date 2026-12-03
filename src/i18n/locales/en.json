@@ -107,7 +107,13 @@
       "moveDown": "Move {{name}} down",
       "add": "Add {{name}}",
       "page": "{{name}}, {{index}} of {{count}}",
-      "remove": "Remove {{name}}"
+      "remove": "Remove {{name}}",
+      "live": "Live",
+      "dateIdea": "Date idea",
+      "alarmOff": "Off",
+      "newClip": "New",
+      "newReply": "New reply",
+      "autoFriend": "Auto"
     },
     "bondLevel": "bond level {{level}}",
     "hero": {

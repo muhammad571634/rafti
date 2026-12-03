@@ -104,7 +104,13 @@
       "moveDown": "{{name}}を下へ",
       "add": "{{name}}を追加",
       "page": "{{name}}、{{count}}件中{{index}}件目",
-      "remove": "{{name}}を削除"
+      "remove": "{{name}}を削除",
+      "live": "進行中",
+      "dateIdea": "デート案",
+      "alarmOff": "オフ",
+      "newClip": "新着",
+      "newReply": "返信あり",
+      "autoFriend": "自動"
     },
     "bondLevel": "絆レベル {{level}}",
     "hero": {

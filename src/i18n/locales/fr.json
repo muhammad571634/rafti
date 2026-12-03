@@ -107,7 +107,13 @@
       "moveDown": "Descendre {{name}}",
       "add": "Ajouter {{name}}",
       "page": "{{name}}, {{index}} sur {{count}}",
-      "remove": "Retirer {{name}}"
+      "remove": "Retirer {{name}}",
+      "live": "En cours",
+      "dateIdea": "Idée",
+      "alarmOff": "Désactivé",
+      "newClip": "Nouveau",
+      "newReply": "Réponse",
+      "autoFriend": "Auto"
     },
     "bondLevel": "niveau de lien {{level}}",
     "hero": {

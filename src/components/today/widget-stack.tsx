@@ -13,6 +13,7 @@ import {
   type MomentMap,
   pageOfFace,
   pruneDismissed,
+  type ScoreMap,
   settlePage,
   type WidgetAttention,
   type WidgetStack,
@@ -56,18 +57,23 @@ export const WidgetStackView = memo(function WidgetStackView({
   const { t } = useTranslation();
   const count = stack.kinds.length;
   const [attention, setAttention] = useState<AttentionMap>({});
+  const [scores, setScores] = useState<ScoreMap>({});
   const [moments, setMoments] = useState<MomentMap>({});
 
   // Step 1: each live face reports; a report that changes nothing keeps the same maps (no render).
-  const report = useCallback((kind: WidgetKind, value: WidgetAttention | undefined, moment: string | undefined) => {
-    setAttention((prev) => (kind in prev && prev[kind] === value ? prev : { ...prev, [kind]: value }));
-    setMoments((prev) => (prev[kind] === moment ? prev : { ...prev, [kind]: moment }));
-  }, []);
+  const report = useCallback(
+    (kind: WidgetKind, value: WidgetAttention | undefined, moment: string | undefined, score: number | undefined) => {
+      setAttention((prev) => (kind in prev && prev[kind] === value ? prev : { ...prev, [kind]: value }));
+      setScores((prev) => (prev[kind] === score ? prev : { ...prev, [kind]: score }));
+      setMoments((prev) => (prev[kind] === moment ? prev : { ...prev, [kind]: moment }));
+    },
+    [],
+  );
   // Step 2: a swipe away is saved with the stack for its moment and forgotten once that moment is over.
   useEffect(() => onStacks((all) => pruneDismissed(all, place, attention, moments)), [onStacks, place, attention, moments]);
   const dismissed = useMemo(() => dismissedOf(stack, moments), [stack, moments]);
-  // Step 3: the face to show.
-  const face = useMemo(() => faceOf(stack, attention, dismissed), [stack, attention, dismissed]);
+  // Step 3: the face to show (ranked by continuous 0–100 relevance score).
+  const face = useMemo(() => faceOf(stack, attention, dismissed, scores), [stack, attention, dismissed, scores]);
   const [index, setIndex] = useState(face.index);
 
   const scroll = useRef<ScrollViewInstance>(null);
@@ -149,7 +155,14 @@ export const WidgetStackView = memo(function WidgetStackView({
           if (!real && !near) return <View key={`${kind}-${page}`} style={{ width, height }} />;
           return (
             <View key={`${kind}-${page}`} style={{ width, height }}>
-              <LiveWidget kind={kind} height={height} drawn={near} onLongPress={openEdit} onAttention={real ? report : undefined} />
+              <LiveWidget
+                kind={kind}
+                pinnedFriendId={stack.pins?.[kind]}
+                height={height}
+                drawn={near}
+                onLongPress={openEdit}
+                onAttention={real ? report : undefined}
+              />
             </View>
           );
         })}

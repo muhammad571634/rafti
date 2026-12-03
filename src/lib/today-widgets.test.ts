@@ -13,7 +13,13 @@ import {
   resolveDateWidget,
   resolveGiftsAction,
   resolveSleepWidget,
+  scoreBondRelevance,
+  scorePhotoRelevance,
+  scoreSleepRelevance,
+  scoreStoreRelevance,
+  suggestDatePlace,
   upcomingPlans,
+  WIDGET_SCORE,
 } from './today-widgets';
 
 // Saturday, Nov 7 2026, 15:00 local time.
@@ -228,11 +234,12 @@ describe('contextual widget chains: Date, Sleep, Gifts', () => {
       hasCharacter,
     });
     assert.deepEqual(disabledOnly, {
-      mode: 'empty',
-      targetRoute: '/bedtime',
-      partnerId: 'c_ethan',
-      addFriendId: 'c_ethan',
-      hasDisabledAlarms: true,
+      mode: 'disabledAlarm',
+      alarm: { id: 'a1', enabled: false, hour: 7, minute: 30, repeat: [], label: '', characterId: 'c_clara' },
+      otherCount: 0,
+      targetRoute: '/alarms',
+      bedtimePartnerId: 'c_clara',
+      addFriendId: 'c_clara',
     });
 
     const none = resolveSleepWidget({
@@ -246,8 +253,70 @@ describe('contextual widget chains: Date, Sleep, Gifts', () => {
       targetRoute: '/bedtime',
       partnerId: 'c_ethan',
       addFriendId: 'c_ethan',
+      suggestedHour: 7,
+      suggestedMinute: 30,
       hasDisabledAlarms: false,
     });
+  });
+
+  it('suggests unlocked Date places when empty so Date never renders a blank void', () => {
+    const places = [
+      { id: 'ds_rain', levelRequired: 1 },
+      { id: 'ds_aquarium', levelRequired: 3 },
+    ];
+    assert.equal(suggestDatePlace(places, 1, TODAY), 'ds_rain');
+    const empty = resolveDateWidget({
+      activeDate: null,
+      schedules: [],
+      today: TODAY,
+      now: NOW,
+      heroId: 'c_clara',
+      hasCharacter,
+      places,
+      partnerLevel: 1,
+    });
+    assert.deepEqual(empty, { mode: 'empty', partnerId: 'c_clara', suggestedPlaceId: 'ds_rain' });
+  });
+
+  it('scores Sleep relevance for both daytime imminent alarms (< 3h) and evening alarms (< 12h)', () => {
+    // 15:00 -> alarm at 17:00 (2h away during daytime) scores 92 ('now')!
+    const dayNap = scoreSleepRelevance({ hours: 2, ringAt: at(17, 0) }, NOW);
+    assert.equal(dayNap.attention, 'now');
+    assert.equal(dayNap.score, WIDGET_SCORE.alarmImminent);
+
+    // 15:00 -> alarm at 07:00 tomorrow (16h away, daytime) stays calm and schedules wake at 20:00.
+    const calm = scoreSleepRelevance({ hours: 16, ringAt: at(7, 0, 8) }, NOW);
+    assert.equal(calm.attention, undefined);
+    assert.equal(calm.score, 0);
+    assert.equal(calm.wakeAt, at(20, 0));
+
+    // 22:00 -> alarm at 07:00 tomorrow (9h away, night) scores 84 ('now').
+    const night = scoreSleepRelevance({ hours: 9, ringAt: at(7, 0, 8) }, at(22, 0));
+    assert.equal(night.attention, 'now');
+    assert.equal(night.score, WIDGET_SCORE.alarmNight);
+  });
+
+  it('scores Store, Bond, and Photos continuous relevance cleanly', () => {
+    // Store: low balance alerts immediately.
+    assert.equal(scoreStoreRelevance({ shells: 3, freeLeft: 0, nowMs: NOW }).reason, 'low');
+    // Store: free shells during daytime stay calm and wake at 20:00; at 21:00 they surface as expiring.
+    const dayStore = scoreStoreRelevance({ shells: 50, freeLeft: 10, nowMs: NOW });
+    assert.equal(dayStore.attention, undefined);
+    assert.equal(dayStore.wakeAt, at(20, 0));
+    const eveStore = scoreStoreRelevance({ shells: 50, freeLeft: 10, nowMs: at(21, 0) });
+    assert.equal(eveStore.attention, 'now');
+    assert.equal(eveStore.reason, 'expiring');
+
+    // Bond: >= 85% surfaces.
+    assert.equal(scoreBondRelevance(0.4).attention, undefined);
+    assert.equal(scoreBondRelevance(0.88).attention, 'now');
+
+    // Photos: < 24h surfaces and schedules expiry wake.
+    const fresh = scorePhotoRelevance(new Date(NOW - 3_600_000).toISOString(), NOW);
+    assert.equal(fresh.attention, 'now');
+    assert.equal(fresh.score, WIDGET_SCORE.photoFresh);
+    const old = scorePhotoRelevance(new Date(NOW - 30 * 3_600_000).toISOString(), NOW);
+    assert.equal(old.attention, undefined);
   });
 
   it('Gifts widget unifies spin, daily check-in, and first-step rewards so More badge never contradicts', () => {

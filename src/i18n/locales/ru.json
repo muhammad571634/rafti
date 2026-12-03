@@ -113,7 +113,13 @@
       "newPages_few": "новые страницы",
       "newPages_many": "новых страниц",
       "friends_few": "друга",
-      "friends_many": "друзей"
+      "friends_many": "друзей",
+      "live": "Идёт",
+      "dateIdea": "Идея",
+      "alarmOff": "Выкл",
+      "newClip": "Новое",
+      "newReply": "Ответ",
+      "autoFriend": "Авто"
     },
     "bondLevel": "уровень связи {{level}}",
     "hero": {

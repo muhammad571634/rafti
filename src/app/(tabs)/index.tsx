@@ -35,7 +35,7 @@ import { shortName } from '@/lib/format';
 import { groupTitle } from '@/lib/group-chat';
 import { haptic } from '@/lib/haptics';
 import { previewSlideForSlot, readyNoteIdOf, TODAY_SLOTS } from '@/lib/today';
-import { addToStack, moveInStack, removeFromStack, setSmart, showFace, spareKinds, swapStacks, type WidgetStack } from '@/lib/widget-stacks';
+import { addToStack, moveInStack, removeFromStack, setSmart, setWidgetPin, showFace, spareKinds, swapStacks, type WidgetStack } from '@/lib/widget-stacks';
 import { waitingThreadsFirst } from '@/lib/waiting';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, hitSlop, night, space, systemColors, TAB_BAR_HEIGHT } from '@/theme';
@@ -494,6 +494,7 @@ export default function HomeScreen() {
         onRemove={(index) => editStack !== null && editStacks((all) => removeFromStack(all, editStack, index))}
         onAdd={(kind) => editStack !== null && editStacks((all) => addToStack(all, editStack, kind))}
         onSmart={(on) => editStack !== null && editStacks((all) => setSmart(all, editStack, on))}
+        onPin={(kind, characterId) => editStack !== null && editStacks((all) => setWidgetPin(all, editStack, kind, characterId))}
         onRearrange={rearrange}
       />
       </WidgetKitProvider>

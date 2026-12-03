@@ -15,6 +15,7 @@ import {
   pruneDismissed,
   removeFromStack,
   setSmart,
+  setWidgetPin,
   settlePage,
   showFace,
   spareKinds,
@@ -162,5 +163,33 @@ describe('widget stacks', () => {
     const saved = [{ kinds: ['calls'], shown: 0, smart: true, dismissed: { calls: 'a', sleep: 'b', nope: 'c', radio: 3 } }];
     assert.deepEqual(normalizeStacks(saved)[0].dismissed, { calls: 'a' });
     assert.equal(normalizeStacks([{ kinds: ['calls'], shown: 0, smart: true, dismissed: { sleep: 'b' } }])[0].dismissed, undefined);
+  });
+
+  it('ranks Smart Stack candidates by continuous relevance scores (0–100) and falls back on ties', () => {
+    const stack: WidgetStack = { kinds: ['bond', 'gifts', 'store'], shown: 0, smart: true };
+    const both = { bond: 'now', gifts: 'now', store: 'now' } as const;
+    assert.deepEqual(faceOf(stack, both, none, { bond: 68, gifts: 80, store: 65 }), { index: 1, rotated: true });
+    assert.deepEqual(faceOf(stack, both, new Set(['gifts']), { bond: 68, gifts: 80, store: 65 }), { index: 0, rotated: true });
+    assert.deepEqual(faceOf(stack, both, new Set(['gifts', 'bond']), { bond: 68, gifts: 80, store: 65 }), { index: 2, rotated: true });
+  });
+
+  it('persists, sanitizes, and clears per-widget friend pins', () => {
+    let stacks = defaultStacks();
+    stacks = setWidgetPin(stacks, 0, 'calls', 'c_clara');
+    assert.equal(stacks[0].pins?.calls, 'c_clara');
+    // Non-pinnable widget ignores pin attempts.
+    assert.deepEqual(setWidgetPin(stacks, 3, 'store', 'c_clara'), stacks);
+    // Survives save/load and strips invalid or non-pinnable pins.
+    const raw = JSON.parse(JSON.stringify(stacks));
+    raw[0].pins.sleep = 'c_milo';
+    raw[0].pins.contacts = 'c_milo';
+    const loaded = normalizeStacks(raw);
+    assert.deepEqual(loaded[0].pins, { calls: 'c_clara' });
+    // Clearing returns cleanly to Auto (omits empty pins map).
+    const cleared = setWidgetPin(loaded, 0, 'calls', undefined);
+    assert.equal(cleared[0].pins, undefined);
+    // Removing a widget from its stack also cleans up its pin.
+    const removed = removeFromStack(loaded, 0, 0);
+    assert.equal(removed[0].pins, undefined);
   });
 });

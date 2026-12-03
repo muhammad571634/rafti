@@ -104,7 +104,13 @@
       "moveDown": "Đưa {{name}} xuống",
       "add": "Thêm {{name}}",
       "page": "{{name}}, {{index}} trên {{count}}",
-      "remove": "Xóa {{name}}"
+      "remove": "Xóa {{name}}",
+      "live": "Đang diễn ra",
+      "dateIdea": "Gợi ý",
+      "alarmOff": "Đang tắt",
+      "newClip": "Mới",
+      "newReply": "Phản hồi mới",
+      "autoFriend": "Tự động"
     },
     "bondLevel": "cấp độ gắn kết {{level}}",
     "hero": {

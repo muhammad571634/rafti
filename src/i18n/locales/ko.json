@@ -104,7 +104,13 @@
       "moveDown": "{{name}} 아래로",
       "add": "{{name}} 추가",
       "page": "{{name}}, {{count}}개 중 {{index}}번째",
-      "remove": "{{name}} 삭제"
+      "remove": "{{name}} 삭제",
+      "live": "진행 중",
+      "dateIdea": "데이트 추천",
+      "alarmOff": "꺼짐",
+      "newClip": "새 클립",
+      "newReply": "새 답장",
+      "autoFriend": "자동"
     },
     "bondLevel": "유대감 레벨 {{level}}",
     "hero": {

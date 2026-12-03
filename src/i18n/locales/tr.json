@@ -107,7 +107,13 @@
       "moveDown": "{{name}} aşağı",
       "add": "{{name}} ekle",
       "page": "{{name}}, {{index}}/{{count}}",
-      "remove": "{{name}} kaldır"
+      "remove": "{{name}} kaldır",
+      "live": "Devam ediyor",
+      "dateIdea": "Fikir",
+      "alarmOff": "Kapalı",
+      "newClip": "Yeni",
+      "newReply": "Yeni yanıt",
+      "autoFriend": "Otomatik"
     },
     "bondLevel": "bağ seviyesi {{level}}",
     "hero": {

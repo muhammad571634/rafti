@@ -104,7 +104,13 @@
       "moveDown": "下移{{name}}",
       "add": "加入{{name}}",
       "page": "{{name}}，第 {{index}} 個，共 {{count}} 個",
-      "remove": "移除{{name}}"
+      "remove": "移除{{name}}",
+      "live": "進行中",
+      "dateIdea": "約會點子",
+      "alarmOff": "已關閉",
+      "newClip": "新內容",
+      "newReply": "新回覆",
+      "autoFriend": "自動"
     },
     "bondLevel": "羈絆等級 {{level}}",
     "hero": {

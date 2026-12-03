@@ -104,7 +104,13 @@
       "moveDown": "Turunkan {{name}}",
       "add": "Tambahkan {{name}}",
       "page": "{{name}}, {{index}} dari {{count}}",
-      "remove": "Hapus {{name}}"
+      "remove": "Hapus {{name}}",
+      "live": "Berlangsung",
+      "dateIdea": "Ide kencan",
+      "alarmOff": "Mati",
+      "newClip": "Baru",
+      "newReply": "Balasan baru",
+      "autoFriend": "Otomatis"
     },
     "bondLevel": "level ikatan {{level}}",
     "hero": {

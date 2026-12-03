@@ -104,7 +104,13 @@
       "moveDown": "เลื่อน {{name}} ลง",
       "add": "เพิ่ม {{name}}",
       "page": "{{name}}, {{index}} จาก {{count}}",
-      "remove": "ลบ {{name}}"
+      "remove": "ลบ {{name}}",
+      "live": "กำลังเล่น",
+      "dateIdea": "ไอเดียเดต",
+      "alarmOff": "ปิดอยู่",
+      "newClip": "ใหม่",
+      "newReply": "มีคำตอบใหม่",
+      "autoFriend": "อัตโนมัติ"
     },
     "bondLevel": "สายสัมพันธ์ระดับ {{level}}",
     "hero": {

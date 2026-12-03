@@ -11,8 +11,40 @@ import type { Alarm, CallRecord, DailyState, ScheduleItem, Wallet } from '../typ
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
-/** A missed call stays on the Calls widget for a day, unless a later call with that friend settles it. */
+/** A missed call or fresh photo stays highlighted on Today for a day. */
 export const MISSED_CALL_MS = 24 * HOUR;
+export const FRESH_PHOTO_MS = 24 * HOUR;
+/** Any enabled alarm ringing within 3 hours surfaces its stack even during daytime. */
+export const IMMINENT_ALARM_MS = 3 * HOUR;
+/** Evening/night hours (20:00–05:00) when an alarm < 12h away surfaces its stack. */
+export const NIGHT_ALARM_START_HOUR = 20;
+export const NIGHT_ALARM_END_HOUR = 5;
+/** Morning hours (05:00–12:00) when overnight diary pages surface their stack. */
+export const MORNING_DIARY_EDGES = [5, 12] as const;
+/** Bond progress threshold (85%) where the Bond widget surfaces to celebrate an upcoming level-up. */
+export const BOND_ALMOST_THRESHOLD = 0.85;
+/** Low shell balance floor where the Store wallet widget gently alerts. */
+export const STORE_LOW_SHELLS = 5;
+
+/**
+ * Continuous Apple TimelineEntryRelevance priority table (0–100): higher scores win when two
+ * widgets in the same stack want attention simultaneously.
+ */
+export const WIDGET_SCORE = {
+  activeDate: 100,
+  missedCall: 95,
+  alarmImminent: 92,
+  planSoon: 88,
+  alarmNight: 84,
+  giftReady: 80,
+  diaryMorning: 78,
+  boardReply: 74,
+  radioNew: 70,
+  bondAlmost: 68,
+  storeUrgent: 65,
+  photoFresh: 60,
+  passiveDot: 30,
+} as const;
 
 /** The earliest of several moments; undefined when there is none. */
 export function earliest(...moments: (number | undefined)[]): number | undefined {
@@ -116,14 +148,32 @@ export type DateWidgetState<P extends Pick<ScheduleItem, 'characterId' | 'date' 
   | {
       mode: 'empty';
       partnerId?: string;
+      suggestedPlaceId?: string;
       changesAt?: undefined;
     };
+
+/**
+ * Picks a deterministic daily date suggestion from unlocked places so the Date widget never shows
+ * an empty dead box when no plan or active date exists.
+ */
+export function suggestDatePlace(
+  places: readonly { id: string; levelRequired: number }[],
+  partnerLevel: number,
+  today: string,
+): string | undefined {
+  if (!places.length) return undefined;
+  const unlocked = places.filter((p) => p.levelRequired <= partnerLevel);
+  const pool = unlocked.length ? unlocked : [places[0]];
+  let hash = 0;
+  for (let i = 0; i < today.length; i++) hash = (hash * 31 + today.charCodeAt(i)) | 0;
+  return pool[Math.abs(hash) % pool.length]?.id;
+}
 
 /**
  * Resolves the Date / Plans widget chain:
  * 1. An unfinished active date leads and resumes `/date/[placeId]?characterId=...`.
  * 2. Otherwise the nearest upcoming calendar plan leads and deep-links to `/(tabs)/us` on that exact friend & day.
- * 3. Otherwise empty, pre-selecting `heroId` for `/dating` and new plans.
+ * 3. Otherwise suggests an unlocked Date place with `heroId` so the card stays rich & actionable.
  */
 export function resolveDateWidget<P extends Pick<ScheduleItem, 'characterId' | 'date' | 'time' | 'title'>>(input: {
   activeDate?: ActiveDateInput | null;
@@ -132,6 +182,8 @@ export function resolveDateWidget<P extends Pick<ScheduleItem, 'characterId' | '
   now: number;
   heroId?: string;
   hasCharacter: (id: string) => boolean;
+  places?: readonly { id: string; levelRequired: number }[];
+  partnerLevel?: number;
 }): DateWidgetState<P> {
   const validPlans = input.schedules.filter((p) => input.hasCharacter(p.characterId));
   const coming = upcomingPlans(validPlans, input.today, input.now);
@@ -153,9 +205,12 @@ export function resolveDateWidget<P extends Pick<ScheduleItem, 'characterId' | '
       changesAt: coming.changesAt,
     };
   }
+  const partnerId = input.heroId && input.hasCharacter(input.heroId) ? input.heroId : undefined;
+  const suggestedPlaceId = input.places ? suggestDatePlace(input.places, input.partnerLevel ?? 1, input.today) : undefined;
   return {
     mode: 'empty',
-    partnerId: input.heroId && input.hasCharacter(input.heroId) ? input.heroId : undefined,
+    partnerId,
+    ...(suggestedPlaceId ? { suggestedPlaceId } : {}),
   };
 }
 
@@ -170,19 +225,30 @@ export type SleepWidgetState<A extends Pick<Alarm, 'id' | 'enabled' | 'hour' | '
       changesAt?: number;
     }
   | {
+      mode: 'disabledAlarm';
+      alarm: A;
+      otherCount: number;
+      targetRoute: '/alarms';
+      bedtimePartnerId?: string;
+      addFriendId?: string;
+      changesAt?: undefined;
+    }
+  | {
       mode: 'empty';
       targetRoute: '/bedtime';
       partnerId?: string;
       addFriendId?: string;
+      suggestedHour: number;
+      suggestedMinute: number;
       hasDisabledAlarms: boolean;
       changesAt?: undefined;
     };
 
 /**
- * Resolves the Sleep / Wake-up widget chain so Bedtime, Alarms, and New Alarm are ALL reachable in
- * one tap (never trapping Bedtime behind an active alarm or hiding disabled alarms):
- * - Enabled alarm -> body opens `/alarms`, Moon button opens `/bedtime?partner=<waker|hero>`, `+` opens `/alarms/edit`.
- * - No enabled alarm -> body opens `/bedtime?partner=<hero>`, Alarm button (when disabled alarms exist) opens `/alarms`, `+` opens `/alarms/edit`.
+ * Resolves the Sleep / Wake-up widget chain with zero dead states and inline alarm toggling:
+ * - Enabled alarm -> shows live clock, countdown, waker & inline ON toggle; body opens `/alarms`, Moon opens `/bedtime`.
+ * - Saved disabled alarm -> shows that alarm dimmed with inline OFF toggle (1 tap arms it right on Today!); body opens `/alarms`.
+ * - Zero alarms -> shows smart `07:30` preview with active friend; body opens `/bedtime`, `+` opens `/alarms/edit`.
  */
 export function resolveSleepWidget<
   A extends Pick<Alarm, 'id' | 'enabled' | 'hour' | 'minute' | 'repeat' | 'label' | 'characterId'>,
@@ -208,12 +274,29 @@ export function resolveSleepWidget<
       changesAt: ordered.changesAt,
     };
   }
+  if (valid.length > 0) {
+    // Pick the disabled alarm that would ring next on the clock so turning it on feels immediate.
+    const nextOff = [...valid]
+      .map((a) => ({ a, at: nextAlarmAt(a, new Date(input.now)).getTime() }))
+      .sort((x, y) => x.at - y.at)[0]!.a;
+    const partner = nextOff.characterId ?? hero;
+    return {
+      mode: 'disabledAlarm',
+      alarm: nextOff,
+      otherCount: valid.length - 1,
+      targetRoute: '/alarms',
+      bedtimePartnerId: partner,
+      addFriendId: partner,
+    };
+  }
   return {
     mode: 'empty',
     targetRoute: '/bedtime',
     partnerId: hero,
     addFriendId: hero,
-    hasDisabledAlarms: valid.length > 0,
+    suggestedHour: 7,
+    suggestedMinute: 30,
+    hasDisabledAlarms: false,
   };
 }
 
@@ -254,6 +337,76 @@ export function resolveGiftsAction(input: {
   if (!input.checkInClaimed) return 'checkIn';
   if (input.stepReady) return 'firstStep';
   return 'none';
+}
+
+/**
+ * Continuous Apple-style Smart Stack relevance for Sleep:
+ * - Imminent alarm (< 3h away, ANY time of day, including daytime naps) -> score 92 (`now`)
+ * - Tonight's alarm (< 12h away during 20:00–05:00) -> score 84 (`now`)
+ * - Otherwise calm (0), waking at the exact threshold boundary (`ringAt - 3h` or `20:00`/`05:00`).
+ */
+export function scoreSleepRelevance(
+  countdown: { hours: number; ringAt: number } | null,
+  nowMs: number,
+): { attention?: 'now'; score: number; wakeAt?: number } {
+  if (!countdown) return { score: 0 };
+  const remainingMs = countdown.ringAt - nowMs;
+  const hour = new Date(nowMs).getHours();
+  const isNight = hour >= NIGHT_ALARM_START_HOUR || hour < NIGHT_ALARM_END_HOUR;
+  if (remainingMs > 0 && remainingMs <= IMMINENT_ALARM_MS) {
+    return { attention: 'now', score: WIDGET_SCORE.alarmImminent, wakeAt: countdown.ringAt };
+  }
+  const imminentAt = remainingMs > IMMINENT_ALARM_MS ? countdown.ringAt - IMMINENT_ALARM_MS : undefined;
+  const nightEdge = nextHourAt(nowMs, [NIGHT_ALARM_START_HOUR, NIGHT_ALARM_END_HOUR]);
+  if (isNight && countdown.hours < 12) {
+    return { attention: 'now', score: WIDGET_SCORE.alarmNight, wakeAt: earliest(imminentAt, nightEdge) };
+  }
+  return { score: 0, wakeAt: earliest(imminentAt, nightEdge) };
+}
+
+/**
+ * Continuous relevance for Store Wallet: surfaces when balance is critically low (< 5) or when
+ * today's free shells are about to expire at midnight (evening >= 20:00).
+ */
+export function scoreStoreRelevance(input: {
+  shells: number;
+  freeLeft: number;
+  nowMs: number;
+}): { attention?: 'now'; score: number; reason?: 'low' | 'expiring'; wakeAt?: number } {
+  if (input.shells < STORE_LOW_SHELLS) {
+    return { attention: 'now', score: WIDGET_SCORE.storeUrgent, reason: 'low' };
+  }
+  if (input.freeLeft > 0) {
+    const hour = new Date(input.nowMs).getHours();
+    if (hour >= NIGHT_ALARM_START_HOUR) {
+      return { attention: 'now', score: WIDGET_SCORE.storeUrgent, reason: 'expiring' };
+    }
+    return { score: 0, wakeAt: nextHourAt(input.nowMs, [NIGHT_ALARM_START_HOUR]) };
+  }
+  return { score: 0 };
+}
+
+/** Continuous relevance for Bond: surfaces when the friend is >= 85% toward the next level. */
+export function scoreBondRelevance(progress: number | undefined): { attention?: 'now'; score: number } {
+  if (progress != null && progress >= BOND_ALMOST_THRESHOLD) {
+    return { attention: 'now', score: WIDGET_SCORE.bondAlmost };
+  }
+  return { score: 0 };
+}
+
+/** Continuous relevance for Photos: surfaces a fresh Photo Booth memory (< 24h old). */
+export function scorePhotoRelevance(
+  createdAt: string | undefined,
+  nowMs: number,
+): { attention?: 'now'; score: number; wakeAt?: number } {
+  if (!createdAt) return { score: 0 };
+  const at = Date.parse(createdAt);
+  if (!Number.isFinite(at) || at > nowMs) return { score: 0 };
+  const expiresAt = at + FRESH_PHOTO_MS;
+  if (nowMs < expiresAt) {
+    return { attention: 'now', score: WIDGET_SCORE.photoFresh, wakeAt: expiresAt };
+  }
+  return { score: 0 };
 }
 
 /**

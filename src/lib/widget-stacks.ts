@@ -29,18 +29,26 @@ export interface WidgetStack {
   smart: boolean;
   /** Moments the user swiped away, per widget (the moment `now` named), saved so a restart keeps them. */
   dismissed?: Partial<Record<WidgetKind, string>>;
+  /** Optional friend pinned to a specific widget in this stack (`undefined` = Auto active friend). */
+  pins?: Partial<Record<WidgetKind, string>>;
 }
 
 /** How much a widget wants to be seen: `now` turns a smart stack to it, `dot` only marks it. */
 export type WidgetAttention = 'now' | 'dot';
 export type AttentionMap = Partial<Record<WidgetKind, WidgetAttention>>;
+/** Continuous relevance score (0–100, Apple TimelineEntryRelevance model) reported by live widgets. */
+export type ScoreMap = Partial<Record<WidgetKind, number>>;
 /** Which moment each widget's attention is about (a missed call's start, a plan, tonight's ring). */
 export type MomentMap = Partial<Record<WidgetKind, string>>;
 
 export const STACK_COUNT = 4;
 
+/** Widgets that can be pinned to a specific friend instead of automatically following the active hero. */
+export const PINNABLE_WIDGETS: readonly WidgetKind[] = ['calls', 'bond', 'date', 'diary', 'photos', 'board'];
+export const isPinnableWidget = (kind: WidgetKind): boolean => PINNABLE_WIDGETS.includes(kind);
+
 /**
- * When two widgets of one stack matter now, the one that cannot wait comes first: a date under way,
+ * Fallback priority when a caller passes attention without continuous scores: a date under way,
  * then a missed call, tonight's alarm, the night's new diary pages; the rest keep the user's order.
  */
 const URGENCY: Partial<Record<WidgetKind, number>> = { date: 4, calls: 3, sleep: 2, diary: 1 };
@@ -73,11 +81,16 @@ export function normalizeStacks(saved: unknown): WidgetStack[] {
     const kinds = (Array.isArray(raw?.kinds) ? raw.kinds : []).filter((k): k is WidgetKind => isKind(k) && !seen.has(k) && (seen.add(k), true));
     const marks = raw?.dismissed && typeof raw.dismissed === 'object' ? Object.entries(raw.dismissed) : [];
     const dismissed = Object.fromEntries(marks.filter(([k, m]) => kinds.includes(k as WidgetKind) && typeof m === 'string'));
+    const rawPins = raw?.pins && typeof raw.pins === 'object' ? Object.entries(raw.pins) : [];
+    const pins = Object.fromEntries(
+      rawPins.filter(([k, id]) => kinds.includes(k as WidgetKind) && isPinnableWidget(k as WidgetKind) && typeof id === 'string' && id.length > 0),
+    );
     return {
       kinds,
       shown: raw?.shown as number,
       smart: typeof raw?.smart === 'boolean' ? raw.smart : true,
       ...(Object.keys(dismissed).length ? { dismissed } : {}),
+      ...(Object.keys(pins).length ? { pins } : {}),
     };
   });
   stacks.forEach((stack, i) => {
@@ -110,15 +123,26 @@ export function stacksFromSlots(slots: unknown): WidgetStack[] {
 }
 
 /**
- * Which face a stack shows: a smart stack turns to its first widget that matters now and that the
- * user has not swiped away since; otherwise the face they left.
+ * Which face a stack shows: a smart stack turns to its highest-scoring widget that matters now and
+ * that the user has not swiped away since (continuous 0–100 relevance when provided, else `URGENCY`,
+ * ties in the user's own order); otherwise the face they left.
  */
-export function faceOf(stack: WidgetStack, attention: AttentionMap, dismissed: ReadonlySet<WidgetKind>): { index: number; rotated: boolean } {
+export function faceOf(
+  stack: WidgetStack,
+  attention: AttentionMap,
+  dismissed: ReadonlySet<WidgetKind>,
+  scores?: ScoreMap,
+): { index: number; rotated: boolean } {
   if (stack.smart) {
     let best = -1;
+    let bestScore = -1;
     stack.kinds.forEach((k, i) => {
       if (attention[k] !== 'now' || dismissed.has(k)) return;
-      if (best < 0 || (URGENCY[k] ?? 0) > (URGENCY[stack.kinds[best]] ?? 0)) best = i;
+      const score = scores?.[k] ?? (URGENCY[k] ?? 0);
+      if (best < 0 || score > bestScore) {
+        best = i;
+        bestScore = score;
+      }
     });
     if (best >= 0) return { index: best, rotated: true };
   }
@@ -157,9 +181,19 @@ export function moveInStack(stacks: readonly WidgetStack[], at: number, from: nu
 export function removeFromStack(stacks: readonly WidgetStack[], at: number, index: number): WidgetStack[] {
   const stack = stacks[at];
   if (!stack || stack.kinds.length <= 1 || index < 0 || index >= stack.kinds.length) return [...stacks];
+  const removed = stack.kinds[index];
   const shownKind = stack.kinds[stack.shown];
   const kinds = stack.kinds.filter((_, i) => i !== index);
-  return replace(stacks, at, { ...stack, kinds, shown: Math.max(0, kinds.indexOf(shownKind)) });
+  const { [removed]: _droppedPin, ...restPins } = stack.pins ?? {};
+  const { [removed]: _droppedDismiss, ...restDismissed } = stack.dismissed ?? {};
+  const { pins: _oldPins, dismissed: _oldDismissed, ...base } = stack;
+  return replace(stacks, at, {
+    ...base,
+    kinds,
+    shown: Math.max(0, kinds.indexOf(shownKind)),
+    ...(Object.keys(restDismissed).length ? { dismissed: restDismissed } : {}),
+    ...(Object.keys(restPins).length ? { pins: restPins } : {}),
+  });
 }
 
 /** Adds a spare widget to the end of a stack; a widget already in a stack is not added twice. */
@@ -171,6 +205,26 @@ export function addToStack(stacks: readonly WidgetStack[], at: number, kind: Wid
 
 export const setSmart = (stacks: readonly WidgetStack[], at: number, smart: boolean): WidgetStack[] =>
   stacks[at] ? replace(stacks, at, { ...stacks[at], smart }) : [...stacks];
+
+/** Pins a friend to `kind` inside stack `at`, or clears the pin back to Auto when `characterId` is omitted. */
+export function setWidgetPin(
+  stacks: readonly WidgetStack[],
+  at: number,
+  kind: WidgetKind,
+  characterId: string | undefined,
+): WidgetStack[] {
+  const stack = stacks[at];
+  if (!stack || !stack.kinds.includes(kind) || !isPinnableWidget(kind)) return [...stacks];
+  const nextId = characterId?.trim() || undefined;
+  if ((stack.pins?.[kind] ?? undefined) === nextId) return [...stacks];
+  const { [kind]: _prev, ...restPins } = stack.pins ?? {};
+  const nextPins = nextId ? { ...restPins, [kind]: nextId } : restPins;
+  const { pins: _oldPins, ...base } = stack;
+  return replace(stacks, at, {
+    ...base,
+    ...(Object.keys(nextPins).length ? { pins: nextPins } : {}),
+  });
+}
 
 /** Swaps two places in the 2x2 (the drag in Move widgets). */
 export function swapStacks(stacks: readonly WidgetStack[], a: number, b: number): WidgetStack[] {
