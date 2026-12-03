@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InkSegmented } from '@/components/ink';
+import { InkNavBar, InkSegmented, InkText } from '@/components/ink';
 import {
   CharacterAvatar,
   EmptyState,
-  GlassBar,
   glassStyle,
-  LargeTitle,
   PressableScale,
   Screen,
   SFIcon,
@@ -20,10 +18,11 @@ import {
 import { callRuns } from '@/lib/call-runs';
 import { confirmAction } from '@/lib/confirm';
 import { clockTime, relativeStamp, shortName } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { dayKey, dayKeyFromToday } from '@/mock';
 import { displayName, minutesOf, useAppStore } from '@/store/use-app-store';
-import { colors, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { space, systemColors } from '@/theme';
+import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
 import type { CallRecord, Character } from '@/types';
 
 type Filter = 'all' | 'missed';
@@ -104,17 +103,19 @@ export default function CallHistoryScreen() {
 
   if (calls.length === 0) {
     return (
-      <Screen background={colors.bg}>
-        <GlassBar right={minutesCapsule} />
-        <LargeTitle>{t('callHistory.title')}</LargeTitle>
+      <Screen background={ink.ground}>
+        <InkNavBar right={minutesCapsule} />
+        <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+          {t('callHistory.title')}
+        </InkText>
         <EmptyState title={t('callHistory.empty')} hint={t('callHistory.emptyHint')} />
       </Screen>
     );
   }
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar right={minutesCapsule} title={t('callHistory.title')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar right={minutesCapsule} title={t('callHistory.title')} scrolled={scrolled} />
       <SectionList<CallRecord[], CallSection>
         sections={sections}
         keyExtractor={(run) => run[0].id}
@@ -128,21 +129,26 @@ export default function CallHistoryScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
         ListHeaderComponent={
           <>
-            <LargeTitle>{t('callHistory.title')}</LargeTitle>
+            <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+              {t('callHistory.title')}
+            </InkText>
             <InkSegmented
               options={[
                 { value: 'all', label: t('callHistory.all') },
                 { value: 'missed', label: t('callHistory.missed') },
               ]}
               value={filter}
-              onChange={(f: Filter) => setFilter(f)}
+              onChange={(f: Filter) => {
+                haptic.selection();
+                setFilter(f);
+              }}
               style={styles.track}
             />
           </>
         }
         ListEmptyComponent={
           <View style={styles.noMissed}>
-            <SFIcon icon="checkmark" size={26} color={colors.textSecondary} />
+            <SFIcon icon="checkmark" size={26} color={ink.text2} />
             <Txt style={styles.noMissedText}>{t('callHistory.noMissed')}</Txt>
           </View>
         }
@@ -167,7 +173,10 @@ export default function CallHistoryScreen() {
               last={index === section.data.length - 1}
               onOpen={() => router.push(`/character/${character.id}`)}
               onRemove={() => removeCalls(run.map((c) => c.id))}
-              onCall={() => router.push(`/call/${character.id}`)}
+              onCall={() => {
+                haptic.tap();
+                router.push(`/call/${character.id}`);
+              }}
             />
           );
         }}
@@ -210,7 +219,7 @@ function CallRow({
   const length = (c: CallRecord) => t('callHistory.min', { count: Math.max(1, Math.round(c.durationSec / 60)) });
   // A run says only its kind; the lengths are in its open list.
   const line = call.missed ? t('call.missed') : many ? t(`call.${call.direction}`) : `${t(`call.${call.direction}`)} · ${length(call)}`;
-  const tint = call.missed ? systemColors.red : colors.textSecondary;
+  const tint = call.missed ? ink.danger : ink.text2;
   const title = many ? `${name} (${run.length})` : name;
 
   return (
@@ -219,7 +228,14 @@ function CallRow({
       <View style={styles.row}>
         <Pressable
           style={({ pressed }) => [styles.rowTap, pressed && styles.pressed]}
-          onPress={many ? () => setOpen((v) => !v) : onOpen}
+          onPress={
+            many
+              ? () => {
+                  haptic.selection();
+                  setOpen((v) => !v);
+                }
+              : onOpen
+          }
           delayLongPress={400}
           onLongPress={onRemove}
           accessibilityRole="button"
@@ -235,7 +251,7 @@ function CallRow({
             <CharacterAvatar character={character} size={AVATAR} />
           )}
           <View style={styles.body}>
-            <Txt style={[styles.name, call.missed && { color: systemColors.red }]} lines={1}>
+            <Txt style={[styles.name, call.missed && { color: ink.danger }]} lines={1}>
               {title}
             </Txt>
             <View style={styles.meta}>
@@ -246,9 +262,9 @@ function CallRow({
             </View>
           </View>
           <Txt style={styles.when}>{stamp(call)}</Txt>
-          {many ? <SFIcon icon={open ? 'chevron-up' : 'chevron-down'} size={13} color={colors.textSecondary} /> : null}
+          {many ? <SFIcon icon={open ? 'chevron-up' : 'chevron-down'} size={13} color={ink.text2} /> : null}
         </Pressable>
-        <PressableScale scaleTo={0.88} onPress={onCall} accessibilityRole="button" accessibilityLabel={t('a11y.callBack')} style={styles.callBack}>
+        <PressableScale scaleTo={0.88} hitSlop={4} onPress={onCall} accessibilityRole="button" accessibilityLabel={t('a11y.callBack')} style={styles.callBack}>
           <SFIcon ios="phone.fill" icon="call" size={17} color={systemColors.green} />
         </PressableScale>
       </View>
@@ -269,54 +285,79 @@ function CallRow({
 }
 
 const styles = StyleSheet.create({
-  clear: { alignSelf: 'center', marginTop: space.xl, paddingVertical: 10, paddingHorizontal: space.lg },
-  clearText: { ...inkFace('body'), color: systemColors.red },
+  screenTitle: { marginTop: 8, marginHorizontal: inkGutter },
+  clear: {
+    alignSelf: 'center',
+    minHeight: 44,
+    marginTop: space.xl,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
+  },
+  clearText: { ...inkFace('bodyStrong'), color: ink.danger },
   minutes: {
     height: 44,
     borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
     paddingLeft: 12,
     paddingRight: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  minutesText: { ...inkFace('subStrong'), fontVariant: ['tabular-nums'], color: colors.text },
-  track: { marginTop: 12, marginHorizontal: space.lg },
+  minutesText: { ...inkFace('subStrong'), fontVariant: ['tabular-nums'], color: ink.text },
+  track: { marginTop: 14, marginHorizontal: inkGutter },
   sectionLabel: {
     marginTop: 22,
-    marginBottom: 6,
-    marginHorizontal: space.lg * 2,
+    marginBottom: 8,
+    marginHorizontal: inkGutter + 14,
     ...inkFace('caption'),
-    color: colors.textSecondary,
+    color: ink.text2,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   rowCard: {
-    marginHorizontal: space.lg,
-    backgroundColor: colors.surface,
+    marginHorizontal: inkGutter,
+    backgroundColor: ink.card,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     overflow: 'hidden',
     borderCurve: 'continuous',
   },
-  rowFirst: { borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  rowLast: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 12 },
-  rowTap: { flex: 1, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pressed: { opacity: 0.6 },
+  rowFirst: {
+    borderTopLeftRadius: inkRadius.field,
+    borderTopRightRadius: inkRadius.field,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rowLast: {
+    borderBottomLeftRadius: inkRadius.field,
+    borderBottomRightRadius: inkRadius.field,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12 },
+  rowTap: { flex: 1, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 4 },
+  pressed: { backgroundColor: ink.raised },
   body: { flex: 1, minWidth: 0, gap: 2 },
-  name: { ...inkFace('bodyStrong'), color: colors.text },
+  name: { ...inkFace('bodyStrong'), color: ink.text },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   // iOS draws the direction as a diagonal arrow: down-left in, up-right out.
   arrow: { transform: [{ rotate: '45deg' }] },
-  metaText: { ...inkFace('footnote'), color: colors.textSecondary },
-  when: { ...inkFace('sub'), color: colors.textSecondary },
+  metaText: { ...inkFace('footnote'), flexShrink: 1, color: ink.text2 },
+  when: { ...inkFace('sub'), color: ink.text2, fontVariant: ['tabular-nums'] },
   // A run's calls, under its row, lined up with the name.
   runList: { paddingLeft: 70, paddingRight: 60, paddingBottom: 10, gap: 6 },
   runRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  runWhen: { ...inkFace('footnote'), color: colors.text, fontVariant: ['tabular-nums'] },
+  runWhen: { ...inkFace('footnote'), color: ink.text, fontVariant: ['tabular-nums'] },
   callBack: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: inkRadius.pill,
-    backgroundColor: systemColors.fill,
+    backgroundColor: ink.raised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -326,17 +367,20 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderStrong,
+    backgroundColor: ink.line,
   },
   noMissed: {
     marginTop: 22,
-    marginHorizontal: space.lg,
+    marginHorizontal: inkGutter,
     height: 140,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
   },
-  noMissedText: { ...inkFace('sub'), color: colors.textSecondary },
+  noMissedText: { ...inkFace('sub'), color: ink.text2 },
 });

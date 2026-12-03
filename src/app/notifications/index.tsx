@@ -1,17 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CharacterAvatar, EmptyState, GlassBar, GlassIcons, LargeTitle, MODULE_GLYPH, Screen, Txt, useScrolledPast } from '@/components/ui';
+import { InkNavBar, InkText } from '@/components/ink';
+import { CharacterAvatar, EmptyState, GlassIcons, MODULE_GLYPH, Screen, SFIcon, Txt, useScrolledPast } from '@/components/ui';
 import { relativeStamp, shortName } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { buildInbox, isUnread, type InboxItem, type InboxKind } from '@/lib/inbox';
 import { dayKey } from '@/mock';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, moduleFills, space, systemColors } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -58,6 +60,7 @@ export default function NotificationsScreen() {
   useFocusEffect(useCallback(() => () => markSeen(), [markSeen]));
 
   const characterById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
+  const convoByChar = useMemo(() => new Map(conversations.map((c) => [c.characterId, c])), [conversations]);
   const items = useMemo(
     () => buildInbox({ characterDiary, calls, schedules, moments, boardPosts, daily }),
     [characterDiary, calls, schedules, moments, boardPosts, daily],
@@ -72,7 +75,7 @@ export default function NotificationsScreen() {
       ...(earlier.length > 0 ? [{ key: 'earlier', title: t('notifications.inbox.earlier'), data: earlier }] : []),
     ];
   }, [items, today, t]);
-  const anyUnread = items.some((item) => isUnread(item, seenAt));
+  const anyUnread = useMemo(() => items.some((item) => isUnread(item, seenAt)), [items, seenAt]);
 
   const nameOf = (id?: string) => {
     const character = id ? characterById.get(id) : undefined;
@@ -93,7 +96,7 @@ export default function NotificationsScreen() {
   };
 
   const target = (item: InboxItem): Href => {
-    const conversation = conversations.find((c) => c.characterId === item.characterId);
+    const conversation = item.characterId ? convoByChar.get(item.characterId) : undefined;
     switch (item.kind) {
       case 'diary':
         return { pathname: '/diary/page/[characterId]', params: { characterId: item.characterId!, date: String(item.params?.date ?? '') } };
@@ -111,14 +114,25 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar
+    <Screen background={ink.ground}>
+      <InkNavBar
         title={t('notifications.title')}
         scrolled={scrolled}
         right={
           <GlassIcons
             items={[
-              ...(anyUnread ? [{ icon: 'checkmark-done' as IconName, label: t('notifications.inbox.markAll'), onPress: markSeen }] : []),
+              ...(anyUnread
+                ? [
+                    {
+                      icon: 'checkmark-done' as IconName,
+                      label: t('notifications.inbox.markAll'),
+                      onPress: () => {
+                        haptic.tap();
+                        markSeen();
+                      },
+                    },
+                  ]
+                : []),
               { icon: 'options-outline' as IconName, label: t('notifications.settingsTitle'), onPress: () => router.push('/notifications/settings') },
             ]}
           />
@@ -127,7 +141,9 @@ export default function NotificationsScreen() {
 
       {items.length === 0 ? (
         <>
-          <LargeTitle>{t('notifications.title')}</LargeTitle>
+          <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+            {t('notifications.title')}
+          </InkText>
           <EmptyState title={t('notifications.inbox.empty')} />
         </>
       ) : (
@@ -142,7 +158,11 @@ export default function NotificationsScreen() {
           maxToRenderPerBatch={12}
           windowSize={7}
           contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
-          ListHeaderComponent={<LargeTitle>{t('notifications.title')}</LargeTitle>}
+          ListHeaderComponent={
+            <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+              {t('notifications.title')}
+            </InkText>
+          }
           renderSectionHeader={({ section }) => <Txt style={styles.sectionLabel}>{section.title}</Txt>}
           renderItem={({ item, index, section }) => {
             const first = index === 0;
@@ -161,7 +181,7 @@ export default function NotificationsScreen() {
                   <CharacterAvatar character={character} size={AVATAR} />
                 ) : (
                   <View style={[styles.iconTile, { backgroundColor: look?.fill ?? systemColors.gray }]}>
-                    <Ionicons name={look?.icon ?? 'notifications'} size={20} color={colors.white} />
+                    <SFIcon icon={look?.icon ?? 'notifications'} size={20} color={colors.white} />
                   </View>
                 )}
                 <View style={[styles.body, !last && styles.line]}>
@@ -180,32 +200,45 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  screenTitle: { marginTop: 8, marginHorizontal: inkGutter },
   sectionLabel: {
     marginTop: 22,
-    marginBottom: 6,
-    marginHorizontal: space.lg * 2,
+    marginBottom: 8,
+    marginHorizontal: inkGutter + 14,
     ...inkFace('caption'),
-    color: colors.textSecondary,
+    color: ink.text2,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   row: {
-    marginHorizontal: space.lg,
-    backgroundColor: colors.surface,
+    marginHorizontal: inkGutter,
+    backgroundColor: ink.card,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     overflow: 'hidden',
     borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: space.xs,
   },
-  rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
-  pressed: { backgroundColor: colors.surfaceAlt },
+  rowFirst: {
+    borderTopLeftRadius: inkRadius.field,
+    borderTopRightRadius: inkRadius.field,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rowLast: {
+    borderBottomLeftRadius: inkRadius.field,
+    borderBottomRightRadius: inkRadius.field,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  pressed: { backgroundColor: ink.raised },
   dotCell: { width: 14, alignItems: 'center' },
-  dot: { width: 8, height: 8, borderRadius: inkRadius.pill, backgroundColor: colors.primary },
+  dot: { width: 8, height: 8, borderRadius: inkRadius.pill, backgroundColor: ink.unread },
   iconTile: { width: AVATAR, height: AVATAR, borderRadius: inkRadius.pill, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 68, marginLeft: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: 14 },
-  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderStrong },
-  text: { flex: 1, ...inkFace('sub'), color: colors.text, paddingVertical: space.sm },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  text: { flex: 1, ...inkFace('sub'), color: ink.text, paddingVertical: space.sm },
   textUnread: { fontWeight: '600' },
-  when: { ...inkFace('footnote'), color: colors.textSecondary },
+  when: { ...inkFace('footnote'), color: ink.text2, fontVariant: ['tabular-nums'] },
 });

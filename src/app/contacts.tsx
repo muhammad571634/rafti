@@ -1,29 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InkSegmented } from '@/components/ink';
+import { InkIconButton, InkNavBar, InkSegmented, InkText } from '@/components/ink';
 import { ClosenessSheet } from '@/components/closeness-sheet';
 import {
   CharacterAvatar,
   EmptyState,
-  GlassBar,
-  GlassButton,
-  LargeTitle,
   PressableScale,
   Screen,
+  SFIcon,
   Txt,
   useScrolledPast,
 } from '@/components/ui';
 import { useForgetFriend } from '@/hooks/use-forget-friend';
 import { shortName } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { phrase } from '@/i18n';
 import { useAppStore } from '@/store/use-app-store';
-import { colors, space } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { space } from '@/theme';
+import { ink, inkFace, inkGutter, inkPeachGlass, inkRadius } from '@/theme/ink';
 
 type Filter = 'all' | 'mine';
 
@@ -61,12 +59,18 @@ export default function ContactsScreen() {
   }, [characters, relationships, filter]);
 
   const info = (
-    <GlassButton icon="information-circle-outline" accessibilityLabel={t('closeness.title')} onPress={() => setClosenessOpen(true)} />
+    <InkIconButton
+      icon="information-circle-outline"
+      ios="info.circle"
+      size={20}
+      accessibilityLabel={t('closeness.title')}
+      onPress={() => setClosenessOpen(true)}
+    />
   );
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar right={info} title={t('contacts.title')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar right={info} title={t('contacts.title')} scrolled={scrolled} />
       <FlatList
         data={known}
         keyExtractor={(character) => character.id}
@@ -79,23 +83,30 @@ export default function ContactsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
         ListHeaderComponent={
           <>
-            <LargeTitle>{t('contacts.title')}</LargeTitle>
+            <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+              {t('contacts.title')}
+            </InkText>
             <InkSegmented
               options={[
                 { value: 'all', label: t('contacts.all') },
                 { value: 'mine', label: t('contacts.createdByYou') },
               ]}
               value={filter}
-              onChange={(f: Filter) => setFilter(f)}
+              onChange={(f: Filter) => {
+                haptic.selection();
+                setFilter(f);
+              }}
               style={styles.track}
             />
             {known.length > 0 ? (
               <View style={styles.groupTop}>
                 <PressableScale style={styles.row} scaleTo={0.985} accessibilityRole="button" onPress={() => router.push('/create-character')}>
                   <View style={styles.addCircle}>
-                    <Ionicons name="add" size={26} color={colors.textOnPrimary} />
+                    <SFIcon ios="plus" icon="add" size={24} color={inkPeachGlass.ctaText} weight="semibold" />
                   </View>
-                  <Txt style={[styles.name, styles.addText]}>{t('contacts.create')}</Txt>
+                  <Txt style={[styles.name, styles.addText]} lines={2}>
+                    {t('contacts.create')}
+                  </Txt>
                   <View style={styles.line} />
                 </PressableScale>
               </View>
@@ -137,7 +148,7 @@ export default function ContactsScreen() {
                     <Txt style={styles.meta}>{t('contacts.level', { level: relationship.level })}</Txt>
                   </View>
                 </View>
-                <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+                <SFIcon icon="chevron-forward" size={14} color={ink.text3} />
                 {!last ? <View style={styles.line} /> : null}
               </PressableScale>
             </View>
@@ -150,23 +161,35 @@ export default function ContactsScreen() {
 }
 
 const styles = StyleSheet.create({
-  track: { marginTop: 12, marginHorizontal: space.lg },
+  screenTitle: { marginTop: 8, marginHorizontal: inkGutter },
+  track: { marginTop: 14, marginHorizontal: inkGutter },
   groupTop: {
     marginTop: 22,
-    marginHorizontal: space.lg,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    marginHorizontal: inkGutter,
+    borderTopLeftRadius: inkRadius.field,
+    borderTopRightRadius: inkRadius.field,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors.surface,
+    backgroundColor: ink.card,
   },
   rowCard: {
-    marginHorizontal: space.lg,
-    backgroundColor: colors.surface,
+    marginHorizontal: inkGutter,
+    backgroundColor: ink.card,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
     overflow: 'hidden',
     borderCurve: 'continuous',
   },
-  groupBottom: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  groupBottom: {
+    borderBottomLeftRadius: inkRadius.field,
+    borderBottomRightRadius: inkRadius.field,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: ROW_PAD },
   line: {
     position: 'absolute',
@@ -174,21 +197,21 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderStrong,
+    backgroundColor: ink.line,
   },
   addCircle: {
     width: AVATAR,
     height: AVATAR,
     borderRadius: AVATAR / 2,
-    backgroundColor: colors.primaryFill,
+    backgroundColor: inkPeachGlass.ctaSolid,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addText: { flex: 1 },
   body: { flex: 1, minWidth: 0, gap: 2, paddingVertical: 10 },
-  name: { ...inkFace('bodyStrong'), color: colors.text },
+  name: { ...inkFace('bodyStrong'), color: ink.text },
   bond: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   // Secondary grey as the level beside it: mint read as "online" on every row (audit #17).
-  bondLabel: { ...inkFace('caption'), flexShrink: 1, color: colors.textSecondary },
-  meta: { ...inkFace('footnote'), color: colors.textSecondary },
+  bondLabel: { ...inkFace('caption'), flexShrink: 1, color: ink.text2 },
+  meta: { ...inkFace('footnote'), color: ink.text2, fontVariant: ['tabular-nums'] },
 });

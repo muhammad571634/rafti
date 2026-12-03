@@ -5,10 +5,11 @@ import { KeyboardAvoidingView, Linking, ScrollView, StyleSheet, TextInput, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HELPLINE_URL } from '@/ai/safety';
-import { InkSegmented } from '@/components/ink';
+import { InkGlassPill, InkNavBar, InkSegmented } from '@/components/ink';
 import { artLook, DateTicket, TicketBadge } from '@/components/date/ticket';
-import { Button, GlassButton, glassStyle, PressableScale, Screen, Txt } from '@/components/ui';
+import { Button, PressableScale, Screen, Txt, useScrolledPast } from '@/components/ui';
 import { shortName } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import {
   DATE_MOODS,
   MOOD_LEVEL,
@@ -23,7 +24,7 @@ import {
 import { THEME_ARTS } from '@/mock/date-themes';
 import { displayName, useAppStore } from '@/store/use-app-store';
 import { colors, space } from '@/theme';
-import { inkFace, inkRadius } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkNav, inkPeachGlass, inkRadius, inkWidget } from '@/theme/ink';
 
 /**
  * Make or edit one of the user's own dates (canvas "DateMake", 2026-10-22): an iOS form under a
@@ -36,6 +37,7 @@ export default function DateThemeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string; partner?: string }>();
+  const { scrolled, onScroll } = useScrolledPast(16);
 
   const editing = useAppStore((s) => s.dateThemes.find((d) => d.id === params.id));
   const characters = useAppStore((s) => s.characters);
@@ -59,6 +61,7 @@ export default function DateThemeScreen() {
   const ready = (!problem || problem === 'crisis') && !crisis;
   const look = artLook(art);
   const cost = themeCost(rounds);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   const save = () => {
     const result = saveDateTheme(
@@ -66,7 +69,10 @@ export default function DateThemeScreen() {
       editing?.id,
     );
     if (result.status === 'crisis') return setCrisis(true);
-    if (result.status === 'saved') router.back();
+    if (result.status === 'saved') {
+      haptic.success();
+      leave();
+    }
   };
 
   const moodNote =
@@ -79,28 +85,35 @@ export default function DateThemeScreen() {
   const label = (text: string) => <Txt style={styles.sectionLabel}>{text}</Txt>;
 
   return (
-    <Screen background={colors.bg}>
-      <View style={styles.bar}>
-        <GlassButton label={t('common.cancel')} onPress={() => router.back()} />
-        <Txt style={styles.barTitle} lines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {editing ? t('dateTheme.titleEdit') : t('dateTheme.titleNew')}
-        </Txt>
-        <PressableScale
-          scaleTo={0.94}
-          disabled={!ready}
-          onPress={save}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready }}
-          style={[ready ? styles.saveOn : glassStyle, styles.save]}>
-          <Txt style={[styles.saveText, { color: ready ? colors.bg : colors.textFaint }]}>{t('dateTheme.save')}</Txt>
-        </PressableScale>
-      </View>
+    <Screen background={ink.ground}>
+      <InkNavBar
+        back={false}
+        scrolled={scrolled}
+        left={<InkGlassPill label={t('common.cancel')} onPress={leave} />}
+        title={editing ? t('dateTheme.titleEdit') : t('dateTheme.titleNew')}
+        alwaysShowTitle
+        right={
+          <PressableScale
+            scaleTo={0.94}
+            disabled={!ready}
+            onPress={save}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !ready }}
+            style={[styles.save, ready ? styles.saveOn : styles.saveOff]}>
+            <Txt style={[styles.saveText, { color: ready ? inkPeachGlass.ctaText : ink.text3 }]} lines={1} maxFontSizeMultiplier={1.3}>
+              {t('dateTheme.save')}
+            </Txt>
+          </PressableScale>
+        }
+      />
 
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}>
           <View style={styles.ticket}>
             <DateTicket
               look={look}
@@ -124,8 +137,10 @@ export default function DateThemeScreen() {
 
           {crisis ? (
             <View style={styles.crisis} accessibilityLiveRegion="polite">
-              <Txt variant="title">{t('dateTheme.crisisTitle')}</Txt>
-              <Txt variant="small" color={colors.textSecondary}>
+              <Txt variant="title" color={ink.text}>
+                {t('dateTheme.crisisTitle')}
+              </Txt>
+              <Txt variant="small" color={ink.text2}>
                 {t('dateTheme.crisisBody')}
               </Txt>
               <Button
@@ -146,7 +161,8 @@ export default function DateThemeScreen() {
                 setScene(text);
               }}
               placeholder={t('dateTheme.scenePlaceholder')}
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               accessibilityLabel={t('dateTheme.scene')}
               maxLength={SCENE_MAX}
               multiline
@@ -167,7 +183,8 @@ export default function DateThemeScreen() {
                 setTitle(text);
               }}
               placeholder={t('dateTheme.wherePlaceholder')}
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={ink.placeholder}
+              selectionColor={ink.accent}
               accessibilityLabel={t('dateTheme.where')}
               maxLength={TITLE_MAX}
               style={styles.input}
@@ -181,7 +198,10 @@ export default function DateThemeScreen() {
               return (
                 <PressableScale
                   key={a.id}
-                  onPress={() => setArt(a.id)}
+                  onPress={() => {
+                    haptic.selection();
+                    setArt(a.id);
+                  }}
                   scaleTo={0.9}
                   accessibilityRole="button"
                   accessibilityLabel={t(`dateTheme.arts.${a.labelKey}`)}
@@ -197,7 +217,10 @@ export default function DateThemeScreen() {
           <InkSegmented
             options={ROUND_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
             value={rounds}
-            onChange={(n) => setRounds(n)}
+            onChange={(n) => {
+              haptic.selection();
+              setRounds(n);
+            }}
             style={styles.segmented}
           />
 
@@ -209,7 +232,10 @@ export default function DateThemeScreen() {
               locked: onlyLevel != null && onlyLevel < MOOD_LEVEL[m],
             }))}
             value={mood}
-            onChange={(m) => setMood(m)}
+            onChange={(m) => {
+              haptic.selection();
+              setMood(m);
+            }}
             style={styles.segmented}
           />
           <Txt style={styles.note}>{moodNote}</Txt>
@@ -223,7 +249,10 @@ export default function DateThemeScreen() {
                   { value: 'any', label: t('dateTheme.anyFriend') },
                 ]}
                 value={forOne ? 'one' : 'any'}
-                onChange={(v) => setForOne(v === 'one')}
+                onChange={(v) => {
+                  haptic.selection();
+                  setForOne(v === 'one');
+                }}
                 style={styles.segmented}
               />
             </>
@@ -238,49 +267,83 @@ export default function DateThemeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xs,
-    paddingBottom: space.sm,
+  save: {
+    minHeight: 38,
+    paddingHorizontal: 16,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    justifyContent: 'center',
   },
-  barTitle: { flex: 1, textAlign: 'center', ...inkFace('bodyStrong'), color: colors.text },
-  save: { height: 44, paddingHorizontal: 18, borderRadius: inkRadius.pill, justifyContent: 'center' },
-  saveOn: { backgroundColor: colors.text },
-  saveText: { ...inkFace('bodyStrong') },
-  ticket: { marginTop: space.sm, marginHorizontal: space.lg, borderRadius: 16, shadowColor: colors.black, shadowOpacity: 0.16, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
-  preview: { height: 44, borderRadius: inkRadius.pill, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  previewText: { ...inkFace('subStrong'), color: 'rgba(255,255,255,0.9)' },
+  saveOn: {
+    backgroundColor: inkPeachGlass.ctaSolid,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkPeachGlass.ctaRim,
+  },
+  saveOff: {
+    backgroundColor: ink.raised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: inkNav.glassRim,
+  },
+  saveText: { ...inkFace('subStrong') },
+  ticket: {
+    marginTop: space.sm,
+    marginHorizontal: inkGutter,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    shadowColor: colors.black,
+    shadowOpacity: 0.22,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
+  },
+  preview: {
+    height: 44,
+    borderRadius: inkRadius.pill,
+    borderCurve: 'continuous',
+    backgroundColor: inkWidget.topSheen,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewText: { ...inkFace('subStrong'), color: ink.dotOn },
   sectionLabel: {
     marginTop: 22,
-    marginBottom: 6,
-    marginHorizontal: space.lg * 2,
+    marginBottom: 8,
+    marginHorizontal: inkGutter + 14,
     ...inkFace('caption'),
-    color: colors.textSecondary,
+    color: ink.text2,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
-  card: { marginHorizontal: space.lg, borderRadius: 14, backgroundColor: colors.surface },
-  sceneCard: { paddingHorizontal: space.lg, paddingVertical: 12 },
-  whereCard: { height: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
-  input: { padding: 0, ...inkFace('body'), color: colors.text },
+  card: {
+    marginHorizontal: inkGutter,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+  },
+  sceneCard: { paddingHorizontal: 16, paddingVertical: 12 },
+  whereCard: { minHeight: 50, paddingHorizontal: 16, justifyContent: 'center' },
+  input: { padding: 0, ...inkFace('body'), color: ink.text },
   sceneInput: { minHeight: 88, lineHeight: 22 },
-  count: { alignSelf: 'flex-end', ...inkFace('caption'), color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  count: { alignSelf: 'flex-end', ...inkFace('caption'), color: ink.text2, fontVariant: ['tabular-nums'] },
   looks: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 14 },
-  // The chosen look gets an ink ring with a gap, as iOS colour pickers do.
+  // The chosen look gets an accent ring with a gap, as iOS colour pickers do.
   lookRing: { padding: 2, borderRadius: 27, borderWidth: 2, borderColor: 'transparent' },
-  lookRingOn: { borderColor: colors.text },
-  segmented: { marginHorizontal: space.lg },
-  note: { marginTop: 6, marginHorizontal: space.lg * 2, ...inkFace('footnote'), color: colors.textSecondary },
-  footer: { marginTop: 22, marginHorizontal: space.lg, textAlign: 'center', ...inkFace('footnote'), color: colors.textSecondary },
+  lookRingOn: { borderColor: ink.accent },
+  segmented: { marginHorizontal: inkGutter },
+  note: { marginTop: 6, marginHorizontal: inkGutter + 14, ...inkFace('footnote'), color: ink.text2 },
+  footer: { marginTop: 22, marginHorizontal: inkGutter, textAlign: 'center', ...inkFace('footnote'), color: ink.text2 },
   crisis: {
     marginTop: space.lg,
-    marginHorizontal: space.lg,
+    marginHorizontal: inkGutter,
     gap: space.sm,
     padding: space.lg,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.danger,
     alignItems: 'flex-start',
   },
 });

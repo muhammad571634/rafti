@@ -7,13 +7,11 @@ import Svg, { Circle } from 'react-native-svg';
 import type { Ionicons } from '@expo/vector-icons';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { InkSegmented } from '@/components/ink';
+import { InkNavBar, InkSegmented, InkText } from '@/components/ink';
 import { planDate, wholeMinutes } from '@/components/plans/copy';
 import {
   CharacterAvatar,
   EmptyState,
-  GlassBar,
-  LargeTitle,
   moduleTile,
   Screen,
   SFIcon,
@@ -23,10 +21,11 @@ import {
 } from '@/components/ui';
 import { useFriendName } from '@/hooks/use-friend-name';
 import { callClock, clockTime } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { dayKey, todayKey } from '@/mock';
 import { minutesOf, useAppStore } from '@/store/use-app-store';
 import { colors, glyphOn, moduleFills, space, systemColors } from '@/theme';
-import { inkFace } from '@/theme/ink';
+import { ink, inkFace, inkGutter, inkRadius } from '@/theme/ink';
 import type { Character, LedgerEntry, LedgerReason } from '@/types';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -99,8 +98,8 @@ export default function LedgerScreen() {
   const share = calls.planTotal > 0 ? Math.max(0, Math.min(1, calls.plan / calls.planTotal)) : 0;
 
   return (
-    <Screen background={colors.bg}>
-      <GlassBar title={t('ledger.title')} scrolled={scrolled} />
+    <Screen background={ink.ground}>
+      <InkNavBar title={t('ledger.title')} scrolled={scrolled} />
       <SectionList
         sections={sections}
         keyExtractor={(row) => row.key}
@@ -111,14 +110,19 @@ export default function LedgerScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + space.huge }}
         ListHeaderComponent={
           <>
-            <LargeTitle>{t('ledger.title')}</LargeTitle>
+            <InkText variant="display" accessibilityRole="header" style={styles.screenTitle}>
+              {t('ledger.title')}
+            </InkText>
             <InkSegmented
               options={[
                 { value: 'shells', label: t('ledger.tabShells') },
                 { value: 'seconds', label: t('ledger.tabCalls') },
               ]}
               value={tab}
-              onChange={(v: 'shells' | 'seconds') => setTab(v)}
+              onChange={(v: 'shells' | 'seconds') => {
+                haptic.selection();
+                setTab(v);
+              }}
               style={styles.tabs}
             />
             {tab === 'shells' ? (
@@ -192,7 +196,7 @@ export default function LedgerScreen() {
             <View style={[styles.row, first && styles.rowFirst, last && styles.rowLast]}>
               {character ? <CharacterAvatar character={character} size={LEAD} /> : <ReasonTile reason={row.reason} />}
               <View style={styles.body}>
-                <Txt style={styles.rowTitle} lines={1}>
+                <Txt style={styles.rowTitle} lines={2}>
                   {title(row, character)}
                 </Txt>
                 <Txt style={styles.rowMeta}>
@@ -294,56 +298,74 @@ function groupByDay(rows: Row[]) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  tabs: { marginTop: 12, marginHorizontal: space.lg },
+  flex: { flex: 1, minWidth: 0 },
+  screenTitle: { marginTop: 8, marginHorizontal: inkGutter },
+  tabs: { marginTop: 14, marginHorizontal: inkGutter },
   // One card on top: what is left today (shells) or this period (calls).
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     marginTop: 22,
-    marginHorizontal: space.lg,
-    padding: space.lg,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
+    marginHorizontal: inkGutter,
+    padding: 16,
+    borderRadius: inkRadius.field,
+    borderCurve: 'continuous',
+    backgroundColor: ink.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
   },
-  summaryTitle: { ...inkFace('bodyStrong'), color: colors.text, fontVariant: ['tabular-nums'] },
-  summaryNote: { marginTop: 2, ...inkFace('footnote'), color: colors.textSecondary },
+  summaryTitle: { ...inkFace('bodyStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
+  summaryNote: { marginTop: 2, ...inkFace('footnote'), color: ink.text2 },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   // The arc starts at 12 o'clock, as Fitness draws it.
   ringSvg: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
   day: {
     marginTop: 22,
-    marginBottom: 6,
-    marginHorizontal: space.lg * 2,
+    marginBottom: 8,
+    marginHorizontal: inkGutter + 14,
     ...inkFace('caption'),
-    color: colors.textSecondary,
+    color: ink.text2,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   row: {
-    minHeight: 60,
+    minHeight: 62,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginHorizontal: space.lg,
+    marginHorizontal: inkGutter,
     paddingHorizontal: 14,
-    backgroundColor: colors.surface,
+    backgroundColor: ink.card,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: ink.edge,
+    overflow: 'hidden',
+    borderCurve: 'continuous',
   },
-  rowFirst: { borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  rowLast: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  rowFirst: {
+    borderTopLeftRadius: inkRadius.field,
+    borderTopRightRadius: inkRadius.field,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rowLast: {
+    borderBottomLeftRadius: inkRadius.field,
+    borderBottomRightRadius: inkRadius.field,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   line: {
     position: 'absolute',
     left: 14 + LEAD + 12,
     right: 0,
     bottom: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderStrong,
+    backgroundColor: ink.line,
   },
-  tile: { width: LEAD, height: LEAD, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: LEAD, height: LEAD, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minWidth: 0, gap: 2, paddingVertical: 10 },
-  rowTitle: { ...inkFace('body'), color: colors.text },
-  rowMeta: { ...inkFace('footnote'), color: colors.textSecondary },
+  rowTitle: { ...inkFace('body'), color: ink.text },
+  rowMeta: { ...inkFace('footnote'), color: ink.text2, fontVariant: ['tabular-nums'] },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  amountText: { ...inkFace('bodyStrong'), color: colors.text, fontVariant: ['tabular-nums'] },
-  footer: { marginTop: 22, textAlign: 'center', ...inkFace('footnote'), color: colors.textSecondary },
+  amountText: { ...inkFace('bodyStrong'), color: ink.text, fontVariant: ['tabular-nums'] },
+  footer: { marginTop: 22, marginHorizontal: inkGutter, textAlign: 'center', ...inkFace('footnote'), color: ink.text2 },
 });
